@@ -149,7 +149,7 @@
     cor += vec3(0.95, 0.88, 0.62) * feixe * 0.09 * nev * (0.4 + 0.6 * uAberto);
 
     /* escurece só do lado do texto, na cor da própria camada; o resto da foto fica limpo */
-    cor = mix(cor, tinta, uAberto * (0.03 + 0.82 * lado));
+    cor = mix(cor, tinta, uAberto * (0.02 + 0.40 * lado));
 
     /* aro fino e limpo na beira da mancha */
     cor += 0.14 * smoothstep(2.5, 0.0, abs(d - borda)) * ligada;
@@ -251,6 +251,7 @@
   const jornada = document.getElementById('licencas');
   const primeiraSolida = document.querySelector('.solido > section');
   const etapas = Array.from(document.querySelectorAll('.etapa'));
+  const painel = document.querySelector('.palco__texto');
   const passos = Array.from(document.querySelectorAll('.palco__passos li'));
   const toqueGrosso = window.matchMedia('(pointer: coarse)').matches;
 
@@ -411,6 +412,11 @@
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      /* o painel do texto entra junto com a mata em tela cheia */
+      const op = degrau(0.5, 0.92, b);
+      painel.style.opacity = op.toFixed(3);
+      painel.style.visibility = op < 0.01 ? 'hidden' : 'visible';
 
       /* textos das etapas e marcador */
       etapas.forEach((el, j) => {
