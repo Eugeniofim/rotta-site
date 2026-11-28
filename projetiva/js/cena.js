@@ -3,7 +3,8 @@
    No topo, as três camadas do logo são janelas para três fotos. Ao rolar, a primeira
    janela cresce até a mata ocupar a tela inteira ("entrar na mata pelo logo"). Depois
    cada licença (LP, LI, LO) chega como a camada seguinte, num corte em V que sobe.
-   Por cima das fotos: névoa que se abre perto do mouse, feixes de luz e grão.
+   As fotos ficam nítidas e vivas: a folhagem balança de leve, a água do mar se mexe e
+   brilha, e na mata passa um fio de névoa com feixes de luz. Sem grão e sem franja de cor.
    O mouse desloca as camadas em profundidades diferentes e abre uma segunda foto.
 
    Nada muda de uma vez (tudo amortecido, independente da taxa de quadros).
@@ -24,9 +25,9 @@
   const CONJ = { w: 600, h: 532.4 };
   const ESP = 140, CANTO = 16, INCL = 0.36;
   const CAMADAS = [
-    { w: 380, y: 4, d: 68.4, par: 22, a: 'img/mata-g.webp', b: 'img/campo-morretes.webp', foco: [0.5, 0.56], nevoa: 1.0, tinta: [0.012, 0.055, 0.022] },
-    { w: 490, y: 142.2, d: 88.2, par: 12, a: 'img/vila-g.webp', b: 'img/campo-114-janela.webp', foco: [0.5, 0.48], inverte: 1, nevoa: 0.45, tinta: [0.010, 0.045, 0.018] },
-    { w: 592, y: 281.8, d: 106.6, par: 5, a: 'img/costa-g.webp', b: 'img/fortaleza.webp', foco: [0.47, 0.42], nevoa: 0.6, tinta: [0.006, 0.012, 0.075] },
+    { w: 380, y: 4, d: 68.4, par: 22, a: 'img/mata-g.webp', b: 'img/campo-morretes.webp', foco: [0.5, 0.56], nevoa: 1.0, vento: 1.0, tinta: [0.012, 0.055, 0.022] },
+    { w: 490, y: 142.2, d: 88.2, par: 12, a: 'img/vila-g.webp', b: 'img/campo-114-janela.webp', foco: [0.5, 0.48], inverte: 1, nevoa: 0, vento: 0.55, tinta: [0.010, 0.045, 0.018] },
+    { w: 592, y: 281.8, d: 106.6, par: 5, a: 'img/costa-g.webp', b: 'img/fortaleza.webp', foco: [0.47, 0.42], nevoa: 0, vento: 0.3, agua: 1.0, tinta: [0.006, 0.012, 0.075] },
   ];
 
   const VERT = `#version 300 es
@@ -47,6 +48,8 @@
   uniform vec2 uFoco[3];
   uniform float uNev[3];
   uniform float uInv[3];
+  uniform float uVento[3];
+  uniform float uAgua[3];
   uniform float uR, uIncl;
   uniform vec2 uMouse, uVel, uPar;
   uniform float uRaio, uTempo, uAberto, uVertical;
@@ -79,11 +82,16 @@
     vec2 s = propQ > propF ? vec2(1.0, propF / propQ) : vec2(propQ / propF, 1.0);
     return (uv - 0.5) * s + vec2(0.5, foco);
   }
-  vec3 amostra(sampler2D t, vec2 uv, vec2 des) {
-    return vec3(texture(t, uv + des).r, texture(t, uv).g, texture(t, uv - des).b);
+  /* nitidez: realça a foto, que em tela cheia aparece ampliada */
+  vec3 nitida(sampler2D t, vec2 uv) {
+    vec2 px = 1.15 / vec2(textureSize(t, 0));
+    vec3 c = texture(t, uv).rgb;
+    vec3 v = texture(t, uv + vec2(px.x, 0.0)).rgb + texture(t, uv - vec2(px.x, 0.0)).rgb
+           + texture(t, uv + vec2(0.0, px.y)).rgb + texture(t, uv - vec2(0.0, px.y)).rgb;
+    return max(c + (c - v * 0.25) * 0.6, 0.0);
   }
 
-  vec3 camada(sampler2D A, sampler2D B, vec2 p, vec2 tela, vec4 Q, float pa, float pb, vec2 foco, vec3 tinta, float nev, float inv, float prof) {
+  vec3 camada(sampler2D A, sampler2D B, vec2 p, vec2 tela, vec4 Q, float pa, float pb, vec2 foco, vec3 tinta, float nev, float inv, float vento, float agua, float prof) {
     vec2 uv = (p - Q.xy) / Q.zw;
     uv = (uv - 0.5) * 0.94 + 0.5 + uPar * 0.014 * prof;
     uv.y = 1.0 - uv.y;
@@ -98,33 +106,53 @@
     vec2 dir = (p - uMouse) / max(d, 0.001);
     float onda = smoothstep(borda * 1.6, borda, d) * (1.0 - dentro) * ligada;
 
-    vec2 des = uVel * 0.22;
-    vec3 cor = amostra(A, cobrir(uv - vec2(dir.x, -dir.y) * onda * 0.014, propQ, pa, foco.x), des);
-    /* "inv": no topo a camada mostra a segunda foto e guarda a primeira dentro da mancha */
+    /* foto viva: a folhagem balança de leve com o vento e a água do mar se mexe */
+    vec2 uvA = cobrir(uv - vec2(dir.x, -dir.y) * onda * 0.012, propQ, pa, foco.x);
+    vec3 ref = texture(A, uvA).rgb;
+    float folha = smoothstep(0.012, 0.08, ref.g - max(ref.r, ref.b)) * vento;
+    float mar = smoothstep(0.01, 0.07, ref.b - ref.r) * smoothstep(0.16, 0.34, tela.y) * agua;
+    vec2 sopro = vec2(ruido(uv * 4.0 + vec2(uTempo * 0.12, 0.0)), ruido(uv * 4.0 + vec2(7.3, -uTempo * 0.10))) - 0.5;
+    vec2 marola = vec2(sin(uv.y * 90.0 + uTempo * 1.3 + ruido(uv * 8.0) * 6.0), cos(uv.x * 70.0 - uTempo * 1.1));
+    uvA += sopro * 0.0042 * folha + marola * 0.0011 * mar;
+    vec3 cor = nitida(A, uvA);
+
+    /* reflexos de sol na água: poucos, largos e macios (pontinho miúdo voltaria a parecer grão) */
+    float ladoTexto = mix(smoothstep(0.70, 0.06, tela.x), smoothstep(0.16, 0.64, tela.y), uVertical) * uAberto;
+    float cintila = pow(ruido(uv * vec2(70.0, 110.0) + vec2(uTempo * 0.35, -uTempo * 0.5)), 9.0);
+    cor += vec3(1.0, 0.98, 0.9) * cintila * mar * 0.5 * (1.0 - ladoTexto);
+
+    /* segunda foto. No topo fica presa à janela; em tela cheia acompanha a mancha, num tamanho
+       que não amplia a foto (as de campo são verticais e borrariam esticadas na tela toda).
+       "inv": no topo a camada mostra a segunda foto e guarda a primeira dentro da mancha */
     float k = inv * (1.0 - uAberto);
     float qual = mix(dentro, 1.0 - dentro, k);
     if (qual > 0.002) {
-      vec3 b = amostra(B, cobrir((uv - 0.5) * (1.0 - 0.05 * dentro) + 0.5, propQ, pb, foco.y), des * 1.5);
-      cor = mix(cor, b, qual);
+      vec2 presa = cobrir((uv - 0.5) * (1.0 - 0.05 * dentro) + 0.5, propQ, pb, foco.y);
+      vec2 rel = (p - uMouse) / (uRaio * 4.2 + 1.0);
+      rel.y = -rel.y;
+      vec2 lente = vec2(0.5, foco.y) + rel * (pb > 1.0 ? vec2(1.0 / pb, 1.0) : vec2(1.0, pb));
+      cor = mix(cor, nitida(B, mix(presa, lente, uAberto * (1.0 - k))), qual);
     }
 
-    /* névoa que anda devagar e se abre perto do mouse */
-    float nv = fbm(vec2(tela.x * 2.2 + uTempo * 0.018, tela.y * 3.4 - uTempo * 0.012));
-    nv = smoothstep(0.40, 0.86, nv);
-    float limpa = 1.0 - exp(-pow(d / (uRes.y * 0.24), 2.0));
-    float lado = mix(smoothstep(0.74, 0.04, tela.x), smoothstep(0.12, 0.62, tela.y), uVertical);
-    cor = mix(cor, vec3(0.52, 0.63, 0.56), nv * nev * limpa * (0.16 + 0.26 * uAberto) * (1.0 - dentro) * (1.0 - 0.75 * lado * uAberto));
+    /* cor mais viva e um pouco mais de contraste: foto de hoje, não foto antiga */
+    float luz = dot(cor, vec3(0.2126, 0.7152, 0.0722));
+    cor = mix(vec3(luz), cor, 1.14);
+    cor = max((cor - 0.18) * 1.06 + 0.18, 0.0);
 
-    /* feixes de luz entrando pela copa */
+    /* só na mata: um fio de névoa clara que se abre perto do mouse, e feixes de luz pela copa */
+    float nv = smoothstep(0.46, 0.9, fbm(vec2(tela.x * 2.2 + uTempo * 0.018, tela.y * 3.4 - uTempo * 0.012)));
+    float limpa = 1.0 - exp(-pow(d / (uRes.y * 0.24), 2.0));
+    float lado = mix(smoothstep(0.70, 0.06, tela.x), smoothstep(0.16, 0.64, tela.y), uVertical);
+    cor = mix(cor, vec3(0.78, 0.86, 0.80), nv * nev * limpa * (0.06 + 0.12 * uAberto) * (1.0 - dentro) * (1.0 - 0.8 * lado * uAberto));
     float ang = tela.x * 1.3 - tela.y * 0.55;
     float feixe = pow(ruido(vec2(ang * 7.0, uTempo * 0.04)), 2.6) * smoothstep(1.0, 0.0, tela.y);
-    cor += vec3(0.95, 0.88, 0.62) * feixe * 0.11 * nev * (0.4 + 0.6 * uAberto);
+    cor += vec3(0.95, 0.88, 0.62) * feixe * 0.09 * nev * (0.4 + 0.6 * uAberto);
 
-    /* escurece para o lado do texto, na cor da própria camada */
-    cor = mix(cor, tinta, uAberto * (0.20 + 0.72 * lado));
+    /* escurece só do lado do texto, na cor da própria camada; o resto da foto fica limpo */
+    cor = mix(cor, tinta, uAberto * (0.03 + 0.82 * lado));
 
-    /* brilho fino na beira da mancha */
-    cor += 0.09 * smoothstep(3.0, 0.0, abs(d - borda)) * ligada * (1.0 - uAberto * 0.5);
+    /* aro fino e limpo na beira da mancha */
+    cor += 0.14 * smoothstep(2.5, 0.0, abs(d - borda)) * ligada;
     return cor;
   }
 
@@ -142,13 +170,11 @@
     if (alfa < 0.003) { saida = vec4(0.0); return; }
 
     vec3 cor = vec3(0.0);
-    if (v0 > 0.002) cor += v0 * camada(uA0, uB0, p, tela, uQ[0], uPA[0], uPB[0], uFoco[0], uTinta[0], uNev[0], uInv[0], 1.0);
-    if (v1 > 0.002) cor += v1 * camada(uA1, uB1, p, tela, uQ[1], uPA[1], uPB[1], uFoco[1], uTinta[1], uNev[1], uInv[1], 0.6);
-    if (v2 > 0.002) cor += v2 * camada(uA2, uB2, p, tela, uQ[2], uPA[2], uPB[2], uFoco[2], uTinta[2], uNev[2], uInv[2], 0.3);
+    if (v0 > 0.002) cor += v0 * camada(uA0, uB0, p, tela, uQ[0], uPA[0], uPB[0], uFoco[0], uTinta[0], uNev[0], uInv[0], uVento[0], uAgua[0], 1.0);
+    if (v1 > 0.002) cor += v1 * camada(uA1, uB1, p, tela, uQ[1], uPA[1], uPB[1], uFoco[1], uTinta[1], uNev[1], uInv[1], uVento[1], uAgua[1], 0.6);
+    if (v2 > 0.002) cor += v2 * camada(uA2, uB2, p, tela, uQ[2], uPA[2], uPB[2], uFoco[2], uTinta[2], uNev[2], uInv[2], uVento[2], uAgua[2], 0.3);
     cor /= alfa;
 
-    /* grão de filme */
-    cor += (acaso(p + fract(uTempo) * 91.7) - 0.5) * 0.035;
     cor = max(cor, 0.0);
 
     /* linear para sRGB */
@@ -188,7 +214,7 @@
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
   const U = {};
-  ['uRes', 'uC', 'uQ', 'uTinta', 'uPA', 'uPB', 'uFoco', 'uNev', 'uInv', 'uR', 'uIncl', 'uMouse', 'uVel', 'uPar', 'uRaio', 'uTempo', 'uAberto', 'uVertical',
+  ['uRes', 'uC', 'uQ', 'uTinta', 'uPA', 'uPB', 'uFoco', 'uNev', 'uInv', 'uVento', 'uAgua', 'uR', 'uIncl', 'uMouse', 'uVel', 'uPar', 'uRaio', 'uTempo', 'uAberto', 'uVertical',
     'uA0', 'uA1', 'uA2', 'uB0', 'uB1', 'uB2'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
   /* fotos: enviadas como sRGB para a conta de luz ser feita em linear */
@@ -231,7 +257,7 @@
   let vw = 1, vh = 1, dpr = 1;
   function medir() {
     vw = window.innerWidth; vh = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, toqueGrosso ? 1.5 : 1.75);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     tela.width = Math.round(vw * dpr);
     tela.height = Math.round(vh * dpr);
     gl.viewport(0, 0, tela.width, tela.height);
@@ -259,6 +285,8 @@
     gl.uniform2fv(U.uFoco, CAMADAS.flatMap((c) => c.foco));
     gl.uniform1fv(U.uNev, CAMADAS.map((c) => c.nevoa));
     gl.uniform1fv(U.uInv, CAMADAS.map((c) => c.inverte || 0));
+    gl.uniform1fv(U.uVento, CAMADAS.map((c) => c.vento || 0));
+    gl.uniform1fv(U.uAgua, CAMADAS.map((c) => c.agua || 0));
     gl.uniform3fv(U.uTinta, CAMADAS.flatMap((c) => c.tinta));
     gl.uniform1f(U.uIncl, INCL);
 
