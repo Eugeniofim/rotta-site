@@ -186,9 +186,13 @@ function vAssinatura() {
   const s = asSituacao(a), x = asTexto(a, s, 'dono'), alvo = asAlvo(a), av = asAvisou(a, alvo);
   const hoje = asHoje(), meses = asVencs(a, asMais(hoje, 62)).slice(-6);
   const pagavel = ['carencia', 'atrasado', 'hoje', 'logo', 'emdia'].includes(s.t);
-  const pix = pagavel ? asPix(a, alvo, a.pix) : '';
+  /* 29/11: com a mensalidade no cartão (Plano e pagamento), esta tela não oferece o Pix da mensalidade: seria pagar duas vezes */
+  const noCartao = typeof pgNoCartao === 'function' && pgNoCartao();
+  const pix = pagavel && !noCartao ? asPix(a, alvo, a.pix) : '';
+  const avisoCartao = noCartao ? `<div class="box"><b>A mensalidade está no cartão, automática.</b><div class="sm">O cartão ${esc(PG.dados.cartao.rotulo || '')} é cobrado sozinho todo dia ${esc(String(Number(a.diaVenc) || 1))}. Aqui ficam os meses pagos. Para trocar o cartão ou voltar para o Pix, vá em <a href="#/pagamento">Plano e pagamento</a>.</div></div>` : '';
   const mesAlvo = AS_MES_LONGO[asD(alvo).getMonth()];
   return `${topo}
+    ${avisoCartao}
     <section class="as-tela">
       <div class="as-cartao">
         <span class="as-pill as-${av ? 'azul' : x.cor}"><i></i>${esc(av ? 'Você avisou que pagou a de ' + asFmt(alvo) : x.txt)}${!av && x.sub ? ` <small>${esc(x.sub)}</small>` : ''}</span>
@@ -202,7 +206,7 @@ function vAssinatura() {
         ${meses.length ? `<div class="as-meses" aria-label="Meses">${meses.map(v => { const p = asPago(a, v), atr = !p && asDias(v, hoje) < 0, aviso = asAvisou(a, v);
           return `<span class="as-mes ${p ? 'ok' : aviso ? 'avisado' : atr ? 'atr' : v === alvo ? 'prox' : ''}" title="${esc(p ? 'Pago' + (a.pagos[v].em ? ' em ' + asFmt(a.pagos[v].em) : '') : aviso ? 'Você avisou que pagou' : atr ? 'Em aberto' : 'A vencer')}">${AS_MES[asD(v).getMonth()]}<small>${p ? 'pago' : aviso ? 'avisado' : atr ? 'aberto' : asFmt(v).slice(0, 2)}</small></span>`; }).join('')}</div>` : ''}
       </div>
-      ${pagavel ? `<div class="as-pagar">
+      ${pagavel && !noCartao ? `<div class="as-pagar">
         <h2>Pagar a de ${esc(mesAlvo)}</h2>
         ${a.demo ? `<div class="box"><b>Na demonstração o Pix não é gerado.</b><div class="sm">No app de verdade aparece aqui o QR Code e o Pix copia e cola do studio Ti Artes, já com o valor e o mês. O dinheiro cai direto na conta do estúdio.</div></div>`
           : pix ? `<div class="as-pix"><div class="as-qr" id="as-qr" aria-label="QR Code do Pix"></div>

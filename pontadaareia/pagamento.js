@@ -23,6 +23,11 @@ const PG_ESTUDIO = () => REAL() && WZ.papel === 'admin';
 const PG_PODE = () => PG_LIGADO() && (PG_ESTUDIO() || VE_CONTA());
 /* quem vê a tela com os dados: com o Stripe em teste, só o estúdio (e o cofre tem de dizer que é o estúdio) */
 const pgVe = d => !!d && PG_PODE() && !PG.proibido && (d.stripe !== 'teste' || (PG_ESTUDIO() && d.papel === 'admin'));
+/* 29/11/2026 (o Eugênio: "não seria dentro do Plano e pagamento o checkout pra pagar?"): quem vê esta tela tem UM lugar só.
+   A linha Sua assinatura do menu some (a tela continua, pelo "Ver o Pix e os meses pagos"); com a mensalidade no cartão,
+   o lembrete do Pix no Início some e a tela Sua assinatura não oferece o Pix da mensalidade (seria pagar duas vezes). */
+function pgJunta() { return pgVe(PG.dados); }
+function pgNoCartao() { const d = PG.dados; return pgJunta() && !!(d.mensalidade && d.mensalidade.forma === 'cartao' && d.cartao); }
 const PG_STRIPE = /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//i;   /* só sai do app para uma página do Stripe */
 const PG_QUANDO = [10, 20, 30];
 
@@ -156,8 +161,8 @@ function pgCartaoMensal(d, dis) {
       ${typeof vAssinatura === 'function' ? '<p class="sm"><a href="#/assinatura">Ver o Pix e os meses pagos ›</a></p>' : ''}
     </div>`;
 }
-const pgFraseAuto = (ligada, pacote, quando, k) => ligada
-  ? `Quando o saldo chegar a ${quando}% (${pgReal(pacote * quando / 100)}), o cartão ${pgCartaoCurto(k)} é cobrado em ${pgReal(pacote)}.`
+const pgFraseAuto = (ligada, pacote, quando, k, sombra) => ligada
+  ? `Quando o saldo chegar a ${quando}% (${pgReal(pacote * quando / 100)}), o cartão ${pgCartaoCurto(k)} é cobrado em ${pgReal(pacote)}.${sombra ? ' Vale quando a cobrança da IA começar.' : ''}`
   : 'Desligada: o saldo só sobe quando você recarregar.';
 function pgAuto(d, ia, pacotes, dis) {
   const k = d.cartao;
@@ -174,7 +179,7 @@ function pgAuto(d, ia, pacotes, dis) {
         <label class="sm">Pacote<select id="pg-auto-pacote" class="inp">${opP}</select></label>
         <label class="sm">Quando o saldo chegar a<select id="pg-auto-quando" class="inp">${opQ}</select></label>
       </div>
-      <p class="sm b" id="pg-auto-resumo">${esc(pgFraseAuto(!!ia.auto, pac, q, k))}</p>
+      <p class="sm b" id="pg-auto-resumo">${esc(pgFraseAuto(!!ia.auto, pac, q, k, ia.modo === 'sombra'))}</p>
       <div class="ia-acoes"><button type="submit" class="btn btn-line btn-p" ${dis}>Guardar a recarga automática</button></div>
     </form>`;
 }
@@ -185,7 +190,10 @@ function pgCartaoIa(d, dis) {
   const pacotes = (Array.isArray(d.pacotes) && d.pacotes.length ? d.pacotes : [ia.pacote || 200]).map(Number).filter(n => n > 0);
   let cabeca;
   if (ia.modo === 'sombra') cabeca = `<span class="as-pill as-ambar"><i></i>Medindo</span>
-      <p class="cr-prev">A Milla está medindo o uso da inteligência artificial. Em ${esc(pgMesNome())} ela usou ${esc(pgCent(ia.uso_mes))} em ${pgNum(ia.respostas_mes, 0)} ${Number(ia.respostas_mes) === 1 ? 'resposta' : 'respostas'}. A cobrança começa quando o estúdio ligar o saldo.</p>`;
+      <p class="cr-prev">A Milla está medindo o uso da inteligência artificial. Em ${esc(pgMesNome())} ela usou ${esc(pgCent(ia.uso_mes))} em ${pgNum(ia.respostas_mes, 0)} ${Number(ia.respostas_mes) === 1 ? 'resposta' : 'respostas'}. A cobrança começa quando o estúdio ligar o saldo.</p>
+      <h3>Recarregar</h3>
+      <div class="ia-acoes pg-rec-off" role="group" aria-label="Recarregar: liga quando a cobrança da IA começar">${pacotes.map(v => `<button type="button" class="btn btn-line btn-p num" disabled>${esc(pgReal(v))}</button>`).join('')}</div>
+      <p class="sm">Os botões de recarga ligam quando a cobrança da inteligência artificial começar. Até lá, nada é cobrado.</p>`;
   else {
     const c = pgMedidor(ia), pct = Math.round(c.pct);
     cabeca = `<span class="as-pill as-${c.cor}"><i></i>${esc(c.titulo)}</span>
@@ -212,7 +220,7 @@ function pgCartaoIa(d, dis) {
       ${pgAuto(d, ia, pacotes, dis)}
       <p class="sm">${esc(preco)}</p>
       ${movs ? `<h3>Últimos lançamentos</h3><ul class="cr-movs">${movs}</ul>` : ''}
-      <p class="sm">Prefere Pix? Faça o Pix ${pix} e avise o estúdio: o valor entra no saldo.</p>
+      ${ia.modo === 'sombra' ? '' : `<p class="sm">Prefere Pix? Faça o Pix ${pix} e avise o estúdio: o valor entra no saldo.</p>`}
     </div>`;
 }
 function vPagamento() {
@@ -319,7 +327,7 @@ if (typeof document !== 'undefined') {
   /* a frase de baixo acompanha o que a pessoa escolhe, antes de guardar */
   document.addEventListener('change', e => {
     if (!e.target.closest || !e.target.closest('#pg-auto-form')) return;
-    const f = pgLeAuto(), el = $('pg-auto-resumo'); if (el && PG.dados) el.textContent = pgFraseAuto(f.ligada, f.pacote, f.quando_pct, PG.dados.cartao);
+    const f = pgLeAuto(), el = $('pg-auto-resumo'); if (el && PG.dados) el.textContent = pgFraseAuto(f.ligada, f.pacote, f.quando_pct, PG.dados.cartao, !!(PG.dados.ia && PG.dados.ia.modo === 'sombra'));
   });
   document.addEventListener('submit', async e => {
     if (e.target.id !== 'pg-auto-form') return;

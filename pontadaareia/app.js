@@ -228,7 +228,7 @@ function renderLado() {
   $('lado').innerHTML = `
     <a class="marca" href="#/inicio" aria-label="Milla, início">${LOGO}</a>
     <div class="conta"><span class="conta-rot">Imobiliária</span><b>${esc(MARCA)}</b><span class="online"><i aria-hidden="true"></i>Milla atendendo · 24 h</span></div>
-    ${typeof asLinhaLado === 'function' ? asLinhaLado() : ''}
+    ${typeof asLinhaLado === 'function' && !(typeof pgJunta === 'function' && pgJunta()) ? asLinhaLado() : ''}
     ${typeof crLinhaLado === 'function' ? crLinhaLado() : ''}
     ${typeof iaLinhaLado === 'function' ? iaLinhaLado() : ''}
     ${typeof pgLinhaLado === 'function' ? pgLinhaLado() : ''}
@@ -735,8 +735,8 @@ function render() {
   else if (r.tela === 'pagamento') html = typeof vPagamento === 'function' ? vPagamento() : vSoGestor('Plano e pagamento');
   else html = vWhats(r.param);
   /* o que entra logo abaixo da faixa do celular: o aviso da mensalidade no Início e a linha da assinatura na Gestão */
-  const cel = r.tela === 'gestao' && VE_CONTA() ? asLinhaCel() + (typeof iaLinhaCel === 'function' ? iaLinhaCel() : '') + (typeof pgLinhaCel === 'function' ? pgLinhaCel() : '') : '';
-  const extra = !(real && WZ.dona === false) ? (r.tela === 'inicio' ? asFaixa() + (typeof iaFaixa === 'function' ? iaFaixa() : '') + crCartao() + (typeof pgCartao === 'function' ? pgCartao() : '') : cel ? '<div class="so-cel as-cel-wrap">' + cel + '</div>' : '') : '';
+  const cel = r.tela === 'gestao' && VE_CONTA() ? (typeof pgJunta === 'function' && pgJunta() ? '' : asLinhaCel()) + (typeof iaLinhaCel === 'function' ? iaLinhaCel() : '') + (typeof pgLinhaCel === 'function' ? pgLinhaCel() : '') : '';
+  const extra = !(real && WZ.dona === false) ? (r.tela === 'inicio' ? (typeof pgNoCartao === 'function' && pgNoCartao() ? '' : asFaixa()) + (typeof iaFaixa === 'function' ? iaFaixa() : '') + crCartao() + (typeof pgCartao === 'function' ? pgCartao() : '') : cel ? '<div class="so-cel as-cel-wrap">' + cel + '</div>' : '') : '';
   if (extra) { const fx = faixaCel(); html = html.includes(fx) ? html.replace(fx, fx + extra) : extra + html; }
   $('meio').innerHTML = html;
   if (r.tela === 'assinatura') asPinta();
