@@ -9,3 +9,4 @@ Publicado pelo GitHub Pages (CNAME rottaguide.com).
 `mariodalpra/` = só redireciona para https://guiabrasileiroemmunique.app (domínio do Mario, repo guiabrasileiroemmunique-app) desde 20/10/2026.
 `milla/` = landing da Milla, agente de atendimento para imobiliárias (rottaguide.com/milla). Gerada por `arte/monta.py` do projeto `CODIGO/milla-site`; copiar de `dist/` index.html, og.jpg, favicon.svg e a pasta video/.
 `marsales/` = site do Marsales Studio (Jhennyfer Sales, nail design e Workshop Segurança desde já), rottaguide.com/marsales (painel: rottaguide.com/marsales/adm, abre o app da Jeny no claude.ai). Gerado por `build.sh` do projeto marsales-app (pasta `publicar/`).
+`nacar/` = demonstração para studios de beleza em Portugal (studio fictício Nácar, preços em euros), rottaguide.com/nacar. Editar `nacar/fonte.html` e rodar `python3 nacar/montar.py` para gerar o `index.html`. Fica fora do Google (noindex).
