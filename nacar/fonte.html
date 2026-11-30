@@ -61,7 +61,9 @@ nav.menu a:hover{color:var(--tinta)}
 .btn-verniz.peq{padding:9px 16px;font-size:.9rem}
 .btn-linha{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--tinta);color:var(--tinta);background:transparent;border-radius:999px;padding:11px 20px;font-weight:600;font-size:.98rem;text-decoration:none;transition:background .25s,color .25s}
 .btn-linha:hover{background:var(--tinta);color:var(--perola)}
-@media (max-width:820px){nav.menu .so-grande{display:none}}
+nav.menu a.link-dona{color:var(--tinta);font-weight:600}
+@media (max-width:820px){nav.menu .so-grande{display:none}nav.menu{gap:14px}nav.menu a.link-dona{font-size:.88rem}}
+@media (max-width:400px){.marca small{display:none}}
 
 /* abertura */
 .abre{min-height:min(94svh,900px);display:flex;align-items:flex-end}
@@ -239,6 +241,41 @@ section.bloco{padding-block:clamp(72px,12vh,140px)}
 footer{background:var(--branco);border-top:1px solid var(--linha);font-size:.86rem;color:var(--tinta-2)}
 footer .wrap{padding-block:26px calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
+/* dores, contas e dúvidas */
+.sub-t{font-family:var(--disp);font-weight:500;font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.04;letter-spacing:-.015em}
+.sub-t em{font-style:italic}
+.dores{margin-top:64px;display:flex;flex-direction:column;gap:18px}
+.tab-dores{border:1px solid var(--linha);border-radius:22px;overflow:hidden;background:var(--branco)}
+.dor{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:18px;align-items:center;padding:18px 24px;border-top:1px solid var(--linha)}
+.dor:first-child{border-top:0}
+.dor.cabec{padding-block:12px;background:var(--perola);font:600 .72rem/1 var(--txt);letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-2)}
+.dor.cabec span:last-child{color:var(--verniz)}
+.dor .antes{color:var(--tinta-2)}
+.dor .seta{color:var(--verniz);font-size:1.25rem;text-align:center}
+.dor .depois{font-weight:600}
+@media (max-width:700px){.dor{grid-template-columns:1fr;gap:6px;padding:16px 18px}.dor .seta,.dor.cabec{display:none}
+  .dor .antes::before{content:"Hoje · ";font-weight:600;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
+  .dor .depois::before{content:"Com o seu site · ";color:var(--verniz);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}}
+.contas{margin-top:56px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:center;background:var(--perola);border-radius:26px;padding:clamp(22px,4vw,44px)}
+.campos-c{display:flex;flex-direction:column;gap:22px}
+.campo-c{display:flex;flex-direction:column;gap:10px}
+.campo-c label{font-weight:600;display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.campo-c output{font-family:var(--mono);font-weight:500;color:var(--verniz);white-space:nowrap}
+.campo-c input{width:100%;accent-color:var(--verniz);height:28px}
+.perda{display:flex;flex-direction:column;gap:8px}
+.perda b{font-family:var(--disp);font-weight:500;font-size:clamp(3.4rem,8vw,5.6rem);line-height:.95;color:var(--verniz);letter-spacing:-.02em}
+.perda p{color:var(--tinta-2);max-width:32ch}
+@media (max-width:760px){.contas{grid-template-columns:1fr}}
+.faq{margin-top:64px;display:flex;flex-direction:column;max-width:860px}
+.faq .sub-t{margin-bottom:14px}
+.faq details{border-top:1px solid var(--linha);padding:16px 0}
+.faq details:last-child{border-bottom:1px solid var(--linha)}
+.faq summary{cursor:pointer;font-weight:600;font-size:1.04rem;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-family:var(--mono);color:var(--verniz);font-size:1.2rem;line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin-top:10px;color:var(--tinta-2);max-width:62ch}
+
 /* assistente 24h */
 .chat-btn{position:fixed;z-index:30;right:calc(var(--gutter-r) + 2px);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;background:var(--tinta);color:var(--luz);border:0;border-radius:999px;padding:13px 18px 13px 16px;font-weight:600;font-size:.92rem;box-shadow:0 14px 34px rgba(38,19,31,.28);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .chat-btn .ponto{background:#4BD08F}
@@ -286,8 +323,8 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
 
 <div class="faixa-demo">
   <div class="wrap">
-    <span>Demonstração: a Nácar é um studio fictício. Este site e a aplicação de gestão podem ser os do seu studio.</span>
-    <a href="#para-studios">Ver o que vem incluído →</a>
+    <span>É dona de studio? Este site e a aplicação de gestão podem ser seus.</span>
+    <a href="#para-studios">Ver o que ganha →</a>
   </div>
 </div>
 
@@ -298,7 +335,7 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
       <a class="so-grande" href="#servicos">Preços</a>
       <a class="so-grande" href="#cores">Cores</a>
       <a class="so-grande" href="#aplicacao">A aplicação</a>
-      <a class="so-grande" href="#para-studios">Para studios</a>
+      <a class="link-dona" href="#para-studios">Para studios</a>
       <button class="btn-verniz peq" type="button" data-chat="marcar">Marcar</button>
     </nav>
   </div>
@@ -368,7 +405,7 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
       <div class="cab">
         <p class="olho">Por trás do site</p>
         <h2>Uma aplicação de gestão <em>que trabalha sozinha.</em></h2>
-        <p>O pedido que chega pelo site entra numa agenda sincronizada, ao lado da ficha de cada cliente. O studio acompanha tudo no telemóvel.</p>
+        <p>Enquanto está a fazer unhas, ela responde às clientes, põe as marcações na agenda e lembra quem está na hora de voltar. Tudo no seu telemóvel.</p>
       </div>
     </div>
     <div id="appPalco">
@@ -376,11 +413,11 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
         <div class="wrap">
           <div>
             <div class="passos" id="passos">
-              <div class="passo on"><span class="n">01 / 05</span><h3>Agenda <em>sincronizada</em></h3><p>A mesma agenda no telemóvel, no computador e no site. Muda num, muda em todos na hora.</p></div>
-              <div class="passo"><span class="n">02 / 05</span><h3>CRM <em>de clientes</em></h3><p>Quem vem, quanto gasta, quem faz anos e quem não volta há 45 dias. Tudo numa lista com filtros.</p></div>
-              <div class="passo"><span class="n">03 / 05</span><h3>Ficha <em>da cliente</em></h3><p>Formato, cores, alergias, fotos e o histórico de cada atendimento, à mão antes de ela chegar.</p></div>
+              <div class="passo on"><span class="n">01 / 05</span><h3>Agenda <em>sincronizada</em></h3><p>Acabou o caderno e as marcações em cima umas das outras. A mesma agenda no telemóvel e no computador, e os pedidos do site entram nela.</p></div>
+              <div class="passo"><span class="n">02 / 05</span><h3>CRM <em>de clientes</em></h3><p>Saiba quem vem, quanto gasta, quem faz anos e quem não volta há 45 dias, para a chamar antes que vá a outro sítio.</p></div>
+              <div class="passo"><span class="n">03 / 05</span><h3>Ficha <em>da cliente</em></h3><p>Formato, cores, alergias, fotos e o histórico de cada atendimento. A cliente sente que se lembra de tudo.</p></div>
               <div class="passo"><span class="n">04 / 05</span><h3>Atendimento 24h: <em>site, WhatsApp e Instagram</em></h3><p>As perguntas do site, do WhatsApp e do direct do Instagram numa caixa só. A assistente responde a qualquer hora e passa à equipa quando é preciso.</p></div>
-              <div class="passo"><span class="n">05 / 05</span><h3>Lembrete <em>de manutenção</em></h3><p>Ao fim de 21 dias a aplicação mostra quem está na hora de voltar e envia o lembrete com um toque.</p></div>
+              <div class="passo"><span class="n">05 / 05</span><h3>Lembrete <em>de manutenção</em></h3><p>Ao fim de 21 dias a aplicação mostra quem está na hora de voltar e envia o lembrete com um toque. Cadeira vazia passa a ser cadeira marcada.</p></div>
             </div>
             <div class="barra-app" id="barraApp" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
           </div>
@@ -457,30 +494,69 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
       <div class="cab">
         <p class="olho">Para donas de studio</p>
         <h2>Isto pode ser <em>o site do seu studio.</em></h2>
-        <p class="lede">Um site e uma aplicação de gestão autónoma, feitos à medida para studios de beleza. Tem agenda sincronizada, CRM e ficha de clientes, e atendimento 24 horas: no site, com linha direta para o seu WhatsApp, e também no Instagram.</p>
+        <p class="lede">Site com marcação, aplicação de gestão e atendimento 24 horas, tudo junto. Montamos tudo para si e fica no ar em 7 dias. Você faz unhas; o resto trabalha sozinho.</p>
+        <div class="acoes"><a class="btn-verniz" data-wa-dona href="#" target="_blank" rel="noopener">Quero o meu</a><a class="btn-linha" href="#aplicacao">Ver a aplicação outra vez</a></div>
       </div>
+
+      <div class="dores">
+        <h3 class="sub-t">Reconhece <em>algum destes dias?</em></h3>
+        <div class="tab-dores">
+          <div class="dor cabec" aria-hidden="true"><span>Hoje</span><span></span><span>Com o seu site</span></div>
+          <div class="dor"><p class="antes">Responde a «quanto custa?» com as mãos cheias de gel.</p><span class="seta" aria-hidden="true">→</span><p class="depois">A assistente responde a preços, horários e vagas por si, a qualquer hora.</p></div>
+          <div class="dor"><p class="antes">A mensagem das 23h só é vista de manhã, e a cliente já marcou noutro sítio.</p><span class="seta" aria-hidden="true">→</span><p class="depois">Atendimento 24 horas no site, com linha direta para o seu WhatsApp, e respostas no Instagram.</p></div>
+          <div class="dor"><p class="antes">Clientes que faltam ou se esquecem da hora.</p><span class="seta" aria-hidden="true">→</span><p class="depois">Lembrete da marcação na véspera, por WhatsApp, SMS ou e-mail.</p></div>
+          <div class="dor"><p class="antes">Clientes que deixam de vir e ninguém repara.</p><span class="seta" aria-hidden="true">→</span><p class="depois">A aplicação mostra quem está na hora da manutenção e quem não volta há 45 dias.</p></div>
+          <div class="dor"><p class="antes">Agenda no caderno e marcações em cima umas das outras.</p><span class="seta" aria-hidden="true">→</span><p class="depois">Uma agenda só, sincronizada no telemóvel e no computador.</p></div>
+          <div class="dor"><p class="antes">Comissão para a plataforma por cada cliente nova.</p><span class="seta" aria-hidden="true">→</span><p class="depois">Sem comissão: a cliente marca direto consigo, num site com o nome do seu studio.</p></div>
+        </div>
+      </div>
+
+      <div class="contas" aria-labelledby="contasT">
+        <div class="campos-c">
+          <h3 class="sub-t" id="contasT">Faça <em>as contas.</em></h3>
+          <div class="campo-c"><label for="cPerde"><span>Clientes que perde por semana por não responder a tempo</span><output id="oPerde" for="cPerde">2</output></label><input type="range" id="cPerde" min="0" max="6" step="1" value="2"></div>
+          <div class="campo-c"><label for="cValor"><span>Valor médio de um atendimento</span><output id="oValor" for="cValor">30 €</output></label><input type="range" id="cValor" min="15" max="60" step="5" value="30"></div>
+        </div>
+        <div class="perda" aria-live="polite">
+          <span class="olho">Fica por faturar, por mês</span>
+          <b id="oMes" class="num">260 €</b>
+          <p>Recuperar uma só cliente por mês já paga o sistema. O resto é lucro.</p>
+        </div>
+      </div>
+
+      <h3 class="sub-t" style="margin-top:64px;margin-bottom:18px">Tudo o que <em>vem incluído</em></h3>
       <div class="recursos">
         <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span><h3>Site com marcação</h3><p>Serviços e preços em euros. O pedido de marcação chega pronto ao seu WhatsApp.</p></div>
-        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span><h3>Agenda sincronizada</h3><p>A mesma agenda no telemóvel, no computador e no site. Muda num, muda em todos.</p></div>
+        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></span><h3>Agenda sincronizada</h3><p>A mesma agenda no telemóvel e no computador. Muda num, muda no outro na hora.</p></div>
         <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-2.5-5"/></svg></span><h3>CRM de clientes</h3><p>Quem vem, quanto gasta, quem faz anos e quem deixou de vir.</p></div>
         <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><h3>Ficha de cada cliente</h3><p>Formato, cores, alergias, fotos e histórico de cada atendimento.</p></div>
         <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5.1A8 8 0 1 1 21 12z"/><path d="M12 8v4l2.5 1.5"/></svg></span><h3>Atendimento 24h no site</h3><p>Responde a preços, horários e vagas a qualquer hora e passa a conversa para o seu WhatsApp.</p></div>
         <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><h3>Atendimento no Instagram</h3><p>As mesmas respostas no direct, para não perder quem pergunta à noite.</p></div>
-        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></span><h3>Lembrete de manutenção</h3><p>Mostra quem está na hora de voltar e envia o aviso por WhatsApp, SMS ou e-mail.</p></div>
-        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Autónoma e sua</h3><p>Sem comissão por marcação. Os dados das clientes ficam em nome do seu studio.</p></div>
+        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg></span><h3>Lembretes</h3><p>Da marcação na véspera e da manutenção aos 21 dias, por WhatsApp, SMS ou e-mail.</p></div>
+        <div class="rec"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Autónoma e sua</h3><p>Sem comissão por marcação. Os dados das clientes ficam em nome do seu studio, com cópia de segurança.</p></div>
       </div>
 
       <div class="como">
         <div><span class="n">1</span><h3>Conversa de 15 minutos</h3><p>Por videochamada: os seus serviços, preços, horários e o estilo do studio.</p></div>
         <div><span class="n">2</span><h3>Fotos e tabela</h3><p>Envia as fotos dos trabalhos e a tabela de preços. Nós montamos tudo.</p></div>
-        <div><span class="n">3</span><h3>No ar em 7 dias</h3><p>Site no seu domínio .pt e a aplicação instalada no seu telemóvel.</p></div>
+        <div><span class="n">3</span><h3>No ar em 7 dias</h3><p>Site com o nome do seu studio e a aplicação instalada no seu telemóvel.</p></div>
+      </div>
+
+      <div class="faq">
+        <h3 class="sub-t">Dúvidas <em>comuns</em></h3>
+        <details><summary>Não percebo nada de tecnologia. Vou conseguir usar?</summary><p>Vai. Montamos tudo e mostramos numa videochamada de 15 minutos. No dia a dia é tocar em botões, como no WhatsApp.</p></details>
+        <details><summary>Já uso Fresha ou Booksy. Tenho de largar?</summary><p>Não precisa. O site e a aplicação funcionam sozinhos. Pode manter a plataforma enquanto experimenta e decidir depois.</p></details>
+        <details><summary>E se a cliente quiser falar com uma pessoa?</summary><p>A assistente passa a conversa para o seu WhatsApp, com tudo o que a cliente já disse. Responde quando puder, sem perder a cliente.</p></details>
+        <details><summary>Os dados das minhas clientes ficam seguros?</summary><p>Ficam guardados na nuvem, com cópia de segurança e em nome do seu studio. Só a sua equipa tem acesso.</p></details>
+        <details><summary>Funciona no telemóvel?</summary><p>Foi feito primeiro para o telemóvel. A aplicação fica no ecrã inicial, como qualquer app.</p></details>
+        <details><summary>Quanto custa?</summary><p>Depende do que o seu studio precisa. Na primeira conversa mostramos o valor fechado, sem surpresas e sem comissão por marcação.</p></details>
       </div>
 
       <div class="fecho">
-        <h2>Quer um assim <em>para o seu studio?</em></h2>
+        <h2>O seu studio assim, <em>já na próxima semana.</em></h2>
         <div class="lado">
-          <p>Fale com o Eugênio, do Studio Ti Artes, que fez esta demonstração. A primeira conversa não tem custo.</p>
-          <a class="btn-verniz" id="ctaDona" href="#" target="_blank" rel="noopener">Quero o meu pelo WhatsApp</a>
+          <p>Fale com o Eugênio, do Studio Ti Artes, que fez esta demonstração. A primeira conversa é por videochamada e não tem custo.</p>
+          <a class="btn-verniz" id="ctaDona" data-wa-dona href="#" target="_blank" rel="noopener">Quero o meu pelo WhatsApp</a>
           <span class="contato" id="contatoTxt"></span>
         </div>
       </div>
@@ -567,7 +643,12 @@ window.NACAR = {
   $('#cestoBtn').onclick = () => abrirChat('marcar', [...escolhidos]);
 
   /* ---------- contato da oferta ---------- */
-  $('#ctaDona').href = wa('Olá, Eugênio! Vi a demonstração da Nácar e quero um site com aplicação de gestão para o meu studio.');
+  const textoDona = 'Olá, Eugênio! Vi a demonstração da Nácar e quero um site com aplicação de gestão para o meu studio.';
+  $$('[data-wa-dona]').forEach(a => a.href = wa(textoDona));
+  /* contas: quanto fica por faturar por mês */
+  const cPerde = $('#cPerde'), cValor = $('#cValor');
+  function contas(){ const p = +cPerde.value, v = +cValor.value; $('#oPerde').textContent = p; $('#oValor').textContent = v + ' €'; $('#oMes').textContent = (Math.round(p * v * 4.3 / 10) * 10) + ' €'; }
+  cPerde.addEventListener('input', contas); cValor.addEventListener('input', contas); contas();
   $('#contatoTxt').textContent = `WhatsApp ${N.waTexto}`;
 
   /* ---------- assistente 24h ---------- */
@@ -589,7 +670,15 @@ window.NACAR = {
     R.innerHTML = lista.map((o,i) => `<button type="button" data-i="${i}">${esc(o[0])}</button>`).join('');
     R.onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = lista[+b.dataset.i]; cliente(o[0]); o[1](); };
   }
-  const MENU = () => botoes([['Marcar', marcar], ['Preços', precos], ['Horário e morada', horario], ['Falar com a equipa', equipa]]);
+  const MENU = () => botoes([['Marcar', marcar], ['Preços', precos], ['Horário e morada', horario], ['Falar com a equipa', equipa], ['Sou dona de studio', dona]]);
+  function dona(){
+    fala('Então está a ver o produto a funcionar! Este atendimento, o site e a aplicação de gestão podem ser do seu studio, com os seus serviços e preços. Fica no ar em 7 dias.', () => {
+      const c = document.createElement('div'); c.className = 'cartao';
+      c.innerHTML = `<a class="btn-verniz" href="${wa('Olá, Eugênio! Testei o atendimento da demonstração Nácar e quero um assim para o meu studio.')}" target="_blank" rel="noopener">Quero um assim</a><span class="nota">Fala com o Eugênio, do Studio Ti Artes. A primeira conversa não tem custo.</span>`;
+      M.appendChild(c); rolar();
+      botoes([['O que vem incluído', () => { fecharChat(); const al = $('#para-studios'); window.__lenis ? window.__lenis.scrollTo(al, {offset: -64}) : al.scrollIntoView(); }], ['Experimentar a marcação', marcar]]);
+    });
+  }
   function inicio(){ fala('Olá! Sou a assistente da Nácar e respondo a qualquer hora. Em que posso ajudar?', MENU); }
   function precos(){
     fala('Os preços:\n' + N.servicos.map(s => `· ${s.nome}: ${s.preco} € (${dur(s.min)})`).join('\n') + '\n\nQuer marcar algum?', () => botoes([['Marcar', marcar], ['Horário e morada', horario]]));
@@ -644,6 +733,7 @@ window.NACAR = {
     if (/horario|abre|fecha|aberto|morada|onde|fica|endereco|mb ?way|pagamento|cartao/.test(s)) return horario();
     if (/instagram|insta\b|direct/.test(s)) return fala('No Instagram respondemos da mesma forma, pelo direct, também à noite.', MENU);
     if (/obrigad|valeu/.test(s)) return fala('De nada! Se precisar, estou aqui a qualquer hora.', MENU);
+    if (/\bdona\b|meu studio|meu salao|tenho um (studio|salao)|site assim|aplicac|sistema|quero um assim/.test(s)) return dona();
     if (/^(ola|oi|bom dia|boa tarde|boa noite)\b/.test(s)) return fala('Olá! Quer marcar, ver preços ou saber o horário?', MENU);
     if (sv) { const x = N.servicos.find(z => z.id === sv[1]); return fala(`${x.nome}: ${x.preco} €, ${dur(x.min)}. ${x.det}. Quer marcar?`, () => botoes([['Sim, marcar', () => { P.servicos = [x.id]; marcar(); }], ['Ver todos os preços', precos]])); }
     fala('Essa não sei responder sozinha. Quer que passe a conversa à equipa no WhatsApp?', () => botoes([['Sim, falar com a equipa', equipa], ['Ver preços', precos], ['Marcar', marcar]]));
@@ -721,153 +811,176 @@ window.NACAR = {
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+/* Palco 3D: frasco de verniz em vidro (com o verniz dentro, haste do pincel e tampa de laca canelada)
+   e uma pincelada brilhante atrás. A cor muda com a rolagem: a pincelada recolhe e pinta de novo, o frasco dá uma volta. */
 const N = window.NACAR, reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.getElementById('palco');
-let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'}); }
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: false, powerPreference: 'high-performance'}); }
 catch (e) { canvas.remove(); }
 
 if (renderer) {
   const movel = () => innerWidth < 760;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, movel() ? 1.6 : 2));
-  renderer.setSize(innerWidth, innerHeight, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);
 
   const cena = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 60);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   cam.position.set(0, 0, 10);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const sol = new THREE.DirectionalLight(0xfff1ea, 1.3); sol.position.set(3, 5, 6); cena.add(sol);
-  const rec = new THREE.DirectionalLight(0xd9d3f2, 0.6); rec.position.set(-5, -2, 3); cena.add(rec);
+  cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+  const chave = new THREE.DirectionalLight(0xfff3ec, 1.6); chave.position.set(-3, 5, 6); cena.add(chave);
+  const contra = new THREE.DirectionalLight(0xe7dcf5, 1.1); contra.position.set(5, 1, -4); cena.add(contra);
 
-  /* unha em formato amêndoa: superfície curva (largura em arco, ponta a afinar) */
-  function largura(v){
-    const r = 0.1;
-    if (v < r) return 0.66 + 0.34 * Math.sqrt(Math.max(0, 1 - ((r - v) / r) ** 2));
-    if (v < 0.5) return 1;
-    return Math.pow(Math.cos(((v - 0.5) / 0.5) * Math.PI / 2), 0.62);
+  /* fundo de nácar desenhado no próprio 3D (o vidro precisa de algo atrás para refratar); igual à aura do CSS */
+  const fc = document.createElement('canvas'), fx = fc.getContext('2d');
+  const fundo = new THREE.CanvasTexture(fc); fundo.colorSpace = THREE.SRGBColorSpace;
+  function pintaFundo(){
+    const w = 384, h = Math.max(64, Math.round(384 * innerHeight / innerWidth)); fc.width = w; fc.height = h;
+    fx.fillStyle = '#EEEAEF'; fx.fillRect(0, 0, w, h);
+    const mancha = (cx, cy, rx, ry, [r, g, b]) => { fx.save(); fx.translate(cx * w, cy * h); fx.scale(rx * w, ry * h);
+      const gr = fx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.7, `rgba(${r},${g},${b},0)`);
+      fx.fillStyle = gr; fx.beginPath(); fx.arc(0, 0, 1, 0, Math.PI * 2); fx.fill(); fx.restore(); };
+    mancha(.60, .85, .40, .40, [207, 237, 227]); mancha(.92, .70, .50, .45, [217, 211, 242]); mancha(.78, .30, .60, .50, [245, 214, 225]);
+    fundo.needsUpdate = true;
   }
-  function geoUnha(L, W, C){
-    const nu = 26, nv = 60, pos = [], uv = [], idx = [];
-    for (let j = 0; j <= nv; j++) {
-      const v = j / nv, w = largura(v) * W;
-      for (let i = 0; i <= nu; i++) {
-        const u = i / nu, s = (u - 0.5) * 2;
-        pos.push(s * w, v * L - L * 0.42, C * (1 - s * s) * Math.min(1, w / W + 0.25) - 0.05 * L * v * v);
-        uv.push(u, v);
+  cena.background = fundo;
+
+  /* materiais */
+  const vidro = new THREE.MeshPhysicalMaterial({color: 0xffffff, metalness: 0, roughness: 0.03, transmission: 1, thickness: 0.6, ior: 1.5, dispersion: 0.3,
+    clearcoat: 1, clearcoatRoughness: 0.02, attenuationColor: new THREE.Color('#f2e6ec'), attenuationDistance: 2.2, envMapIntensity: 1.3, specularIntensity: 1});
+  const verniz = new THREE.MeshPhysicalMaterial({color: '#E3BCAE', roughness: 0.15, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
+    iridescence: 0.2, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 620], envMapIntensity: 1.15});
+  const pincelada = verniz.clone(); pincelada.side = THREE.DoubleSide;
+  const laca = new THREE.MeshPhysicalMaterial({color: '#2A1522', roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2});
+  const ouro = new THREE.MeshPhysicalMaterial({color: '#DCC39A', roughness: 0.2, metalness: 1, envMapIntensity: 1.3});
+  const escuro = new THREE.MeshStandardMaterial({color: '#1c1117', roughness: 0.45});
+
+  /* frasco: perfil girado (vidro), verniz dentro até 80% */
+  const R = 0.95, H = 1.0, RB = 0.16, RS = 0.42, RN = 0.3, Y_OMBRO = H + RS, Y_BOCA = Y_OMBRO + 0.2, NIVEL = 0.9;
+  function perfil(recuo, ate){
+    const P = [], r0 = R - recuo, b0 = RB - recuo * 0.5, s0 = RS - recuo * 0.5;
+    P.push([0, recuo]);
+    for (let a = -90; a <= 0; a += 9) { const t = a * Math.PI / 180; P.push([r0 - b0 + b0 * Math.cos(t), recuo + b0 + b0 * Math.sin(t)]); }
+    for (let a = 0; a <= 90; a += 5) {
+      const t = a * Math.PI / 180, y = H + s0 * Math.sin(t);
+      if (y > ate) { const tt = Math.asin(Math.min(1, (ate - H) / s0)); P.push([r0 - s0 + s0 * Math.cos(tt), ate]); P.push([0, ate]); return P; }
+      P.push([r0 - s0 + s0 * Math.cos(t), y]);
+    }
+    P.push([RN + 0.06, Y_OMBRO], [RN, Y_OMBRO + 0.06], [RN, Y_BOCA], [RN - 0.05, Y_BOCA]);
+    return P;
+  }
+  const torno = (pts, seg) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+  const frasco = new THREE.Group();
+  const corpo = new THREE.Group(); corpo.position.y = -1.52; frasco.add(corpo);
+  corpo.add(new THREE.Mesh(torno(perfil(0.075, NIVEL), 96), verniz));
+  corpo.add(new THREE.Mesh(torno(perfil(0, 99), 112), vidro));
+  const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.15, 24), escuro); haste.position.y = 0.95; corpo.add(haste);
+  /* tampa canelada com a borda de cima arredondada */
+  const tp = [[0, 0], [0.37, 0], [0.37, 1.48]]; for (let a = 0; a <= 90; a += 15) { const t = a * Math.PI / 180; tp.push([0.31 + 0.06 * Math.cos(t), 1.48 + 0.06 * Math.sin(t)]); } tp.push([0, 1.54]);
+  const tampaG = torno(tp, 150), tpos = tampaG.attributes.position;
+  for (let i = 0; i < tpos.count; i++) { const x = tpos.getX(i), z = tpos.getZ(i), r = Math.hypot(x, z), y = tpos.getY(i);
+    if (r > 0.3 && y < 1.49) { const k = 1 + 0.026 * Math.cos(Math.atan2(z, x) * 30); tpos.setX(i, x * k); tpos.setZ(i, z * k); } }
+  tampaG.computeVertexNormals();
+  const tampa = new THREE.Mesh(tampaG, laca); tampa.position.y = Y_OMBRO + 0.03; corpo.add(tampa);
+  const anel = new THREE.Mesh(new THREE.TorusGeometry(0.378, 0.018, 12, 120), ouro); anel.rotation.x = Math.PI / 2; anel.position.y = Y_OMBRO + 0.05; corpo.add(anel);
+  frasco.rotation.z = -0.1;
+
+  /* pincelada: fita larga e curva com sulcos de cerda, pintada aos poucos */
+  const curva = new THREE.CatmullRomCurve3([[-2.1, -1.65, -1.3], [-0.8, -2.0, -1.2], [0.55, -1.35, -1.45], [1.35, -0.1, -1.55], [2.2, 1.05, -1.35], [3.35, 1.55, -1.1]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  const NV = 240, NU = 12, LARG = 0.46;
+  const centros = curva.getSpacedPoints(NV), lados = [];
+  const Z = new THREE.Vector3(0, 0, 1);
+  for (let j = 0; j <= NV; j++) { const tg = curva.getTangentAt(j / NV); lados.push(new THREE.Vector3().crossVectors(tg, Z).normalize()); }
+  const tg = new THREE.BufferGeometry(), arr = new Float32Array((NV + 1) * (NU + 1) * 3), idx = [];
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  tg.setIndex(idx); tg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const traco = new THREE.Mesh(tg, pincelada);
+  let progFeito = -1;
+  function pintaTraco(prog){
+    prog = Math.round(prog * 500) / 500;
+    if (prog === progFeito) return; progFeito = prog;
+    for (let j = 0; j <= NV; j++) {
+      const u = j / NV, cab = Math.min(1, Math.max(0, (prog - u) / 0.05));
+      const w = LARG * Math.pow(Math.sin(Math.PI * u), 0.32) * Math.sqrt(cab) * (1 + 0.06 * Math.sin(u * 23));
+      const th = 0.55 * Math.sin(u * Math.PI * 1.2), c = centros[j], l = lados[j];
+      for (let i = 0; i <= NU; i++) {
+        const s = (i / NU - 0.5) * 2, k = (j * (NU + 1) + i) * 3;
+        const dz = 0.05 * (1 - s * s) * (w / LARG) + 0.011 * Math.sin(s * 15 + Math.sin(u * 9) * 0.8) * (w / LARG);
+        arr[k] = c.x + l.x * s * w * Math.cos(th);
+        arr[k + 1] = c.y + l.y * s * w * Math.cos(th);
+        arr[k + 2] = c.z + s * w * Math.sin(th) + dz;
       }
     }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-      const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
-      idx.push(a, b, c, b, d, c);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setIndex(idx); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.computeVertexNormals();
-    return g;
+    tg.attributes.position.needsUpdate = true; tg.computeVertexNormals();
   }
 
-  /* textura do verniz: cor base + ponta branca da francesa (desenhada num canvas pequeno) */
-  const tc = document.createElement('canvas'); tc.width = 64; tc.height = 256;
-  const tx = tc.getContext('2d');
-  const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace;
+  /* gotas de verniz soltas */
+  const gotaPts = []; for (let i = 0; i <= 28; i++) { const t = Math.PI - (i / 28) * Math.PI; gotaPts.push([Math.sin(t) * Math.sin(t / 2), Math.cos(t)]); }
+  const gotaG = torno(gotaPts, 48);
+  const gotas = [[3.05, 2.25, -0.7, 0.13], [3.75, 0.85, -0.5, 0.09], [-1.55, -2.45, -0.6, 0.11]].map(([x, y, z, s], i) => {
+    const g = new THREE.Mesh(gotaG, verniz); g.scale.setScalar(s); g.userData = {x, y, z, f: i * 2.1}; return g; });
+
+  const palco = new THREE.Group(); palco.add(traco, frasco, ...gotas); cena.add(palco);
+
+  /* cores da carta: verniz do frasco e cor da pincelada (na francesa, pincelada branca sobre frasco rosado) */
   const PAL = [
-    {base: new THREE.Color('#E6C3B5'), metal: 0.0, rough: 0.16, iri: 0.25},
-    {base: new THREE.Color('#78061A'), metal: 0.0, rough: 0.14, iri: 0.05},
-    {base: new THREE.Color('#E9BDB3'), metal: 0.0, rough: 0.16, iri: 0.15},
-    {base: new THREE.Color('#E9E3EE'), metal: 0.92, rough: 0.1, iri: 1.0},
-  ];
-  const corAgora = new THREE.Color();
-  let ultimo = '';
-  function pintar(base, ponta){
-    const chave = base.getHexString() + ponta.toFixed(2);
-    if (chave === ultimo) return; ultimo = chave;
-    tx.fillStyle = '#' + base.getHexString(); tx.fillRect(0, 0, 64, 256);
-    if (ponta > 0.01) {
-      tx.globalAlpha = ponta; tx.fillStyle = '#FFFFFF'; tx.beginPath(); tx.moveTo(0, 0);
-      for (let x = 0; x <= 64; x += 4) { const s = (x / 64 - 0.5) * 2; tx.lineTo(x, 256 * (0.13 + 0.11 * s * s)); }
-      tx.lineTo(64, 0); tx.closePath(); tx.fill(); tx.globalAlpha = 1;
-    }
-    tex.needsUpdate = true;
-  }
-  const mat = new THREE.MeshPhysicalMaterial({map: tex, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.25, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 620], side: THREE.DoubleSide, envMapIntensity: 1.15});
+    {liq: '#E3BCAE', tra: '#D6A291', metal: 0, rough: 0.15, iri: 0.2},
+    {liq: '#74051A', tra: '#74051A', metal: 0, rough: 0.12, iri: 0.05},
+    {liq: '#EDC5BC', tra: '#FFFFFF', metal: 0, rough: 0.14, iri: 0.12},
+    {liq: '#E6E1EC', tra: '#E6E1EC', metal: 0.95, rough: 0.08, iri: 1},
+  ].map(p => ({...p, liq: new THREE.Color(p.liq), tra: new THREE.Color(p.tra)}));
 
-  /* cinco unhas em leque, como as pontas de uma mão */
-  const leque = new THREE.Group(); cena.add(leque);
-  const DEDOS = [{a: 0.36, L: 1.8, W: 0.3, x: -1.5, y: -0.5}, {a: 0.17, L: 2.15, W: 0.29, x: -0.76, y: 0.12}, {a: 0.0, L: 2.35, W: 0.3, x: 0.0, y: 0.34}, {a: -0.17, L: 2.2, W: 0.29, x: 0.76, y: 0.14}, {a: -0.34, L: 1.9, W: 0.27, x: 1.48, y: -0.42}];
-  const unhas = DEDOS.map((d, i) => {
-    const m = new THREE.Mesh(geoUnha(d.L, d.W, 0.085), mat);
-    m.position.set(d.x, d.y, 0); m.rotation.z = d.a; m.userData = {fase: i * 0.9, base: d};
-    leque.add(m); return m;
-  });
-
-  /* pérolas soltas */
-  const geoP = new THREE.SphereGeometry(1, 40, 28);
-  const matP = new THREE.MeshPhysicalMaterial({color: 0xf6f0f3, roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [240, 820], sheen: 1, sheenColor: new THREE.Color('#f5d6e1')});
-  const perolas = [];
-  const rnd = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7);
-  for (let i = 0; i < 8; i++) {
-    const p = new THREE.Mesh(geoP, matP), r = 0.05 + rnd() * 0.13;
-    p.scale.setScalar(r); p.userData = {x: 0.3 + rnd() * 4.2, xm: (rnd() - 0.5) * 3.6, y: (rnd() - 0.5) * 5.4, ym: 0.2 + rnd() * 1.9, z: -1.5 + rnd() * 2.4, f: rnd() * 6.28, v: 0.3 + rnd() * 0.5};
-    cena.add(p); perolas.push(p);
-  }
-
-  /* estado com amortecimento: nada muda de uma vez */
-  const alvo = {x: 0, y: 0, z: 0, s: 1, rx: 0, ry: 0, rz: 0}, atual = {...alvo};
-  let rato = {x: 0, y: 0}, ratoS = {x: 0, y: 0};
+  const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), suave = t => t * t * (3 - 2 * t);
+  const alvo = {x: 0, y: 0, s: 1, rx: 0, ry: 0}, atual = {x: 0, y: 0, s: 1, rx: 0, ry: 0};
+  const rato = {x: 0, y: 0}, ratoS = {x: 0, y: 0};
   addEventListener('pointermove', e => { rato.x = e.clientX / innerWidth - 0.5; rato.y = e.clientY / innerHeight - 0.5; }, {passive: true});
-  const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const suave = t => t * t * (3 - 2 * t);
+  let giro = 0, tracoCor = 1, sai = 0, inicio = null;
 
   function alvos(){
     const S = N.rolagem || {abre: 0, cores: 0, saida: 0}, m = movel();
-    const a = suave(cl(S.abre)), c = suave(cl(S.cores * 1.15)), sai = suave(cl(S.saida));
-    /* abertura: leque à direita (ou em cima, no telemóvel) */
-    let x = m ? 0 : 2.2, y = m ? 0.55 : 0.1, s = m ? 0.5 : 0.88, rx = -0.3, ry = -0.38, rz = 0.06;
-    /* carta de cores: o leque vem para o centro-direita e de frente */
-    x = lerp(x, m ? 0 : 1.75, a); y = lerp(y, m ? 1.15 : -0.05, a); s = lerp(s, m ? 0.62 : 1.12, a); rx = lerp(rx, -0.16, a); ry = lerp(ry, 0, a);
-    ry += Math.sin(c * Math.PI) * 0.28; /* balanço suave ao longo das quatro cores */
-    /* saída: sobe e afasta-se quando chegam os preços */
-    y += sai * 5.5; s *= 1 - sai * 0.35;
-    Object.assign(alvo, {x, y, s, rx, ry, rz});
-    /* cor: segura cada uma e troca no fim do trecho */
-    const t = cl(S.cores) * 3.999, i = Math.floor(t), f = suave(cl((t - i - 0.6) / 0.4)), j = Math.min(3, i + 1);
-    const A = PAL[i], B = PAL[j];
-    corAgora.copy(A.base).lerp(B.base, f);
-    mat.metalness = lerp(A.metal, B.metal, f); mat.roughness = lerp(A.rough, B.rough, f); mat.iridescence = lerp(A.iri, B.iri, f);
-    pintar(corAgora, (i === 2 ? 1 - f : 0) + (j === 2 && i !== 2 ? f : 0));
-    giro = i < 3 ? f : 0; /* as unhas dão uma volta enquanto o verniz troca */
-    return sai;
+    const a = suave(cl(S.abre)), c = cl(S.cores);
+    sai = suave(cl(S.saida));
+    let x = m ? 0 : 2.45, y = m ? 0.62 : -0.05, s = m ? 0.46 : 0.92;
+    x = lerp(x, m ? 0 : 1.95, a); y = lerp(y, m ? 1.12 : -0.1, a); s = lerp(s, m ? 0.5 : 1.0, a);
+    y += sai * 6; s *= 1 - sai * 0.3;
+    Object.assign(alvo, {x, y, s, rx: lerp(0.06, 0.02, a), ry: lerp(-0.22, 0, a) + Math.sin(c * Math.PI) * 0.18});
+    /* cada cor fica parada a maior parte do trecho e troca no fim */
+    const t = c * 3.999, i = Math.floor(t), f = cl((t - i - 0.55) / 0.45), j = Math.min(3, i + 1), A = PAL[i], B = PAL[j];
+    const fl = suave(cl((f - 0.3) / 0.4)), ft = suave(cl((f - 0.45) / 0.1));
+    verniz.color.copy(A.liq).lerp(B.liq, fl);
+    pincelada.color.copy(A.tra).lerp(B.tra, ft);
+    for (const mt of [verniz, pincelada]) { mt.metalness = lerp(A.metal, B.metal, fl); mt.roughness = lerp(A.rough, B.rough, fl); mt.iridescence = lerp(A.iri, B.iri, fl); }
+    giro = i < 3 ? f : 0;
+    tracoCor = i < 3 ? Math.abs(1 - 2 * f) : 1; /* recolhe até ao meio da troca e pinta de novo */
   }
 
-  let giro = 0;
   const relogio = new THREE.Clock();
-  let visivel = true;
+  let visivel = !document.hidden;
   document.addEventListener('visibilitychange', () => { visivel = !document.hidden; });
-  function quadro(){
-    const dt = Math.min(0.05, relogio.getDelta()), t = relogio.elapsedTime;
-    const sai = alvos();
-    const k = 1 - Math.pow(1 - 0.075, dt * 60);
-    for (const key in alvo) atual[key] = lerp(atual[key], alvo[key], reduz ? 1 : k);
+  function quadro(dtFixo){
+    const dt = dtFixo || Math.min(0.05, relogio.getDelta()), t = (quadro.t = (quadro.t || 0) + dt);
+    if (inicio === null) inicio = t;
+    alvos();
+    const k = reduz ? 1 : 1 - Math.pow(1 - 0.075, dt * 60);
+    for (const key in alvo) atual[key] = lerp(atual[key], alvo[key], k);
     ratoS.x = lerp(ratoS.x, rato.x, k); ratoS.y = lerp(ratoS.y, rato.y, k);
-    leque.position.set(atual.x + ratoS.x * 0.35, atual.y - ratoS.y * 0.25 + (reduz ? 0 : Math.sin(t * 0.8) * 0.06), atual.z);
-    leque.scale.setScalar(atual.s);
-    leque.rotation.set(atual.rx + ratoS.y * 0.25, atual.ry + ratoS.x * 0.4 + (reduz ? 0 : Math.sin(t * 0.35) * 0.12), atual.rz);
-    unhas.forEach(u => { u.position.z = reduz ? 0 : Math.sin(t * 0.9 + u.userData.fase) * 0.06; });
-    const mv = movel();
-    perolas.forEach(p => { const d = p.userData; p.position.set((mv ? d.xm : d.x) + Math.sin(t * d.v + d.f) * 0.12, (mv ? d.ym : d.y) + Math.cos(t * d.v * 0.8 + d.f) * 0.15 + (atual.y - (mv ? 0.5 : 0)) * 0.6, d.z); });
-    unhas.forEach((u, k) => { const fk = cl(giro * 1.5 - k * 0.12); u.rotation.y = reduz ? 0 : Math.sin(fk * Math.PI) * 0.9; });
+    palco.position.set(atual.x + ratoS.x * 0.3, atual.y - ratoS.y * 0.2 + (reduz ? 0 : Math.sin(t * 0.7) * 0.05), 0);
+    palco.scale.setScalar(atual.s);
+    palco.rotation.set(atual.rx + ratoS.y * 0.12, atual.ry + ratoS.x * 0.22, 0);
+    frasco.rotation.y = (reduz ? 0 : t * 0.18) + suave(giro) * Math.PI * 2;
+    frasco.position.y = reduz ? 0 : Math.sin(t * 0.9) * 0.05;
+    const entrada = reduz ? 1 : 1 - Math.pow(1 - cl((t - inicio - 0.3) / 1.9), 3);
+    pintaTraco(entrada * tracoCor);
+    gotas.forEach(g => { const d = g.userData; g.position.set(d.x + Math.sin(t * 0.6 + d.f) * 0.08, d.y + Math.cos(t * 0.8 + d.f) * 0.12, d.z); g.rotation.z = Math.sin(t * 0.5 + d.f) * 0.3; g.visible = entrada > 0.6; });
     renderer.render(cena, cam);
     canvas.style.opacity = String(1 - cl((sai - 0.6) / 0.4));
   }
   function laco(){
     requestAnimationFrame(laco);
     if (!visivel) return;
-    const S = N.rolagem; if (S && S.saida >= 1 && canvas.style.opacity === '0') return;
+    if (sai >= 1 && canvas.style.opacity === '0') { relogio.getDelta(); return; }
     quadro();
   }
   function medir(){
@@ -875,6 +988,7 @@ if (renderer) {
     renderer.setSize(innerWidth, innerHeight, false);
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
     cam.position.z = movel() ? 11.5 : 10;
+    pintaFundo();
   }
   addEventListener('resize', medir); medir();
   window.__quadro3D = quadro;
