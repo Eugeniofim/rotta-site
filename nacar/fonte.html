@@ -57,7 +57,7 @@ nav.menu{display:flex;gap:22px;align-items:center;font-size:.92rem}
 nav.menu a{text-decoration:none;color:var(--tinta-2)}
 nav.menu a:hover{color:var(--tinta)}
 .btn-verniz{display:inline-flex;align-items:center;gap:8px;background:var(--verniz);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:600;font-size:.98rem;text-decoration:none;transition:background .25s,transform .25s}
-.btn-verniz:hover{background:var(--verniz-2);transform:translateY(-1px)}
+.btn-verniz:hover{background:var(--verniz-2)}
 .btn-verniz.peq{padding:9px 16px;font-size:.9rem}
 .btn-linha{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--tinta);color:var(--tinta);background:transparent;border-radius:999px;padding:11px 20px;font-weight:600;font-size:.98rem;text-decoration:none;transition:background .25s,color .25s}
 .btn-linha:hover{background:var(--tinta);color:var(--perola)}
@@ -241,6 +241,57 @@ section.bloco{padding-block:clamp(72px,12vh,140px)}
 footer{background:var(--branco);border-top:1px solid var(--linha);font-size:.86rem;color:var(--tinta-2)}
 footer .wrap{padding-block:26px calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
+/* título a entrar palavra a palavra */
+.abre h1 .pal{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .14em 0;margin:0 -.08em -.14em 0}
+.abre h1 .pal > span{display:inline-block;will-change:transform}
+/* faixa de serviços a correr */
+.fita{position:relative;z-index:1;overflow:hidden;padding-block:16px;border-block:1px solid color-mix(in srgb,var(--linha) 85%,transparent);background:color-mix(in srgb,var(--branco) 55%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.fita-trilho{display:flex;width:max-content;white-space:nowrap;will-change:transform}
+.fita-trilho span{font:italic 500 clamp(1.35rem,2.6vw,2.1rem)/1.1 var(--disp);display:inline-flex;align-items:center;gap:40px;padding-right:40px}
+.fita-trilho i{width:12px;height:12px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,var(--nacar-a) 50%,var(--nacar-b));box-shadow:0 0 0 1px var(--linha)}
+/* notificações à volta do telemóvel */
+.cena{position:relative}
+.notif{position:absolute;z-index:4;display:flex;gap:10px;align-items:center;background:rgba(251,249,250,.97);color:var(--tinta);border-radius:16px;padding:10px 14px 10px 10px;box-shadow:0 18px 44px rgba(0,0,0,.4);max-width:260px;opacity:0;transform:translateY(16px) scale(.95);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.notif.on{opacity:1;transform:none}
+.notif b{display:block;font-size:.84rem;line-height:1.2}
+.notif span{display:block;color:var(--tinta-2);font-size:.76rem;line-height:1.3;margin-top:2px}
+.notif .ni{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font:700 .6rem/1 var(--txt);letter-spacing:.04em;text-transform:uppercase}
+.notif.esq{left:0;top:14%}
+.notif.dir{right:0;top:60%}
+@media (max-width:820px){.notif{max-width:230px;padding:8px 12px 8px 8px}.notif.esq,.notif.dir{left:50%;right:auto;top:auto;bottom:2%;transform:translate(-50%,16px) scale(.95)}.notif.on{transform:translate(-50%,0)}}
+/* quem faz */
+.quem{margin-top:64px;display:flex;gap:18px;align-items:center;max-width:760px}
+.quem-av{width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;font:italic 500 1.4rem/1 var(--disp);color:var(--tinta);background:radial-gradient(circle at 35% 30%,#fff,var(--nacar-a) 45%,var(--nacar-b) 75%,var(--nacar-c));box-shadow:0 0 0 1px var(--linha)}
+.quem > div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.quem p:last-child{color:var(--tinta-2)}
+.quem b{color:var(--tinta)}
+/* guia da demonstração */
+.guia{position:fixed;z-index:29;left:calc(var(--gutter-l) + 2px);bottom:calc(18px + env(safe-area-inset-bottom,0px));transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+body.com-cesto .guia{transform:translateY(-74px)}
+body.chat-aberto .guia{opacity:0;pointer-events:none}
+.guia-btn{display:flex;align-items:center;gap:10px;background:var(--branco);color:var(--tinta);border:1px solid var(--linha);border-radius:999px;padding:6px 18px 6px 6px;box-shadow:0 14px 34px rgba(38,19,31,.16);text-align:left}
+.guia-btn.pulsa{animation:guiaPulsa 2.4s ease-out 4}
+@keyframes guiaPulsa{0%{box-shadow:0 0 0 0 rgba(179,18,46,.35),0 14px 34px rgba(38,19,31,.16)}70%{box-shadow:0 0 0 14px rgba(179,18,46,0),0 14px 34px rgba(38,19,31,.16)}100%{box-shadow:0 0 0 0 rgba(179,18,46,0),0 14px 34px rgba(38,19,31,.16)}}
+.guia-anel{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
+.guia-anel svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.guia-anel circle{fill:none;stroke-width:3}
+.guia-anel .fundo{stroke:var(--perola-2)}
+.guia-anel .feito{stroke:var(--verniz);stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:94.25;transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)}
+.guia-anel b{font:500 .72rem/1 var(--mono)}
+.guia-txt{display:flex;flex-direction:column;font-weight:700;font-size:.88rem;line-height:1.2}
+.guia-txt small{font-weight:500;color:var(--tinta-2);font-size:.76rem}
+.guia-painel{position:absolute;left:0;bottom:calc(100% + 10px);width:min(340px,calc(100vw - 32px));background:var(--branco);border:1px solid var(--linha);border-radius:22px;padding:18px;box-shadow:0 30px 70px rgba(38,19,31,.25);display:flex;flex-direction:column;gap:12px}
+.guia-painel ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:g}
+.guia-painel li button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:var(--perola);border:0;border-radius:12px;padding:10px 12px;font-size:.9rem;font-weight:600;color:var(--tinta);min-height:44px}
+.guia-painel li button::before{counter-increment:g;content:counter(g);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:500 .76rem/1 var(--mono);background:var(--branco);border:1px solid var(--linha)}
+.guia-painel li.ok button{color:var(--tinta-2)}
+.guia-painel li.ok button::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.guia-painel .btn-verniz{justify-content:center}
+.guia-fim{font-weight:600}
+@media (max-width:560px){.guia-txt small{display:none}.guia-btn{padding-right:14px}.chat-btn{padding:11px 15px 11px 13px;font-size:.86rem}}
+@media (max-width:380px){.guia-txt{display:none}.guia-btn{padding:6px}}
+@media (max-width:820px){body.na-app div.guia{transform:translateY(180%)}}
+
 /* dores, contas e dúvidas */
 .sub-t{font-family:var(--disp);font-weight:500;font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.04;letter-spacing:-.015em}
 .sub-t em{font-style:italic}
@@ -357,6 +408,8 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
     </div>
   </section>
 
+  <div class="fita" aria-hidden="true"><div class="fita-trilho" id="fita"><span>Unhas de gel<i></i></span><span>Verniz gel<i></i></span><span>Manicure russa<i></i></span><span>Pedicure spa<i></i></span><span>Sobrancelhas<i></i></span><span>Pestanas fio a fio<i></i></span><span>Atendimento 24 horas<i></i></span><span>Marcação em 30 segundos<i></i></span></div></div>
+
   <section id="cores" aria-label="Carta de cores">
     <div class="cores-fixo">
       <div class="wrap">
@@ -422,6 +475,11 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
             <div class="barra-app" id="barraApp" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
           </div>
           <div class="cena" aria-hidden="true">
+            <div class="notif esq on" data-p="0"><span class="ni" style="background:#F8E1E5;color:#8C0D23">Site</span><div><b>Novo pedido do site</b><span>Joana P. · unhas de gel, terça à tarde</span></div></div>
+            <div class="notif dir" data-p="1"><span class="ni" style="background:#EDE7EC;color:#4c3a46">CRM</span><div><b>A Carolina faz anos sábado</b><span>Envie os parabéns com um toque</span></div></div>
+            <div class="notif esq" data-p="2"><span class="ni" style="background:#F4EFF3;color:#4c3a46">Ficha</span><div><b>A Inês chega às 9h30</b><span>Nude Leite, amêndoa, sem alergias</span></div></div>
+            <div class="notif dir" data-p="3"><span class="ni" style="background:#F3E2F2;color:#7A1F6E">IG</span><div><b>Instagram respondido às 22h10</b><span>@ana.costa · vaga de sábado guardada</span></div></div>
+            <div class="notif esq" data-p="4"><span class="ni" style="background:#E3F4EA;color:#14402B">OK</span><div><b>Lembrete enviado</b><span>A Mariana marcou a manutenção</span></div></div>
             <div class="tel" id="tel">
               <div class="ecra">
                 <div class="escala" id="escala">
@@ -542,6 +600,11 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
         <div><span class="n">3</span><h3>No ar em 7 dias</h3><p>Site com o nome do seu studio e a aplicação instalada no seu telemóvel.</p></div>
       </div>
 
+      <div class="quem">
+        <span class="quem-av" aria-hidden="true">EF</span>
+        <div><p class="olho">Quem faz</p><p><b>Eugênio Fim, Studio Ti Artes.</b> Criamos para marcas desde 2003 e temos apps a trabalhar para clientes no Brasil e na Europa, de studios de beleza a guias de turismo. Tudo em português, por videochamada, sem complicação.</p></div>
+      </div>
+
       <div class="faq">
         <h3 class="sub-t">Dúvidas <em>comuns</em></h3>
         <details><summary>Não percebo nada de tecnologia. Vou conseguir usar?</summary><p>Vai. Montamos tudo e mostramos numa videochamada de 15 minutos. No dia a dia é tocar em botões, como no WhatsApp.</p></details>
@@ -574,6 +637,25 @@ body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
 <div class="cesto" id="cesto" aria-live="polite">
   <span class="resumo" id="cestoTxt"></span>
   <button class="btn-verniz peq" type="button" id="cestoBtn">Pedir marcação</button>
+</div>
+
+<div class="guia" id="guia">
+  <div class="guia-painel" id="guiaPainel" hidden>
+    <p class="olho" id="guiaTitulo">É dona de studio? Experimente</p>
+    <ol id="guiaLista">
+      <li data-g="chat"><button type="button" data-ir="chat">Peça uma marcação ao atendimento 24h</button></li>
+      <li data-g="cesto"><button type="button" data-ir="#servicos">Junte dois serviços no cesto</button></li>
+      <li data-g="cores"><button type="button" data-ir="#cores">Role a carta de cores até ao cromado</button></li>
+      <li data-g="app"><button type="button" data-ir="#aplicacao">Veja os 5 ecrãs da aplicação</button></li>
+      <li data-g="contas"><button type="button" data-ir=".contas">Faça a conta de quanto perde por mês</button></li>
+    </ol>
+    <p class="guia-fim" id="guiaFim" hidden>Viu tudo. Agora imagine isto com o nome do seu studio.</p>
+    <a class="btn-verniz" data-wa-dona href="#" target="_blank" rel="noopener">Quero o meu</a>
+  </div>
+  <button class="guia-btn pulsa" id="guiaBtn" type="button" aria-expanded="false" aria-controls="guiaPainel">
+    <span class="guia-anel" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="fundo" cx="18" cy="18" r="15"/><circle class="feito" id="guiaArco" cx="18" cy="18" r="15"/></svg><b id="guiaN">0/5</b></span>
+    <span class="guia-txt">Demonstração<small>5 coisas para experimentar</small></span>
+  </button>
 </div>
 
 <button class="chat-btn" id="chatBtn" type="button" aria-controls="chat" aria-expanded="false"><span class="ponto" aria-hidden="true"></span>Atendimento 24h</button>
@@ -639,6 +721,7 @@ window.NACAR = {
     const b = e.target.closest('.serv'); if (!b) return;
     const id = b.dataset.s; escolhidos.has(id) ? escolhidos.delete(id) : escolhidos.add(id);
     b.setAttribute('aria-pressed', escolhidos.has(id)); cesto();
+    if (escolhidos.size >= 2) guiaMarca('cesto');
   });
   $('#cestoBtn').onclick = () => abrirChat('marcar', [...escolhidos]);
 
@@ -647,8 +730,14 @@ window.NACAR = {
   $$('[data-wa-dona]').forEach(a => a.href = wa(textoDona));
   /* contas: quanto fica por faturar por mês */
   const cPerde = $('#cPerde'), cValor = $('#cValor');
-  function contas(){ const p = +cPerde.value, v = +cValor.value; $('#oPerde').textContent = p; $('#oValor').textContent = v + ' €'; $('#oMes').textContent = (Math.round(p * v * 4.3 / 10) * 10) + ' €'; }
-  cPerde.addEventListener('input', contas); cValor.addEventListener('input', contas); contas();
+  const mesV = {v: 260};
+  function contas(){
+    const p = +cPerde.value, v = +cValor.value, mes = Math.round(p * v * 4.3 / 10) * 10;
+    $('#oPerde').textContent = p; $('#oValor').textContent = v + ' €';
+    if (window.gsap && !reduz) gsap.to(mesV, {v: mes, duration: 0.6, ease: 'power2.out', overwrite: true, onUpdate: () => $('#oMes').textContent = Math.round(mesV.v) + ' €', onComplete: () => $('#oMes').textContent = mes + ' €'});
+    else $('#oMes').textContent = mes + ' €';
+  }
+  [cPerde, cValor].forEach(x => x.addEventListener('input', () => { contas(); guiaMarca('contas'); })); contas();
   $('#contatoTxt').textContent = `WhatsApp ${N.waTexto}`;
 
   /* ---------- assistente 24h ---------- */
@@ -716,7 +805,7 @@ window.NACAR = {
       c.innerHTML = `<dl><dt>Serviço</dt><dd>${esc(L.map(s => s.nome).join(' + '))}</dd><dt>Quando</dt><dd>${esc(P.dia)}, ${esc(P.periodo)}</dd><dt>Duração</dt><dd class="num">${tempo}</dd><dt>Total</dt><dd class="num">${tot} €</dd></dl>
         <a class="btn-verniz" id="enviarPedido" href="${wa(texto)}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
         <span class="nota">Na demonstração, o pedido vai para o WhatsApp do Studio Ti Artes, que fez este site.</span>`;
-      M.appendChild(c); rolar();
+      M.appendChild(c); rolar(); guiaMarca('chat');
       botoes([['Mudar o pedido', () => { P = {servicos:[], dia:'', periodo:'', nome:P.nome}; marcar(); }], ['Preços', precos]]);
     });
   }
@@ -764,17 +853,44 @@ window.NACAR = {
   $('#corPalco').innerHTML = CORES.map((c,i) => `<div class="cor${i ? '' : ' on'}"><h2>${c.nome}</h2><p>${c.txt}</p><span class="det num">${c.det}</span></div>`).join('');
   $('#amostras').innerHTML = CORES.map((c,i) => `<span class="amostra${i ? '' : ' on'}" style="background:${c.amostra}" title="${c.nome.replace(/<[^>]+>/g,'')}"></span>`).join('');
   let corAtual = 0;
-  window.NACAR.mostraCor = i => { if (i === corAtual) return; corAtual = i; $$('.cor').forEach((el,j) => el.classList.toggle('on', j === i)); $$('.amostra').forEach((el,j) => el.classList.toggle('on', j === i)); };
+  window.NACAR.mostraCor = i => { if (i === 3) guiaMarca('cores'); if (i === corAtual) return; corAtual = i; $$('.cor').forEach((el,j) => el.classList.toggle('on', j === i)); $$('.amostra').forEach((el,j) => el.classList.toggle('on', j === i)); };
 
   /* ---------- aplicação: o telemóvel muda de ecrã ---------- */
   const telas = $$('.tela'), passos = $$('.passo'), barras = $$('#barraApp b');
   let telaAtual = 0;
   window.NACAR.passoApp = p => {
     const n = telas.length, i = Math.min(n - 1, Math.floor(p * n * 0.9999));
-    if (i !== telaAtual) { telaAtual = i; telas.forEach((t,j) => t.classList.toggle('on', j === i)); passos.forEach((t,j) => t.classList.toggle('on', j === i)); }
+    if (i !== telaAtual) { telaAtual = i; telas.forEach((t,j) => t.classList.toggle('on', j === i)); passos.forEach((t,j) => t.classList.toggle('on', j === i)); $$('.notif').forEach(nf => nf.classList.toggle('on', +nf.dataset.p === i)); }
+    if (p > 0.85) guiaMarca('app');
     barras.forEach((b,j) => { const f = Math.max(0, Math.min(1, p * n - j)); b.style.transform = `scaleX(${f})`; });
     const tel = $('#tel'); if (tel && !reduz) { tel.style.setProperty('--ry', `${-18 + p * 36}deg`); tel.style.setProperty('--rx', `${6 - Math.sin(p * Math.PI) * 4}deg`); }
   };
+
+  /* ---------- guia da demonstração (5 coisas para experimentar) ---------- */
+  const GUIA = {chat: false, cesto: false, cores: false, app: false, contas: false};
+  function guiaMarca(k){
+    if (!(k in GUIA) || GUIA[k]) return;
+    GUIA[k] = true;
+    const n = Object.values(GUIA).filter(Boolean).length;
+    $(`#guiaLista li[data-g="${k}"]`).classList.add('ok');
+    $('#guiaN').textContent = `${n}/5`;
+    $('#guiaArco').style.strokeDashoffset = String(94.25 * (1 - n / 5));
+    if (n === 5) { $('#guiaFim').hidden = false; $('#guiaTitulo').textContent = 'Demonstração completa'; if ($('#chat').hidden) setTimeout(() => abrirGuia(true), 600); }
+  }
+  window.NACAR.guia = guiaMarca;
+  function abrirGuia(abrir){ const pn = $('#guiaPainel'); pn.hidden = !abrir; $('#guiaBtn').setAttribute('aria-expanded', String(abrir)); $('#guiaBtn').classList.remove('pulsa'); }
+  $('#guiaBtn').addEventListener('click', e => { e.stopPropagation(); abrirGuia($('#guiaPainel').hidden); });
+  $('#guiaPainel').addEventListener('click', e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-ir]'); if (!b) return;
+    abrirGuia(false);
+    const ir = b.dataset.ir;
+    if (ir === 'chat') return abrirChat('marcar');
+    const al = $(ir); if (!al) return;
+    if (window.__lenis) window.__lenis.scrollTo(al, {offset: ir === '#cores' || ir === '#aplicacao' ? 0 : -90}); else al.scrollIntoView();
+  });
+  document.addEventListener('click', e => { if (!$('#guiaPainel').hidden && !e.target.closest('#guia')) abrirGuia(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#guiaPainel').hidden) abrirGuia(false); });
 
   function escalaTel(){ const e = $('.ecra'), x = $('#escala'); if (!e || !x) return; const k = e.clientWidth / 278; x.style.setProperty('--k', k); x.style.height = (e.clientHeight / k) + 'px'; }
   escalaTel(); addEventListener('resize', escalaTel);
@@ -796,7 +912,26 @@ window.NACAR = {
     ScrollTrigger.create({trigger: '#servicos', start: 'top bottom', end: 'top 20%', onUpdate: s => S.saida = s.progress});
     ScrollTrigger.create({trigger: '#appPalco', start: 'top top', end: 'bottom bottom', onUpdate: s => window.NACAR.passoApp(s.progress), toggleClass: {targets: document.body, className: 'na-app'}});
     if (!reduz && !window.__gravar) {
-      gsap.from('.abre-txt > *', {y: 26, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.09, delay: 0.15});
+      const partir = el => [...el.childNodes].forEach(n => {
+        if (n.nodeType === 3) { const fr = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) { fr.appendChild(document.createTextNode(' ')); return; } const o = document.createElement('span'), i = document.createElement('span'); o.className = 'pal'; i.textContent = w; o.appendChild(i); fr.appendChild(o); }); n.replaceWith(fr); }
+        else if (n.nodeType === 1) partir(n);
+      });
+      partir($('.abre h1'));
+      gsap.from('.abre h1 .pal > span', {yPercent: 115, rotate: 3, duration: 1.25, ease: 'expo.out', stagger: 0.065, delay: 0.1});
+      gsap.from('.abre-txt > :not(h1)', {y: 24, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: 0.09, delay: 0.45});
+      const fita = $('#fita'); fita.innerHTML += fita.innerHTML;
+      const fitaTw = gsap.to(fita, {xPercent: -50, duration: 38, ease: 'none', repeat: -1});
+      let vel = 0;
+      if (window.__lenis) window.__lenis.on('scroll', e => { vel = Math.max(vel, Math.abs(e.velocity || 0)); });
+      gsap.ticker.add(() => { vel *= 0.92; fitaTw.timeScale(1 + Math.min(7, vel * 0.35)); });
+      const inset = innerWidth < 760 ? '3%' : '5%';
+      gsap.fromTo('.noite', {clipPath: `inset(0% ${inset} 0% ${inset} round 40px)`}, {clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: {trigger: '.noite', start: 'top bottom', end: 'top 20%', scrub: true}});
+      if (matchMedia('(pointer: fine)').matches) $$('main .btn-verniz, main .btn-linha').forEach(b => {
+        const xT = gsap.quickTo(b, 'x', {duration: 0.45, ease: 'power3'}), yT = gsap.quickTo(b, 'y', {duration: 0.45, ease: 'power3'});
+        b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); xT((e.clientX - r.left - r.width / 2) * 0.22); yT((e.clientY - r.top - r.height / 2) * 0.3); });
+        b.addEventListener('pointerleave', () => { xT(0); yT(0); });
+      });
+      gsap.from('.dor:not(.cabec)', {y: 18, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.07, scrollTrigger: {trigger: '.tab-dores', start: 'top 85%', once: true}});
       $$('.cab').forEach(c => gsap.from(c.children, {y: 22, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, scrollTrigger: {trigger: c, start: 'top 86%', once: true}}));
       gsap.from('.rec', {y: 24, opacity: 0, duration: 0.8, ease: 'power3.out', stagger: 0.05, scrollTrigger: {trigger: '.recursos', start: 'top 88%', once: true}});
     }
