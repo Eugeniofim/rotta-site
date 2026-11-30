@@ -87,7 +87,7 @@ function confete(){
   }
 }
 function vLojaVendas(){
-  const meses = ['2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10'];
+  const meses = mesesRecentes(6, ['2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10']);
   const L = lojaMes(S, UI.vendasMes);
   const porF = {}; L.vendas.forEach(v => { const p = partesVenda(v); const x = porF[v.forn] = porF[v.forn] || {v:0, forn:0}; x.v += v.valor; x.forn += p.forn; });
   return `<div class="chips">${meses.map(k => `<button class="chip ${UI.vendasMes===k?'on':''}" data-act="vendasMes" data-v="${k}">${nomeMes(k)}${k<='2026-07'?' <span class="n">planilha</span>':''}</button>`).join('')}</div>

@@ -56,7 +56,7 @@ function quandoTxt(r, q){
   return {lembrete:`${q.h} ${q.h === 1 ? 'hora' : 'horas'} antes de cada aula`, vence:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} antes do vencimento${hora}`, atraso:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} depois do vencimento${hora}`,
     saudade:`${q.d} dias sem vir às aulas${hora}`, feriado:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} antes do feriado${hora}`, evento:`${q.d === 0 ? 'no dia' : q.d === 1 ? 'na véspera' : q.d + ' dias antes'}${hora}, para quem se inscreveu`, aniver:`no dia${hora}`}[r.id] || r.na || '';
 }
-function regraAviso(id){ const r = REGRAS_AVISO.find(x => x.id === id), c = (S.avisos || {})[id] || {}; const q = r.q ? {...r.q, ...(c.q || {})} : null; return {...r, q, quando:quandoTxt(r, q), modelo:c.modelo || r.modelo, ativo: c.ativo !== false && !(r.pontos && !pontosLigados()), canais: c.canais || r.canais}; }
+function regraAviso(id){ const r = REGRAS_AVISO.find(x => x.id === id) || {id, nome: id === 'livre' ? 'Aviso escrito' : 'Aviso', canais:[], modelo:''}, c = (S.avisos || {})[id] || {}; const q = r.q ? {...r.q, ...(c.q || {})} : null; return {...r, q, quando:quandoTxt(r, q), modelo:c.modelo || r.modelo, ativo: c.ativo !== false && !(r.pontos && !pontosLigados()), canais: c.canais || r.canais}; }
 function folhaEditarAviso(id){
   const r = regraAviso(id), q = r.q || {}, num_ = (k, l, max, suf) => `<div class="field"><label for="aq_${k}">${l}</label><div class="row"><input class="inp num" id="aq_${k}" type="number" min="0" max="${max}" value="${q[k]}" style="max-width:110px"><span class="small muted">${suf}</span></div></div>`;
   const hora = q.hora !== undefined ? `<div class="field"><label for="aq_hora">Que horas sai</label><select class="inp" id="aq_hora" style="max-width:160px">${Array.from({length:15}, (_, i) => i + 7).map(h => `<option value="${h}" ${h === q.hora ? 'selected' : ''}>${h}h</option>`).join('')}</select></div>` : '';
@@ -93,6 +93,7 @@ function vAvisos(cab = true){
   const comEmail = S.alunos.filter(a => a.email).length;
   const prox = proximosEnvios();
   return `${cab ? '<div class="pagehead"><div><h1>Avisos automáticos</h1><p>O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p></div></div>' : '<p class="small muted" style="margin-top:-6px">O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p>'}
+  ${VALENDO ? `<div class="card"><div class="card-h"><div><h3>O que o app mandou</h3><span class="sub">Avisos no celular e e-mails que saíram sozinhos. WhatsApp continua pelos botões de WhatsApp do app.</span></div></div><div id="histCarteiro"><p class="small muted">Carregando…</p></div></div>` : ''}
   <div class="grid g3">${[['push', comPush, 'alunos com o app e os avisos ligados'],['whatsapp', comWhats, 'alunos aceitaram receber'],['email', comEmail, 'alunos com e-mail']].map(([k,n,s]) => `<div class="stat"><span class="k">${ic(CANAIS[k].icon,'sm')}${CANAIS[k].nome}</span><span class="v">${n}</span><span class="d">${s}</span></div>`).join('')}</div>
   <div class="split">
     <div class="card"><div class="card-h"><div><h3>O que o app avisa</h3><span class="sub">Toque em um canal para ligar ou desligar · em Editar, escolha quando vai</span></div></div>
@@ -720,7 +721,7 @@ function enviarAvisoLivre(){
   const agendar = A.quando !== 'agora', quando = agendar ? ($('#avData')?.value || '') : '';
   if (agendar && (!quando || quando < `${HOJE_ISO}T${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`)){ avisar('Escolha um dia e hora daqui para frente', 'circle-alert'); return; }
   const para = alvosAviso().find(([k]) => k === A.alvo)?.[1] || 'Todos';
-  (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo, texto, alvo:A.alvo, para, canais:A.canais.slice(), alcance:R.unicos.size, agendado:agendar, quando});
+  (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo, texto, alvo:A.alvo, para, canais:A.canais.slice(), alcance:R.unicos.size, agendado:agendar, quando, alvos:{alunos:R.D.alunos.map(a => a.id), equipe:R.D.equipe.map(p => p.id)}});
   if (!agendar){
     A.canais.forEach(c => (S.enviados = S.enviados || []).push({para:`${R.c[c].length} · ${para}`, canal:c, regra:'livre', quando:'hoje ' + `${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`}));
     S.caixa = S.caixa || {};
@@ -729,7 +730,7 @@ function enviarAvisoLivre(){
   }
   A.texto = ''; A.titulo = ''; A.quando = 'agora';
   salvar(); reRender();
-  if (!agendar) mostrarPush(titulo || 'Espaço Anirvana', texto);
+  if (!agendar && !VALENDO) mostrarPush(titulo || 'Espaço Anirvana', texto);
   setTimeout(() => avisar(agendar ? `Aviso agendado para ${dataBR(quando.slice(0, 10))} às ${quando.slice(11, 16)}` : `Aviso enviado para ${R.unicos.size} pessoas`, agendar ? 'clock' : 'send'), agendar ? 0 : 1100);
 }
 

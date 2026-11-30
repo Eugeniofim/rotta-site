@@ -211,7 +211,7 @@ function folhaReceber(matId){
   </form>`);
 }
 function chipsFech(sel, act){
-  const meses = [...Object.keys(FECH_PLANILHA), '2026-08','2026-09','2026-10'];
+  const meses = mesesRecentes(6, [...Object.keys(FECH_PLANILHA), '2026-08','2026-09','2026-10']);
   return `<div class="chips">${meses.map(k => `<button class="chip ${sel===k?'on':''}" data-act="${act}" data-v="${k}">${nomeMes(k)}${FECH_PLANILHA[k]?' <span class="n">planilha</span>':k===MES_ATUAL?' <span class="n">em andamento</span>':''}</button>`).join('')}</div>`;
 }
 function vFechamento(){

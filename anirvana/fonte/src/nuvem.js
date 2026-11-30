@@ -196,6 +196,7 @@ async function sincronizarAoAbrir(){
   }
   if (SESSAO && (SESSAO.papel === 'dono' || SESSAO.papel === 'adm')){ try { if (migrarCasas()) reRender(); } catch(e){ console.warn(e); } }
   nuvemMexeu(); enviarFila(); ligarOrelha();
+  if (pushLigadoAqui()) assinarPush(false).catch(() => {});      /* renova: o aviso vai para quem está neste aparelho */
 }
 
 /* ---------- ouvir o banco: cutucão em tempo real + conferida a cada 20 s ---------- */
@@ -257,11 +258,13 @@ function limparLocal(){
 async function sairDaNuvem(){
   const pend = Object.keys(FILA).length;
   if (pend){ try { await enviarFila(); } catch(e){} }
+  try { await desligarAvisosCelular(true); } catch(e){}
   if (SESSAO){ try { await rpc('sair', {p_token:SESSAO.token}, 6000); } catch(e){} }
   SESSAO = null; try { localStorage.removeItem(NK.sessao); } catch(e){}
   limparLocal();
 }
 function sessaoCaiu(){
+  try { localStorage.removeItem('anirvana_push'); navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.pushManager && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => {}); } catch(e){}
   SESSAO = null; try { localStorage.removeItem(NK.sessao); } catch(e){}
   limparLocal(); fecharFolha(); UI.pilha = []; UI.role = null; history.replaceState(null, '', location.pathname); render();
   avisar('O acesso deste aparelho terminou. Entre de novo.', 'lock');

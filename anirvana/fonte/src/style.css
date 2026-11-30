@@ -625,3 +625,8 @@ details>summary{min-height:36px;display:flex;align-items:center}
 .periodo-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
 .agenda-op{width:100%;text-align:left;justify-content:flex-start}
 .agenda-op + .agenda-op{margin-top:6px}
+
+/* ---------- v15: avisos no celular ---------- */
+.card-push{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.card-push>div:nth-child(2){flex:1 1 220px}
+.card-push .row{margin-left:auto}

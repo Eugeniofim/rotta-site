@@ -144,6 +144,7 @@ function folhaConta(){
     ${S.alunos.length ? `<div><div class="eyebrow" style="margin-bottom:8px">Ver o app como aluno</div><div class="chips" style="flex-wrap:wrap">${S.alunos.filter(a => a.status !== 'inativo').slice(0, 40).map(a => `<button class="chip ${UI.role === 'aluno' && UI.who.aluno === a.id ? 'on' : ''}" data-act="entrar" data-v="aluno" data-who="${a.id}">${escapeH(a.nome.split(' ')[0])}</button>`).join('')}</div></div>` : ''}
     ${UI.role !== 'admin' ? `<button class="btn sec" data-act="sair">${ic('layout-dashboard','sm')}Voltar para a administração</button>` : ''}` : ''}
     ${SESSAO.papel === 'aluno' && meus.length > 1 ? `<div><div class="eyebrow" style="margin-bottom:8px">Trocar de ficha</div><div class="chips" style="flex-wrap:wrap">${meus.map(a => `<button class="chip ${UI.who.aluno === a.id ? 'on' : ''}" data-act="entrarAluno" data-who="${escapeH(a.id)}">${escapeH(String(a.nome || '').split(' ')[0])}</button>`).join('')}</div></div>` : ''}
+    ${pushLigadoAqui() ? `<button class="btn sec" data-act="pushDesligar">${ic('bell-off','sm')}Desligar os avisos neste aparelho</button>` : `<button class="btn sol" data-act="pushLigar">${ic('bell','sm')}Ligar os avisos neste aparelho</button>`}
     <button class="btn sec" data-act="nuvemInfo">${ic('cloud','sm')}Seus dados na nuvem</button>
     <button class="btn ghost" data-act="sairAparelho">${ic('log-out','sm')}Sair deste aparelho</button>
   </div>`);
@@ -256,9 +257,11 @@ function render2(root, y){
   if (UI.role === 'instrutor' && PESSOA[UI.who.instrutor]?.ativo === false){ UI.role = null; history.replaceState(null, '', location.pathname); }
   if (UI.role === 'instrutor' && !instrutorLiberado(UI.who.instrutor)){ const pid = UI.who.instrutor; UI.role = null; history.replaceState(null, '', location.pathname); root.innerHTML = vPorta(); depois(); setTimeout(() => folhaCodigo(pid), 60); return; }
   if (!UI.role){ root.innerHTML = vPorta(); depois(); return; }
-  const v = UI.role === 'admin' ? vAdmin() : UI.role === 'instrutor' ? vInstrutor() : vAluno();
+  const v0 = UI.role === 'admin' ? vAdmin() : UI.role === 'instrutor' ? vInstrutor() : vAluno();
+  const v = (VALENDO && mostrarCardPush() ? cardPush() : '') + v0;
   root.innerHTML = casca(v);
   depois();
+  if (VALENDO) setTimeout(carregarHistoricoCarteiro, 30);
   return y;
 }
 function depois(){
@@ -335,6 +338,9 @@ const ACT = {
   editarTurma:(d) => folhaTurma(d.v || null),
   contaFixa:(d) => folhaContaFixa(d.v || null),
   irRegras:() => { fecharFolha(); UI.mensVis = 'regras'; ir('admin', 'mensalidades'); },
+  pushLigar:() => ligarAvisosCelular(),
+  pushDesligar:() => desligarAvisosCelular(),
+  pushAdiar:() => { gravarJ(PUSH_ADIA, iso(addD(HOJE, 7))); reRender(); },
   casas:() => folhaCasas(),
   casaTirar:(d) => { const l = salasLista().filter(x => x !== d.v); S.config = S.config || {}; S.config.salas = l; salvar(); folhaCasas(); avisar(`${d.v} saiu da lista de casas`, 'house'); },
   periodo:(d) => folhaPeriodo(d.v || null),
@@ -568,7 +574,7 @@ const ACT = {
   instalarApp:() => folhaInstalar(),
   instalarAgora:async () => { const p = window.__pedidoInstalar; if (!p) return; p.prompt(); try{ const r = await p.userChoice; if (r.outcome === 'accepted') ACT.instalouDemo(); }catch(e){} },
   instalouDemo:() => { ganhar('instalar'); fecharFolha(); reRender(); avisar('App instalado: +50 pontos', 'gift'); },
-  ativarAvisos:() => { ganhar('notif'); reRender(); mostrarPush('Avisos ligados', 'Pronto! Você recebe o lembrete 2 horas antes de cada aula. +20 pontos.'); },
+  ativarAvisos:() => { if (VALENDO){ ligarAvisosCelular(); return; } ganhar('notif'); reRender(); mostrarPush('Avisos ligados', 'Pronto! Você recebe o lembrete 2 horas antes de cada aula. +20 pontos.'); },
   indicar:() => { const a = alunoPor(S, UI.who.aluno); ACT.copiar({v:`Vem praticar comigo no Espaço Anirvana! Inscrição aqui: https://rottaguide.com/anirvana#inscricao (indicação de ${a.nome})`}); setTimeout(() => avisar('Convite copiado. Quando a pessoa se matricular, você ganha 100 pontos.', 'user-plus'), 900); },
   trocarPontos:() => folhaTrocar(alunoPor(S, UI.who.aluno)),
   pedirPremio:(d) => { const a = alunoPor(S, UI.who.aluno), pr = PREMIOS.find(p => p.id === d.v); if (pontosAluno(S, a.id).saldo < pr.custo) return; (S.trocas = S.trocas || []).push({id:'tr' + novoId(), a:a.id, premio:pr.id, custo:pr.custo, d:HOJE_ISO, estado:'pendente'}); salvar(); folhaTrocar(a); reRender(); avisar(`Troca feita: ${pr.nome}. Retire no Espaço.`, 'gift'); },

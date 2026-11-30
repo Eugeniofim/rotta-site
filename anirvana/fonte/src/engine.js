@@ -320,6 +320,8 @@ function valorMat(S, m){
 }
 /* pacote: um pagamento cobre vários meses seguidos (ex.: 3 meses de yoga) */
 const somaMes = (mes, n) => { const d = pd(mes + '-01'); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+/* os últimos n meses até o mês de hoje (no app valendo); na demonstração, os meses da planilha + ago–out */
+const mesesRecentes = (n, demo) => VALENDO ? Array.from({length:n}, (_, i) => somaMes(MES_ATUAL, i - n + 1)) : demo;
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => cobre(p, mes) ? [(p.meses || 1) > 1 ? {...p, mes, valor:r2(p.valor / p.meses)} : p] : []); }

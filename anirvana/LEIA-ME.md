@@ -108,3 +108,12 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 ## v14 (30/11)
 - **Valores só em Mensalidades → Regras:** editar atividade e editar a matrícula do aluno não têm mais campo de valor; mostram o de Regras e o botão "Abrir Regras". Desconto de um aluno continua em "Ajustar valor" na ficha.
 - Correção: quem entra com o próprio código aparece com o próprio nome no topo e nos registros, mesmo recarregando a página numa tela (antes aparecia "Andressa" para o acesso da Sara).
+
+## v15 (avisos de verdade, 30/11)
+- **Carteiro no servidor:** função `anirvana-carteiro` no Supabase do estúdio, chamada a cada minuto pelo pg_cron (job `anirvana-carteiro`). Lê a sala (sem CPF), decide quem recebe o quê pelas **regras de aviso do próprio app** (Divulgar → Avisos automáticos: liga/desliga, canais, texto, horário) e entrega. Fila com chave única (`anirvana.envios`): ninguém recebe duas vezes.
+- **Aviso no celular (Web Push):** botão "Ligar avisos" no topo do painel de cada um (e na conta: ligar/desligar). Chega mesmo com o app fechado. iPhone: só com o app na tela de início (iOS 16.4+). Chaves `ANIRVANA_VAPID_*` nos segredos do projeto; a pública também em `anirvana.srv`.
+- **E-mail (Brevo, o mesmo dos outros clientes):** sai como "Espaço Anirvana" (nao-responda@avisos.eugeniofim.com), com resposta para espacoanirvana@gmail.com.
+- **O que sai sozinho:** inscrição nova (celular da administração + e-mail do Espaço), aluno avisou que pagou (administração), recibo do pagamento (aluno), lembrete de aula (aluno e professora), mensalidade vai vencer / em atraso, feriado sem aula, troca de professor, lembrete de evento, aniversário, e os avisos escritos em Divulgar (na hora ou agendados). WhatsApp continua pelos botões de WhatsApp (sem envio automático).
+- **Histórico:** Divulgar → Avisos mostra "O que o app mandou" (canal, para quem, se chegou) e quantos aparelhos ligaram os avisos.
+- Correções: tela de avisos não quebra mais depois de um aviso escrito; meses de verdade no Meu mês, no fechamento e na lojinha (antes ago–out de 2026).
+- Testes: `fonte/teste-carteiro.mjs` (26, `node --experimental-strip-types`), `fonte/teste-avisos-celular.js` (11). SQL: `fonte/backend/sala-anirvana-avisos.sql`.

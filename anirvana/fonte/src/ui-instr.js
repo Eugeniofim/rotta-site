@@ -42,7 +42,7 @@ function vInstrHoje(){
   <div class="pagehead anim-in"><div><h1>${saudacao()}, ${p.nome}</h1><p>${dataLonga(HOJE_ISO).replace(/^./, c => c.toUpperCase())} · ${p.atvs.map(a => ATIV[a].curto).join(', ')}</p></div></div>
   <section class="hero anim-in">
     ${solArcos(arcos, brl0(estimativaMes(pid)), 'seu mês até agora')}
-    <div class="legend"><h2>Seu outubro</h2><p class="lead">Estimativa do seu repasse, somando todas as suas atividades. O valor final sai no fechamento.</p>${legendaArcos(arcos)}</div>
+    <div class="legend"><h2>Seu ${nomeMes(MES_ATUAL).toLowerCase()}</h2><p class="lead">Estimativa do seu repasse, somando todas as suas atividades. O valor final sai no fechamento.</p>${legendaArcos(arcos)}</div>
   </section>
   <div class="split">
     <div class="card"><div class="card-h"><h3>Suas aulas de hoje</h3><span class="sub">${DIAS_L[HOJE.getDay()]}, ${dataBR(HOJE_ISO)}</span></div>
@@ -81,7 +81,7 @@ function vMeuMes(){
   const pid = UI.who.instrutor, mes = UI.meuMes, fy = fechamentoYoga(S, mes), r = repassesEquipe(S, mes).find(x => x.id === pid);
   const ly = fy.linhas.find(l => l.id === pid);
   const pago = r && r.pago;
-  const hist = [...Object.keys(FECH_PLANILHA), '2026-08','2026-09','2026-10'].map(m => ({m, v:(repassesEquipe(S,m).find(x => x.id === pid)||{total:0}).total}));
+  const hist = mesesRecentes(4, [...Object.keys(FECH_PLANILHA), '2026-08','2026-09','2026-10']).map(m => ({m, v:(repassesEquipe(S,m).find(x => x.id === pid)||{total:0}).total}));
   const mx = Math.max(1, ...hist.map(h => h.v));
   return `<div class="pagehead"><div><h1>Meu mês</h1><p>Seu repasse, aula por aula. Sem mistério e sem planilha.</p></div></div>
   ${chipsFech(mes, 'meuMes')}
