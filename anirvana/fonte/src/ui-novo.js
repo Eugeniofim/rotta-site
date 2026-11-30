@@ -77,7 +77,7 @@ function preencher(modelo, a){
 function proximosEnvios(){
   const out = [], agoraMin = HOJE.getHours()*60 + HOJE.getMinutes();
   const Q = id => regraAviso(id).q || {};
-  if (!semAula(HOJE_ISO)) TURMAS.filter(t => t.dia === HOJE.getDay() && !(t.desde && t.desde > HOJE_ISO)).forEach(t => { const [h,m] = t.h.split(':').map(Number), ant = Q('lembrete').h * 60; if (h*60+m - ant > agoraMin){ const n = matriculadosNaTurma(S, t.id).length, x = h*60 + m - ant; if (n) out.push({quando:`hoje ${pad(Math.floor(x/60))}:${pad(x%60)}`, regra:'lembrete', txt:`${nomeTurma(t)} ${t.h} · ${n} ${n===1?'aluno':'alunos'}`}); } });
+  if (!semAula(HOJE_ISO)) TURMAS.filter(t => t.dia === HOJE.getDay() && vale(t, HOJE_ISO)).forEach(t => { const [h,m] = t.h.split(':').map(Number), ant = Q('lembrete').h * 60; if (h*60+m - ant > agoraMin){ const n = matriculadosNaTurma(S, t.id).length, x = h*60 + m - ant; if (n) out.push({quando:`hoje ${pad(Math.floor(x/60))}:${pad(x%60)}`, regra:'lembrete', txt:`${nomeTurma(t)} ${t.h} · ${n} ${n===1?'aluno':'alunos'}`}); } });
   const alvo = addD(HOJE, Q('vence').d + 1);
   const vencem = S.alunos.filter(a => a.mats.some(m => m.status === 'ativo' && !ehPlataforma(m.plano) && Math.min(m.venc,28) === alvo.getDate()));
   if (vencem.length) out.push({quando:`amanhã ${pad(Q('vence').hora)}:00`, regra:'vence', txt:vencem.map(a => a.nome.split(' ')[0]).join(', ')});
@@ -548,7 +548,7 @@ const CORES_ATV = ['#EE7A2F','#B9488E','#D46A8C','#6A55C9','#2F7FB8','#C08A12','
 function vAtividadesAdmin(){
   const nAl = k => S.alunos.filter(a => a.mats.some(m => m.atv === k && m.status !== 'cancelado')).length;
   return `<div class="row wrap" style="justify-content:space-between;align-items:center"><p class="small muted" style="max-width:62ch">As atividades que aparecem na inscrição, na grade e nas mensalidades. Inglês, massagem terapêutica e terapias integrais não são atividade regular: entram à mão no balanço.</p><button class="btn sol" data-act="novaAtividade">${ic('plus')}Nova atividade</button></div>
-  <div class="grid g2">${Object.entries(ATIV).map(([k, a]) => { const ts = TURMAS.filter(t => t.atv === k && !t.aluno), prof = EQUIPE.filter(p => p.atvs.includes(k));
+  <div class="grid g2">${Object.entries(ATIV).map(([k, a]) => { const ts = TURMAS.filter(t => t.atv === k && !t.aluno && !t.periodo), prof = EQUIPE.filter(p => p.atvs.includes(k));
     return `<div class="card" style="border-top:4px solid ${a.hex}"><div class="card-h"><div class="row" style="gap:12px;min-width:0"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div style="min-width:0"><h3>${escapeH(a.nome)}</h3><span class="sub">${FORMULARIOS[formDe(k)].crianca ? 'ficha de criança' : 'ficha do yoga'} · equipe ${Math.round((S.regras.pct[k] ?? .7) * 100)}% · ${a.vis === 'escolhido' ? 'só a professora escolhida vê' : 'todas da atividade veem'}</span></div></div><button class="iconbtn" data-act="editarAtividade" data-v="${k}" aria-label="Editar ${escapeH(a.nome)}">${ic('pencil','sm')}</button></div>
       <p class="small muted">${escapeH(a.desc || '')}</p>
       <div class="row wrap small" style="gap:8px;margin:8px 0"><span class="pill neu">${ic('users')}${nAl(k)} alunos</span><span class="pill neu">${ic('wallet')}${k === 'yoga' ? 'planos de 1x a 4x' : a.valor ? brl(a.valor) + '/mês' : 'valor a definir'}</span><span class="pill neu">${ic('hand-heart')}${prof.map(p => p.nome).join(', ') || 'sem professora'}</span></div>
@@ -751,7 +751,7 @@ async function backupNoDrive(){
 /* ---------- editar um horário da grade (lápis) ou criar um novo ---------- */
 function folhaTurma(id){
   const t = id ? TURMA[id] : null, atv0 = t ? t.atv : Object.keys(ATIV)[0];
-  const salas = [...new Set([...SALAS, ...Object.values(TURMA).map(x => x.sala).filter(Boolean)])];
+  const salas = salasLista(t && t.sala);
   const quem = EQUIPE.filter(p => p.ativo !== false);
   abrirFolha(`${folhaCab(t ? `${escapeH(nomeTurma(t))} · ${DIAS[t.dia]} ${t.h}` : 'Novo horário', t ? 'Mude o que precisar. As aulas que já aconteceram ficam como estão.' : 'Escolha a atividade, o dia, a hora, a casa e quem dá.')}
   <form class="stack" id="fTurma" data-id="${t ? t.id : ''}">
@@ -762,7 +762,7 @@ function folhaTurma(id){
       <div class="field"><label for="tuHora">Hora</label><input class="inp" type="time" id="tuHora" value="${t ? t.h : '18:30'}" required></div>
     </div>
     <div class="field"><label>Casa</label><div class="optgrid">${salas.map(s => `<button type="button" class="opt ${(t ? t.sala : SALAS[0]) === s ? 'on' : ''}" data-act="opt" data-grp="tuSala" data-v="${escapeH(s)}"><span>${escapeH(s)}</span></button>`).join('')}</div>
-      <input class="inp" id="tuSala" value="${escapeH(t ? t.sala : SALAS[0])}" maxlength="30" style="margin-top:8px" aria-label="Casa (ou digite outra)"><span class="help">Toque numa casa ou digite outra.</span></div>
+      <input class="inp" id="tuSala" value="${escapeH(t ? t.sala : SALAS[0])}" maxlength="30" style="margin-top:8px" aria-label="Casa (ou digite outra)"><span class="help">Toque numa casa ou digite outra. <button type="button" class="btn ghost sm" data-act="casas" style="margin-left:4px">${ic('pencil','sm')}Editar casas</button></span></div>
     <div class="field"><label for="tuInstr">Quem dá</label><select class="inp" id="tuInstr">${quem.map(p => `<option value="${p.id}" ${t && t.instr === p.id ? 'selected' : ''}>${escapeH(p.nome)}</option>`).join('')}</select></div>
     <div class="sheet-foot">${t ? `<button type="button" class="btn ghost" data-act="turmaTirar" data-v="${t.id}">${ic('trash-2','sm')}Tirar da grade</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
   </form>`);
@@ -837,7 +837,7 @@ function folhaMat(aid, mid, atvNova){
     abrirFolha(`${folhaCab('Outra atividade', escapeH(a.nome))}<div class="optgrid">${Object.entries(ATIV).map(([k, x]) => `<button type="button" class="opt" data-act="matNova" data-v="${a.id}" data-x="${k}">${ic(x.icon)}<span>${escapeH(x.curto)}</span></button>`).join('')}</div>`); return;
   }
   const ps = planosDe(atv), atual = m ? (m.plano || m.planoPart || m.planoAtv || '') : (ps[0] || {}).k || '';
-  const turmas = TURMAS.filter(t => t.atv === atv && !t.aluno), sel = new Set(m ? m.turmas : []);
+  const turmas = TURMAS.filter(t => t.atv === atv && !t.aluno && !t.periodo), sel = new Set(m ? m.turmas : []);
   const quem = EQUIPE.filter(p => p.ativo !== false && p.atvs.includes(atv)), escolhe = atv === 'particular' || ATIV[atv].vis === 'escolhido';
   const stM = m ? m.status || 'ativo' : 'ativo';
   abrirFolha(`${folhaCab(m ? `${escapeH(ATIV[atv].curto)} · ${escapeH(a.nome.split(' ')[0])}` : `Nova: ${escapeH(ATIV[atv].curto)}`, 'Plano, horários, vencimento e forma de pagar')}

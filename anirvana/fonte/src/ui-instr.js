@@ -10,7 +10,7 @@ function vInstrutor(){
 }
 function aulasDeHoje(pid){
   if (semAula(HOJE_ISO)) return [];
-  return TURMAS.filter(t => t.dia === HOJE.getDay() && t.instr === pid && !(t.desde && t.desde > HOJE_ISO)).sort((a,b) => a.h.localeCompare(b.h)).map(t => ({t, au:S.aulas[`${HOJE_ISO}_${t.id}`]}));
+  return TURMAS.filter(t => t.dia === HOJE.getDay() && t.instr === pid && vale(t, HOJE_ISO)).sort((a,b) => a.h.localeCompare(b.h)).map(t => ({t, au:S.aulas[`${HOJE_ISO}_${t.id}`]}));
 }
 function estimativaMes(pid, mes=MES_ATUAL){
   const r = repassesEquipe(S, mes).find(x => x.id === pid);
@@ -21,7 +21,7 @@ function vInstrHoje(){
   const minhasT = turmasDoInstr(pid).map(t => t.id);
   const doMes = Object.values(S.aulas).filter(a => mesDe(a.d) === MES_ATUAL && a.instr === pid);
   let previstas = doMes.length;
-  for (let d = addD(HOJE,1); iso(d) <= fimDoMes(MES_ATUAL); d = addD(d,1)) if (!semAula(iso(d))) previstas += TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && !(t.desde && t.desde > iso(d))).length;
+  for (let d = addD(HOJE,1); iso(d) <= fimDoMes(MES_ATUAL); d = addD(d,1)) if (!semAula(iso(d))) previstas += TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && vale(t, iso(d))).length;
   previstas += aulasDeHoje(pid).filter(({au}) => !au).length;
   const feitas = doMes.filter(a => a.feita).length;
   let ocup = 0, cap = 0;
@@ -36,7 +36,7 @@ function vInstrHoje(){
   const hoje = aulasDeHoje(pid);
   const pedidos = pedidosPara(pid);
   const atencao = fs.filter(x => x.f.st !== 'ok').sort((a,b) => (b.f.dias||99) - (a.f.dias||99));
-  const prox = (() => { for (let i=1;i<15;i++){ const d = addD(HOJE,i); if (semAula(iso(d))) continue; const ts = TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && !(t.desde && t.desde > iso(d))).sort((a,b)=>a.h.localeCompare(b.h)); if (ts.length) return {d, t:ts[0]}; } })();
+  const prox = (() => { for (let i=1;i<15;i++){ const d = addD(HOJE,i); if (semAula(iso(d))) continue; const ts = TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && vale(t, iso(d))).sort((a,b)=>a.h.localeCompare(b.h)); if (ts.length) return {d, t:ts[0]}; } })();
   const feriados = proximosSemAula(14).filter(f => TURMAS.some(t => t.instr === pid && t.dia === pd(f.d).getDay()));
   return `
   <div class="pagehead anim-in"><div><h1>${saudacao()}, ${p.nome}</h1><p>${dataLonga(HOJE_ISO).replace(/^./, c => c.toUpperCase())} · ${p.atvs.map(a => ATIV[a].curto).join(', ')}</p></div></div>
@@ -148,7 +148,7 @@ function desenharChamada(){
 }
 function folhaMinhaTurma(tid){
   const t = TURMA[tid], prox = [];
-  for (let i = 0; prox.length < 4 && i < 60; i++){ const d = addD(HOJE, i); if (d.getDay() === t.dia && !(t.desde && t.desde > iso(d))) prox.push(iso(d)); }
+  for (let i = 0; prox.length < 4 && i < 60; i++){ const d = addD(HOJE, i); if (d.getDay() === t.dia && vale(t, iso(d))) prox.push(iso(d)); }
   const passadas = Object.values(S.aulas).filter(a => a.turma === tid).sort((a,b) => a.d < b.d ? 1 : -1).slice(0,3);
   abrirFolha(`${folhaCab(`${nomeTurma(t)} · ${DIAS_L[t.dia]} ${t.h}`, `${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,tid).length + ' matriculados'}`)}
   <div class="stack">

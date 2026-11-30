@@ -108,11 +108,11 @@ create or replace function anirvana.pode_ver(a anirvana.aparelhos, c text, i tex
 language sql stable as $$
   select case
     when a.papel in ('dono', 'adm') then true
-    when a.papel = 'instrutor' then c = any (array['aulas','presencas','subs','equipe','turmasNovas','turmasFora','turmaInstr',
+    when a.papel = 'instrutor' then c = any (array['aulas','presencas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos',
          'feriados','regras','atividades','eventos','terapias','config','codigos','alunos','consent','pagamentos','descontos',
          'repEquipe','pacotes','fechados','cats'])
     when a.papel = 'aluno' then
-         c = any (array['aulas','subs','equipe','turmasNovas','turmasFora','turmaInstr','feriados','regras','atividades',
+         c = any (array['aulas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos','feriados','regras','atividades',
                         'eventos','terapias','config','pacotes'])
       or (c = 'alunos' and i = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))

@@ -16,11 +16,11 @@ function tempoPratica(desde){
   return m <= 0 ? 'começou agora' : `${m} ${m===1?'mês':'meses'}`;
 }
 function proximasAulas(a, n=6){
-  const out = [], tids = a.mats.filter(m => m.status === 'ativo').flatMap(m => m.turmas);
+  const out = [], ativas = a.mats.filter(m => m.status === 'ativo'), tids = ativas.flatMap(m => m.turmas), atvs = ativas.map(m => m.atv);
   for (let i = 0; out.length < n && i < 28; i++){
     const d = addD(HOJE, i);
     if (semAula(iso(d))) continue;                                   /* feriado: a aula sai da agenda */
-    TURMAS.filter(t => tids.includes(t.id) && t.dia === d.getDay() && !(t.desde && t.desde > iso(d))).sort((x,y)=>x.h.localeCompare(y.h)).forEach(t => {
+    TURMAS.filter(t => (tids.includes(t.id) || (t.periodo && atvs.includes(t.atv))) && t.dia === d.getDay() && vale(t, iso(d))).sort((x,y)=>x.h.localeCompare(y.h)).forEach(t => {
       const [hh,mm] = t.h.split(':').map(Number);
       if (i === 0 && hh*60+mm <= HOJE.getHours()*60+HOJE.getMinutes()) return;
       const s = S.subs.find(x => x.turma === t.id && x.d === iso(d) && x.status === 'aceito');
@@ -119,7 +119,7 @@ function cardPlanoResumo(a){
     <div class="list">${a.mats.map(m => { const st = statusPagamento(S,a,m); return `<div class="li"><span class="ico-b" style="color:${ATIV[m.atv].hex}">${ic(ATIV[m.atv].icon)}</span><div class="main-c"><span class="t">${m.plano ? `${ATIV[m.atv].curto} · ${PLANOS_YOGA[m.plano].nome}` : m.planoPart && PLANOS_PART[m.planoPart] ? `${ATIV[m.atv].curto} · ${PLANOS_PART[m.planoPart].nome}${m.online ? ' · online' : ''}` : ATIV[m.atv].nome}</span><span class="s">${st.st === 'plataforma' ? st.txt : `${brl(valorMat(S,m))}/mês · próxima cobrança ${dataBR(proximaCobranca(S,m))}`}</span></div>${pillPag(st.st)}</div>`; }).join('')}</div></div>`;
 }
 function vAtividadeInfo(a, k){
-  const x = ATIV[k], ts = TURMAS.filter(t => t.atv === k), faz = a.mats.some(m => m.atv === k);
+  const x = ATIV[k], ts = TURMAS.filter(t => t.atv === k && !t.periodo), faz = a.mats.some(m => m.atv === k);
   return `<div class="card pad-lg anim-in" style="border-top:4px solid ${x.hex}">
     <div class="row" style="gap:14px;margin-bottom:12px"><span class="ico-b" style="width:56px;height:56px;border-radius:18px;color:#fff;background:${x.hex}">${ic(x.icon,'xl')}</span><div><h2 style="font-size:24px">${x.nome}</h2><p class="muted small">${resumoAtv(k)}</p></div></div>
     <p style="max-width:62ch">${x.desc}</p>

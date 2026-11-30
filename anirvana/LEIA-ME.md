@@ -96,3 +96,11 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - Submenu da Escola não anda mais para o lado; fileiras não ficam centralizadas sem querer.
 - Gráfico do ano legível no celular; valores grandes sem quebrar o "R$"; tabelas largas com sombra na borda mostrando que dá para arrastar; painel da categoria não fica atrás da barra do topo.
 - Pequenos: fornecedores com nome e regra separados, campos do aviso com respiro, botões de editar ao lado do título, categoria "Utensílios/eletro/melhorias" quebra na barra, Pix copia e cola sem zoom no iPhone, alvos de toque maiores, "1 chamada", "1 lançamento".
+
+## v13 (pedidos da Dessa, 30/11)
+- **CasAmor:** a casa se escreve assim. Botão **Casas** em Escola → Horários (e "Editar casas" no lápis de cada aula): renomear uma casa muda todas as aulas dela; dar a uma casa o nome de outra junta as duas; casa sem aula pode sair da lista.
+- **Aulas especiais e férias:** em Escola → Horários, **Período especial** (ex.: Férias de verão, 21/12 a 03/01): escolher se as aulas normais param todas, algumas ou continuam. Dentro do período, **Aula especial** "toda semana no período" ou "só num dia". Instrutores e alunos veem em cada dia o que vale (a grade normal some nas datas em que para).
+- **Trazer da Agenda do Google:** dentro do período, escolher o .zip que a Agenda do Google exporta (ou o .ics). O app mostra só o que tem hora nessas datas (repetições, exceções e cancelamentos da Agenda respeitados; dia inteiro fica de fora), adivinha atividade, instrutor e casa pelo texto e traz as marcadas. Trazer de novo não duplica.
+- Importar planilha: o item 3 da explicação agora em português simples.
+- Correção: os horários editados no lápis (dia, hora, casa) agora chegam também aos celulares de instrutores e alunos.
+- Teste: `fonte/teste-ferias-casas-agenda.js` (24).

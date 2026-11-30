@@ -334,6 +334,15 @@ const ACT = {
   entrarAluno:(d) => { if (VALENDO && nuvemLigada()) entrarPainelNuvem('aluno', d.who); else ACT.entrar({v:'aluno', who:d.who}); },
   editarTurma:(d) => folhaTurma(d.v || null),
   contaFixa:(d) => folhaContaFixa(d.v || null),
+  casas:() => folhaCasas(),
+  casaTirar:(d) => { const l = salasLista().filter(x => x !== d.v); S.config = S.config || {}; S.config.salas = l; salvar(); folhaCasas(); avisar(`${d.v} saiu da lista de casas`, 'house'); },
+  periodo:(d) => folhaPeriodo(d.v || null),
+  periodoDel:(d) => apagarPeriodo(d.v),
+  especial:(d) => folhaAulaEspecial(d.v || null, d.x),
+  especialDel:(d) => tirarEspecial(d.v),
+  agendaGoogle:(d) => folhaAgendaGoogle(d.v),
+  agendaTodos:() => { $$('.opt[data-grp="agSel"]').forEach(o => o.classList.add('on')); $('#agSel').value = $$('.opt[data-grp="agSel"]').map(o => o.dataset.v).join(','); },
+  agendaTrazer:() => trazerAgenda(),
   editarAluno:(d) => folhaEditarAluno(d.v),
   editarMat:(d) => folhaMat(d.v, d.x || null),
   matNova:(d) => folhaMat(d.v, null, d.x),
@@ -354,6 +363,9 @@ const ACT = {
   opt:(d, el) => {
     $$(`.opt[data-grp="${d.grp}"]`).forEach(o => o.classList.toggle('on', o === el));
     const h = $('#'+d.grp); if (h){ h.value = d.v; if (d.grp === 'f_menor') h.dataset.mexeu = '1'; }
+    if (d.grp === 'peModo'){ const a = $('#peAlgumas'); if (a) a.hidden = d.v !== 'algumas'; }
+    if (d.grp === 'esQuando'){ $('#esDiaF').hidden = d.v === 'dia'; $('#esDataF').hidden = d.v !== 'dia'; }
+    if (d.grp === 'esAtv' && $('#esSala')){ const sp = salaPadrao(d.v); $$('.opt[data-grp="esSala"]').forEach(o => o.classList.toggle('on', o.dataset.v === sp)); $('#esSala').value = sp; }
     if (d.grp === 'lCat'){ const dica = CAT_SAIDA[d.v]?.dica || CAT_ENTRADA[d.v]?.dica; const el2 = $('#lDica'); if (el2) el2.textContent = dica || ''; }
     if (d.grp === 'vForma'){ const f = $('#vClienteF'); if (f) f.hidden = !['fiado','descontado'].includes(d.v); }
     if (d.grp === 'iAtv'){ inscSalvar(); UI.insc.d.atv = d.v; UI.insc.d.instr = ''; UI.insc.d.turmas = ''; const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y; return; }
@@ -798,6 +810,9 @@ document.addEventListener('submit', e => {
   }
   if (f.id === 'fConta'){ gravarContaFixa(f); return; }
   if (f.id === 'fEdAluno'){ gravarEdAluno(f); return; }
+  if (f.id === 'fCasas'){ gravarCasas(); return; }
+  if (f.id === 'fPeriodo'){ gravarPeriodo(f); return; }
+  if (f.id === 'fEspecial'){ gravarEspecial(f); return; }
   if (f.id === 'fMat'){ gravarMat(f); return; }
   if (f.id === 'fPag'){
     const p = S.pagamentos.find(x => x.id === f.dataset.id); if (!p) return;

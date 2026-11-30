@@ -16,7 +16,7 @@ function precoAtv(k){
   return ATIV[k] && ATIV[k].valor ? +ATIV[k].valor : null;
 }
 function resumoAtv(k){
-  const a = ATIV[k], v = precoAtv(k), ts = TURMAS.filter(t => t.atv === k && !t.aluno);
+  const a = ATIV[k], v = precoAtv(k), ts = TURMAS.filter(t => t.atv === k && !t.aluno && !t.periodo);
   const preco = v ? `${['yoga','particular'].includes(k) || PLANOS_ATV[k] ? 'a partir de ' : ''}${brl(v)}/mês` : 'valor pelo WhatsApp';
   const hor = a.combinar ? 'horário combinado' : a.vis === 'escolhido' ? 'presencial ou online' : ts.length ? `${ts.length} ${ts.length === 1 ? 'horário' : 'horários'} na semana` : 'horário a combinar';
   return `${preco} · ${hor}`;
@@ -66,7 +66,7 @@ function inscValida(p){
 }
 
 function passoAtividade(d){
-  const a = d.atv && ATIV[d.atv], turmas = a && !a.combinar ? TURMAS.filter(t => t.atv === d.atv && !t.aluno) : [];
+  const a = d.atv && ATIV[d.atv], turmas = a && !a.combinar ? TURMAS.filter(t => t.atv === d.atv && !t.aluno && !t.periodo) : [];
   const opts = (grp, lista, sel, multi) => `<div class="optgrid">${lista.map(([k, l]) => `<button type="button" class="opt ${(multi ? (sel || '').split(',').includes(k) : sel === k) ? 'on' : ''}" data-act="${multi ? 'optMulti' : 'opt'}" data-grp="${grp}" data-v="${k}"><span>${l}</span></button>`).join('')}</div><input type="hidden" id="${grp}" value="${escapeH(sel || '')}">`;
   const cartao = `<p class="tiny muted">${ic('credit-card','sm')} No cartão de crédito ou débito, acréscimo de ${brl(S.regras.taxaCartao ?? TAXA_CARTAO)}.</p>`;
   const v = a && precoAtv(d.atv);
@@ -138,7 +138,7 @@ function cardInscricoes(){
 function folhaImportar(){
   abrirFolha(`${folhaCab('Importar do Google Forms', 'Para trazer quem já se inscreveu pelos formulários antigos')}
   <div class="stack">
-    <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Pode ser a planilha de alunos que vocês já têm (.xlsx do Excel) ou as respostas do Google Forms (<b>Respostas → Ver no Planilhas → Arquivo → Fazer download</b>, em Excel ou .csv).</li><li>Escolha abaixo de qual formulário é e envie o arquivo.</li><li>O app arruma sozinho o CPF sem o zero da frente, a data do Excel e o celular sem DDD, e mostra o que conferir.</li></ol>
+    <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Pode ser a planilha de alunos que vocês já têm (.xlsx do Excel) ou as respostas do Google Forms (<b>Respostas → Ver no Planilhas → Arquivo → Fazer download</b>, em Excel ou .csv).</li><li>Escolha abaixo de qual formulário é e envie o arquivo.</li><li>Pronto: o app mostra quantos alunos entraram, quem já estava cadastrado e se algum precisa de conferência (por exemplo, celular sem DDD).</li></ol>
     <div class="field"><label>De qual formulário é?</label><div class="optgrid">${[['yoga','Yoga'],['aquarela','Aquarela'],['musicalizacao','Musicalização'],['violao','Violão']].filter(([k]) => ATIV[k]).map(([k, l], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="impAtv" data-v="${k}"><span>${l}</span></button>`).join('')}</div><input type="hidden" id="impAtv" value="yoga"></div>
     <label class="btn sol block" style="cursor:pointer">${ic('layers')}Escolher a planilha (.xlsx ou .csv)<input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" id="csvForms" hidden></label>
     <p class="tiny muted">Quem vier do Google Forms recebe o link para aceitar a política de privacidade no primeiro acesso.</p>

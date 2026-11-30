@@ -58,7 +58,7 @@ const EQUIPE = [
 /* dois logins na administração (a porta não mostra os nomes) */
 const ADMINS = [{id:'dessa', nome:'Andressa', curto:'Dessa'},{id:'vitor', nome:'Vitor', curto:'Vitor'},{id:'saraadm', nome:'Sara', curto:'Sara'}];
 /* as casas do Espaço (a administração muda no lápis de cada horário) */
-const SALAS = ['Casamor', 'Casa Luz', 'Casa Nutrir'];
+const SALAS = ['CasAmor', 'Casa Luz', 'Casa Nutrir'];
 
 /* ---------- atividades ----------
    repasse = parte do instrutor. vis:'todos' -> aparece pra todo instrutor da atividade;
@@ -112,22 +112,22 @@ const REGRAS_PADRAO = {aulaVazia:10, aulaVaziaFerias:25, piso:false};
 
 /* ---------- grade semanal (a administração ajusta no lápis de cada horário) ---------- */
 const TURMAS = [
-  {id:'seg0700', atv:'yoga', dia:1, h:'07:00', instr:'anajulia', sala:'Casamor'},
-  {id:'qua0700', atv:'yoga', dia:3, h:'07:00', instr:'anajulia', sala:'Casamor'},
-  {id:'seg1830', atv:'yoga', dia:1, h:'18:30', instr:'kamala',   sala:'Casamor'},
-  {id:'qua1830', atv:'yoga', dia:3, h:'18:30', instr:'kamala',   sala:'Casamor'},
-  {id:'qui0800', atv:'yoga', dia:4, h:'08:00', instr:'kamala',   sala:'Casamor'},
-  {id:'ter1900', atv:'yoga', dia:2, h:'19:00', instr:'sara',     sala:'Casamor'},
-  {id:'qui1900', atv:'yoga', dia:4, h:'19:00', instr:'sara',     sala:'Casamor'},
-  {id:'sab0900', atv:'yoga', dia:6, h:'09:00', instr:'kamala', sala:'Casamor', nome:'AcroYoga'},
+  {id:'seg0700', atv:'yoga', dia:1, h:'07:00', instr:'anajulia', sala:'CasAmor'},
+  {id:'qua0700', atv:'yoga', dia:3, h:'07:00', instr:'anajulia', sala:'CasAmor'},
+  {id:'seg1830', atv:'yoga', dia:1, h:'18:30', instr:'kamala',   sala:'CasAmor'},
+  {id:'qua1830', atv:'yoga', dia:3, h:'18:30', instr:'kamala',   sala:'CasAmor'},
+  {id:'qui0800', atv:'yoga', dia:4, h:'08:00', instr:'kamala',   sala:'CasAmor'},
+  {id:'ter1900', atv:'yoga', dia:2, h:'19:00', instr:'sara',     sala:'CasAmor'},
+  {id:'qui1900', atv:'yoga', dia:4, h:'19:00', instr:'sara',     sala:'CasAmor'},
+  {id:'sab0900', atv:'yoga', dia:6, h:'09:00', instr:'kamala', sala:'CasAmor', nome:'AcroYoga'},
   {id:'sab1030', atv:'gestantes', dia:6, h:'10:30', instr:'kamala', sala:'Casa Luz'},
-  {id:'seg2000', atv:'meditacao', dia:1, h:'20:00', instr:'kamala', sala:'Casamor'},
+  {id:'seg2000', atv:'meditacao', dia:1, h:'20:00', instr:'kamala', sala:'CasAmor'},
   {id:'qua1500', atv:'aquarela', dia:3, h:'15:00', instr:'bruno', sala:'Casa Nutrir'},
   {id:'qui1700', atv:'violao', dia:4, h:'17:00', instr:'brunos', sala:'Casa Luz'},
-  {id:'sab1000', atv:'musicalizacao', dia:6, h:'10:00', instr:'brunos', sala:'Casamor'},
+  {id:'sab1000', atv:'musicalizacao', dia:6, h:'10:00', instr:'brunos', sala:'CasAmor'},
   {id:'ter1000p', atv:'particular', dia:2, h:'10:00', instr:'kamala', sala:'Casa Luz', aluno:'a02'},
   {id:'sex1600p', atv:'particular', dia:5, h:'16:00', instr:'anajulia', sala:'Casa Luz', aluno:'a03'},
-  {id:'sex0900', atv:'yoga', dia:5, h:'09:00', instr:'sara', sala:'Casamor', nome:'Movimento consciente', desde:'2026-10-30'},
+  {id:'sex0900', atv:'yoga', dia:5, h:'09:00', instr:'sara', sala:'CasAmor', nome:'Movimento consciente', desde:'2026-10-30'},
 ];
 
 /* ---------- alunos (nomes fictícios: a planilha veio sem nomes) ----------

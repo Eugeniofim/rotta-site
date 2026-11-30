@@ -618,3 +618,10 @@ html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
 details>summary{min-height:36px;display:flex;align-items:center}
 /* e-mail e links longos quebram em lugar certo */
 .contato-a .s,.contato-a .t{overflow-wrap:break-word;word-break:normal}
+
+/* ---------- v13: aulas especiais e férias, casas, agenda do Google ---------- */
+.periodo{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--sol) 5%,var(--surface))}
+.periodo + .periodo{margin-top:10px}
+.periodo-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
+.agenda-op{width:100%;text-align:left;justify-content:flex-start}
+.agenda-op + .agenda-op{margin-top:6px}
