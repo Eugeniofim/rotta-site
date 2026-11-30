@@ -1062,4 +1062,19 @@ button.as-mes { cursor: pointer; }
 .pg-auto { gap: 8px; }
 .pg-auto select.inp { width: 100%; }
 .pg-lado .cr-trilho { height: 5px; margin: 5px 0 3px; }
+/* Créditos de IA (30/11/2026): como o cartão da proposta da Yalla — o saldo, a pílula, a barrinha, uma frase, dois botões */
+.pg-ia { gap: 14px; }
+.pg-ia > .as-pill { margin-top: -4px; }
+.pg-ia-txt { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--texto); }
+.pg-ia-bts { gap: 10px; }
+.pg-ia-bts .btn { min-height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 700; }
+.pg-ia-bts .btn-navy { box-shadow: 0 0 0 4px var(--ambar-suave); }
+.pg-ia-bts .btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.pg-ia-bts .btn[aria-expanded="true"].btn-line { box-shadow: inset 0 0 0 1.5px var(--ambar-borda); background: var(--ambar-suave); }
+.pg-barra { display: flex; flex-direction: column; gap: 2px; }
+.pg-estado { color: var(--sc); font-weight: 700; }
+.pg-painel { gap: 10px; padding: 14px 16px; }
+.pg-painel > b { font-size: 15px; }
+.pg-movs summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--dim); }
+.pg-movs summary:hover { color: var(--texto); }
 .as-cel-wrap { gap: 8px; }
