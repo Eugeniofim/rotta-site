@@ -121,7 +121,7 @@ function travaPapel(){
   if (!nuvemLigada()){ UI.role = null; return; }
   const meu = papelPainel(SESSAO.papel);
   if (!UI.role){ UI.role = meu; UI.who[meu] = SESSAO.quem; if (!NAV[meu].some(n => n[0] === UI.tab[meu])) UI.tab[meu] = NAV[meu][0][0]; }
-  if (meu === 'admin') return;
+  if (meu === 'admin'){ UI.who.admin = SESSAO.quem; return; }   /* o nome no topo e nos registros é sempre de quem entrou */
   UI.role = meu;
   if (meu === 'instrutor') UI.who.instrutor = SESSAO.quem;
   if (meu === 'aluno' && !(SESSAO.alunos || []).some(a => a.id === UI.who.aluno)) UI.who.aluno = SESSAO.quem;
@@ -334,6 +334,7 @@ const ACT = {
   entrarAluno:(d) => { if (VALENDO && nuvemLigada()) entrarPainelNuvem('aluno', d.who); else ACT.entrar({v:'aluno', who:d.who}); },
   editarTurma:(d) => folhaTurma(d.v || null),
   contaFixa:(d) => folhaContaFixa(d.v || null),
+  irRegras:() => { fecharFolha(); UI.mensVis = 'regras'; ir('admin', 'mensalidades'); },
   casas:() => folhaCasas(),
   casaTirar:(d) => { const l = salasLista().filter(x => x !== d.v); S.config = S.config || {}; S.config.salas = l; salvar(); folhaCasas(); avisar(`${d.v} saiu da lista de casas`, 'house'); },
   periodo:(d) => folhaPeriodo(d.v || null),

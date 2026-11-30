@@ -104,3 +104,7 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - Importar planilha: o item 3 da explicação agora em português simples.
 - Correção: os horários editados no lápis (dia, hora, casa) agora chegam também aos celulares de instrutores e alunos.
 - Teste: `fonte/teste-ferias-casas-agenda.js` (24).
+
+## v14 (30/11)
+- **Valores só em Mensalidades → Regras:** editar atividade e editar a matrícula do aluno não têm mais campo de valor; mostram o de Regras e o botão "Abrir Regras". Desconto de um aluno continua em "Ajustar valor" na ficha.
+- Correção: quem entra com o próprio código aparece com o próprio nome no topo e nos registros, mesmo recarregando a página numa tela (antes aparecia "Andressa" para o acesso da Sara).
