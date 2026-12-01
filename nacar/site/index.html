@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EEEAEF">
+<title>Nácar Studio · Lisboa</title>
+<meta name="description" content="Site de exemplo de um studio de unhas em Lisboa: serviços e preços, marcação e atendimento 24 horas.">
+<meta property="og:title" content="Nácar Studio · site de exemplo">
+<meta property="og:description" content="Unhas de gel, verniz gel, manicure russa, sobrancelhas e pestanas. Marcação em 30 segundos e atendimento 24 horas.">
+<meta property="og:image" content="https://rottaguide.com/nacar/og.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c5 0 8 5 8 11 0 8-4 15-8 15s-8-7-8-15C8 8 11 3 16 3z' fill='%23B3122E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<link rel="preload" as="image" href="../img/maos-vermelho.webp">
+<style>
+/* Site de exemplo de um studio (o que as clientes veem). Fotografia grande, carta de cores presa com fotos a trocar,
+   preços com cesto e o assistente 24h. Visual único de nácar, de propósito: não segue o tema claro/escuro. */
+:root{
+  --perola:#EEEAEF; --perola-2:#E3DCE5; --branco:#FBF9FA;
+  --tinta:#26131F; --tinta-2:#5C4855; --linha:#D3C8D1;
+  --verniz:#B3122E; --verniz-2:#8C0D23;
+  --nacar-a:#F5D6E1; --nacar-b:#D9D3F2; --nacar-c:#CFEDE3;
+  --luz:#F3ECF1; --luz-2:#BBA9B6; --ok:#1F7A55;
+  --disp:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif;
+  --txt:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"DM Mono",ui-monospace,Menlo,monospace;
+  --gl:max(16px,env(safe-area-inset-left,0px)); --gr:max(16px,env(safe-area-inset-right,0px));
+  color-scheme:light;padding-top:env(safe-area-inset-top,0px)
+}
+*{box-sizing:border-box}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+[hidden]{display:none!important}
+body{margin:0;background:var(--perola);color:var(--tinta);font:16px/1.55 var(--txt);overflow-x:hidden}
+h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+img{max-width:100%;display:block}
+:focus-visible{outline:2px solid var(--verniz);outline-offset:3px;border-radius:6px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding-left:var(--gl);padding-right:var(--gr)}
+.olho{font:600 .74rem/1.2 var(--txt);letter-spacing:.16em;text-transform:uppercase;color:var(--tinta-2)}
+.ponto{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;animation:pulso 2.2s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(31,122,85,.45)}70%{box-shadow:0 0 0 10px rgba(31,122,85,0)}100%{box-shadow:0 0 0 0 rgba(31,122,85,0)}}
+
+/* faixa de exemplo */
+.demo{background:var(--tinta);color:var(--luz);font-size:.84rem}
+.demo .wrap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding-block:8px}
+.demo span b{font-weight:600}
+.demo nav{display:flex;flex-wrap:wrap;gap:6px}
+.demo nav a{color:var(--luz);border:1px solid rgba(243,236,241,.35);border-radius:999px;padding:5px 12px;font-weight:600;font-size:.8rem;text-decoration:none}
+.demo nav a.pri{background:var(--verniz);border-color:var(--verniz)}
+@media (max-width:560px){.demo span{display:none}}
+
+/* topo */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--perola)}
+header.topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--perola) 84%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--linha) 70%,transparent)}
+header.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:10px}
+.marca{font:italic 500 1.7rem/1 var(--disp);text-decoration:none}
+.marca small{font:600 .62rem/1 var(--txt);letter-spacing:.18em;text-transform:uppercase;font-style:normal;margin-left:8px;color:var(--tinta-2);vertical-align:middle}
+nav.menu{display:flex;gap:22px;align-items:center;font-size:.92rem}
+nav.menu a{text-decoration:none;color:var(--tinta-2)}
+nav.menu a:hover{color:var(--tinta)}
+@media (max-width:820px){nav.menu a{display:none}}
+.btn-verniz{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--verniz);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:600;font-size:.98rem;text-decoration:none;transition:background .25s}
+.btn-verniz:hover{background:var(--verniz-2)}
+.btn-verniz.peq{padding:9px 16px;font-size:.9rem}
+.btn-linha{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--tinta);color:var(--tinta);background:transparent;border-radius:999px;padding:11px 20px;font-weight:600;font-size:.98rem;text-decoration:none;transition:background .25s,color .25s}
+.btn-linha:hover{background:var(--tinta);color:var(--perola)}
+
+/* abertura com fotografia */
+.abre .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(28px,5vw,72px);align-items:center;padding-block:clamp(36px,7vh,80px) clamp(48px,8vh,96px)}
+.abre-txt{display:flex;flex-direction:column;gap:22px}
+.abre h1{font-family:var(--disp);font-size:clamp(2.7rem,6.6vw,5.8rem);line-height:.97;letter-spacing:-.02em}
+.abre h1 em{font-style:italic;display:block}
+.abre h1 .pal{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .14em 0;margin:0 -.08em -.14em 0}
+.abre h1 .pal>span{display:inline-block}
+.abre .sub{font-size:clamp(1.02rem,1.5vw,1.15rem);color:var(--tinta-2);max-width:48ch}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.vivo{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--tinta-2)}
+.foto-abre{position:relative;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:var(--perola-2);clip-path:inset(0 0 0 0 round 28px)}
+.foto-abre img{width:100%;height:118%;object-fit:cover;will-change:transform}
+.vaga{position:absolute;left:16px;bottom:16px;background:rgba(251,249,250,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:16px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 14px 34px rgba(38,19,31,.18);font-size:.86rem}
+.vaga b{display:block;font-size:.9rem}
+@media (max-width:820px){.abre .wrap{grid-template-columns:1fr}.foto-abre{order:-1;aspect-ratio:5/4}}
+
+/* faixa a correr */
+.fita{overflow:hidden;padding-block:16px;border-block:1px solid var(--linha);background:var(--branco)}
+.fita-trilho{display:flex;width:max-content;white-space:nowrap}
+.fita-trilho span{font:italic 500 clamp(1.35rem,2.6vw,2.1rem)/1.1 var(--disp);display:inline-flex;align-items:center;gap:40px;padding-right:40px}
+.fita-trilho i{width:12px;height:12px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff,var(--nacar-a) 50%,var(--nacar-b));box-shadow:0 0 0 1px var(--linha)}
+
+/* carta de cores com fotografias */
+#cores{height:420vh;position:relative}
+.cores-fixo{position:sticky;top:0;height:100svh;display:flex;align-items:center;overflow:hidden}
+.cores-fixo .wrap{width:100%;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.cores-txt{display:flex;flex-direction:column;gap:18px}
+.cor-palco{display:grid}
+.cor{grid-area:1/1;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(14px);transition:opacity .55s,transform .55s;pointer-events:none}
+.cor.on{opacity:1;transform:none;pointer-events:auto}
+.cor h2{font-family:var(--disp);font-size:clamp(2.2rem,4.8vw,3.8rem);line-height:1;letter-spacing:-.015em}
+.cor h2 em{font-style:italic}
+.cor p{color:var(--tinta-2);max-width:38ch}
+.cor .det{font-size:.86rem}
+.amostras{display:flex;gap:10px}
+.amostra{width:28px;height:28px;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;border:2px solid var(--branco);box-shadow:0 0 0 1px var(--linha);transition:transform .35s,box-shadow .35s}
+.amostra.on{transform:scale(1.22);box-shadow:0 0 0 2px var(--tinta)}
+.fotos-cor{position:relative;aspect-ratio:4/5;max-height:78svh;justify-self:end;width:100%;max-width:560px;border-radius:28px;overflow:hidden;background:var(--perola-2)}
+.fotos-cor img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity .9s ease,transform 1.6s cubic-bezier(.2,.8,.2,1)}
+.fotos-cor img.on{opacity:1;transform:scale(1)}
+@media (max-width:820px){
+  .cores-fixo .wrap{grid-template-columns:1fr;gap:16px;padding-top:max(64px,calc(env(safe-area-inset-top,0px) + 58px))}
+  .cores-fixo{align-items:flex-start}
+  .fotos-cor{order:-1;aspect-ratio:auto;height:46svh;max-width:none;justify-self:stretch}
+}
+
+/* preços */
+section.bloco{padding-block:clamp(72px,12vh,140px)}
+.cab{display:flex;flex-direction:column;gap:12px;max-width:640px;margin-bottom:34px}
+.cab h2{font-family:var(--disp);font-size:clamp(2.2rem,5vw,3.8rem);line-height:1;letter-spacing:-.02em}
+.cab h2 em{font-style:italic}
+.cab p{color:var(--tinta-2);max-width:56ch}
+.precos{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(24px,4vw,56px);align-items:start}
+.folha{background:var(--branco);border:1px solid var(--linha);border-radius:24px;padding:clamp(8px,2vw,18px) clamp(14px,3vw,30px)}
+.serv{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);padding:18px 4px;transition:background .25s}
+.serv:last-child{border-bottom:0}
+.serv:hover{background:color-mix(in srgb,var(--perola) 60%,transparent)}
+.serv .gota{width:18px;height:22px;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;box-shadow:inset 0 -3px 5px rgba(0,0,0,.12),inset 0 3px 4px rgba(255,255,255,.5);transition:transform .3s}
+.serv:hover .gota{transform:scale(1.15) rotate(-6deg)}
+.serv .nome{font-weight:600;font-size:1.04rem;min-width:0}
+.serv .nome small{display:block;font-weight:400;color:var(--tinta-2);font-size:.86rem;margin-top:2px}
+.serv .dur{font-size:.84rem;color:var(--tinta-2)}
+.serv .preco{font-size:1.08rem;font-weight:500;min-width:58px;text-align:right}
+.serv .marca-sel{grid-column:2/-1;display:none;font-size:.8rem;font-weight:600;color:var(--verniz)}
+.serv[aria-pressed="true"]{background:color-mix(in srgb,var(--nacar-a) 45%,transparent)}
+.serv[aria-pressed="true"] .marca-sel{display:block}
+.lado-precos{display:flex;flex-direction:column;gap:14px;position:sticky;top:90px}
+.lado-precos img{border-radius:22px;aspect-ratio:4/5;object-fit:cover;width:100%}
+.pag{font-size:.9rem;color:var(--tinta-2)}
+@media (max-width:820px){.precos{grid-template-columns:1fr}.lado-precos{position:static}.lado-precos img{aspect-ratio:16/10}}
+@media (max-width:560px){.serv{grid-template-columns:22px minmax(0,1fr) auto}.serv .dur{grid-column:2;grid-row:2}.serv .preco{grid-row:1/3;grid-column:3}}
+.cesto{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px var(--gr) calc(12px + env(safe-area-inset-bottom,0px)) var(--gl);background:var(--tinta);color:var(--luz);display:flex;gap:12px;align-items:center;justify-content:space-between;transform:translateY(110%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.cesto.on{transform:none}
+.cesto b{font-family:var(--mono);font-weight:500}
+
+/* mosaico do studio */
+.mosaico{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:12px}
+.mosaico figure{margin:0;position:relative;border-radius:22px;overflow:hidden;aspect-ratio:3/4;background:var(--perola-2)}
+.mosaico figure:nth-child(2){aspect-ratio:auto;align-self:stretch}
+.mosaico img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.mosaico figure:hover img{transform:scale(1.05)}
+.mosaico figcaption{position:absolute;left:14px;bottom:12px;color:#fff;font:italic 500 1.25rem/1.1 var(--disp);text-shadow:0 2px 14px rgba(0,0,0,.45)}
+@media (max-width:700px){.mosaico{grid-template-columns:1fr 1fr}.mosaico figure:first-child{grid-column:1/-1;aspect-ratio:16/11}}
+
+/* atendimento */
+.atende{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,70px);align-items:center}
+.atende .cab{margin:0}
+.conversa{background:var(--branco);border:1px solid var(--linha);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:10px;max-width:440px;justify-self:end;width:100%}
+.conversa .hora{align-self:center;font-size:.74rem;color:var(--tinta-2);font-family:var(--mono)}
+.b{max-width:85%;padding:10px 14px;border-radius:18px;font-size:.93rem;line-height:1.4}
+.b.cli{align-self:flex-end;background:var(--tinta);color:var(--luz);border-bottom-right-radius:6px}
+.b.ass{align-self:flex-start;background:var(--perola);border-bottom-left-radius:6px;white-space:pre-line}
+.b.zap{align-self:flex-start;background:#E3F4EA;color:#14402B;border-bottom-left-radius:6px;font-size:.86rem}
+@media (max-width:820px){.atende{grid-template-columns:1fr}.conversa{justify-self:stretch;max-width:none}}
+footer{background:var(--branco);border-top:1px solid var(--linha);font-size:.86rem;color:var(--tinta-2)}
+footer .wrap{padding-block:26px calc(90px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+/* assistente 24h */
+.chat-btn{position:fixed;z-index:30;right:calc(var(--gr) + 2px);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;background:var(--tinta);color:var(--luz);border:0;border-radius:999px;padding:13px 18px 13px 16px;font-weight:600;font-size:.92rem;box-shadow:0 14px 34px rgba(38,19,31,.28);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.chat-btn .ponto{background:#4BD08F}
+body.com-cesto .chat-btn{transform:translateY(-74px)}
+body.chat-aberto .chat-btn{opacity:0;pointer-events:none}
+.chat{position:fixed;z-index:31;right:calc(var(--gr) + 2px);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(390px,calc(100vw - 32px));height:min(620px,calc(100svh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));background:var(--branco);border:1px solid var(--linha);border-radius:24px;box-shadow:0 30px 70px rgba(38,19,31,.32);display:flex;flex-direction:column;overflow:hidden}
+.chat header{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--linha);background:var(--perola)}
+.chat header .av-n{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--nacar-a) 45%,var(--nacar-b) 75%,var(--nacar-c));flex:none}
+.chat header div{display:flex;flex-direction:column;min-width:0;flex:1}
+.chat header b{font:italic 600 1.2rem/1 var(--disp)}
+.chat header span{font-size:.78rem;color:var(--tinta-2);display:flex;align-items:center;gap:6px}
+.chat header span .ponto{width:7px;height:7px}
+.chat header button{border:0;background:var(--branco);width:34px;height:34px;border-radius:50%;font-size:1.2rem;line-height:1}
+.msgs{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.msgs .b{animation:entra .35s ease-out}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.digita{align-self:flex-start;background:var(--perola);border-radius:18px;padding:12px 14px;display:flex;gap:4px}
+.digita i{width:6px;height:6px;border-radius:50%;background:var(--tinta-2);opacity:.4;animation:pontinhos 1s infinite}
+.digita i:nth-child(2){animation-delay:.15s}.digita i:nth-child(3){animation-delay:.3s}
+@keyframes pontinhos{50%{opacity:1;transform:translateY(-2px)}}
+.cartao{align-self:stretch;border:1px solid var(--linha);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--perola)}
+.cartao dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:.9rem}
+.cartao dt{color:var(--tinta-2)}
+.cartao dd{margin:0;font-weight:600}
+.cartao .nota{font-size:.78rem;color:var(--tinta-2)}
+.cartao .btn-linha{justify-content:center;padding:9px 14px;font-size:.9rem}
+.rapidas{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.rapidas button{border:1px solid var(--tinta);background:var(--branco);border-radius:999px;padding:7px 13px;font-size:.86rem;font-weight:600}
+.rapidas button:hover{background:var(--tinta);color:var(--luz)}
+.chat form{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--linha)}
+.chat input{flex:1;min-width:0;border:1px solid var(--linha);border-radius:999px;padding:10px 14px;font:inherit;font-size:16px;background:var(--branco);color:var(--tinta)}
+.chat form button{border:0;background:var(--tinta);color:var(--luz);border-radius:999px;padding:0 16px;font-weight:600}
+@media (max-width:560px){
+  .chat{right:0;left:0;bottom:0;width:100%;height:calc(100svh - env(safe-area-inset-top,0px));border-radius:22px 22px 0 0;border-bottom:0}
+  .chat form{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .chat-btn{padding:11px 15px 11px 13px;font-size:.86rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo"><div class="wrap"><span><b>Site de exemplo</b> de um studio fictício. Faça uma marcação e veja-a chegar ao painel.</span><nav aria-label="Demonstração"><a href="../">Apresentação</a><a class="pri" href="../painel/">Ver o painel por dentro</a></nav></div></div>
+
+<header class="topo"><div class="wrap">
+  <a class="marca" href="#inicio">Nácar<small>Lisboa</small></a>
+  <nav class="menu" aria-label="Secções"><a href="#cores">Trabalhos</a><a href="#servicos">Preços</a><a href="#atendimento">Atendimento</a><button class="btn-verniz peq" type="button" data-chat="marcar">Marcar</button></nav>
+</div></header>
+
+<main id="inicio">
+  <section class="abre"><div class="wrap">
+    <div class="abre-txt">
+      <p class="olho">Studio de unhas e olhar · Alvalade, Lisboa</p>
+      <h1>Unhas de gel que duram <em>três semanas.</em></h1>
+      <p class="sub">Gel, verniz gel, manicure russa, sobrancelhas e pestanas. Escolha o serviço, veja o preço e peça a marcação. A confirmação chega ao seu WhatsApp.</p>
+      <div class="acoes"><button class="btn-verniz" type="button" data-chat="marcar">Marcar agora</button><a class="btn-linha" href="#servicos">Ver preços</a></div>
+      <p class="vivo"><span class="ponto" aria-hidden="true"></span>Atendimento 24 horas aqui no site</p>
+    </div>
+    <div class="foto-abre">
+      <img src="../img/maos-vermelho.webp" alt="Mãos com unhas em formato amêndoa pintadas de vermelho" width="1800" height="2250" fetchpriority="high">
+      <div class="vaga"><span class="ponto" aria-hidden="true"></span><div><b id="vagaTxt">Próxima vaga: amanhã às 14h30</b><span>Marque em 30 segundos</span></div></div>
+    </div>
+  </div></section>
+
+  <div class="fita" aria-hidden="true"><div class="fita-trilho" id="fita"><span>Unhas de gel<i></i></span><span>Verniz gel<i></i></span><span>Manicure russa<i></i></span><span>Pedicure spa<i></i></span><span>Sobrancelhas<i></i></span><span>Pestanas fio a fio<i></i></span><span>Atendimento 24 horas<i></i></span></div></div>
+
+  <section id="cores" aria-label="Carta de cores">
+    <div class="cores-fixo"><div class="wrap">
+      <div class="cores-txt">
+        <p class="olho">Carta de cores · role para ver</p>
+        <div class="cor-palco" id="corPalco"></div>
+        <div class="amostras" id="amostras"></div>
+      </div>
+      <div class="fotos-cor" id="fotosCor"></div>
+    </div></div>
+  </section>
+
+  <section class="bloco" id="servicos"><div class="wrap">
+    <div class="cab"><p class="olho">Preços</p><h2>Escolha, junte <em>e marque.</em></h2><p>Toque nos serviços que quer. Pode juntar mais do que um: o tempo e o total aparecem em baixo.</p></div>
+    <div class="precos">
+      <div class="folha" id="lista"></div>
+      <div class="lado-precos"><img src="../img/folha-ouro.webp" alt="Unhas nude com detalhes em folha de ouro" width="1400" height="2100" loading="lazy"><p class="pag">Pagamento no studio com MB WAY, cartão ou dinheiro. Remarcações até 24 horas antes, sem custo.</p></div>
+    </div>
+  </div></section>
+
+  <section class="bloco" style="padding-top:0"><div class="wrap">
+    <div class="mosaico">
+      <figure><img src="../img/manicure-trabalho.webp" alt="Manicure a trabalhar com luvas pretas" width="1400" height="2100" loading="lazy"><figcaption>Cuidado em cada detalhe</figcaption></figure>
+      <figure><img src="../img/pastel-seda.webp" alt="Unhas com arte em tons pastel sobre seda" width="1400" height="1867" loading="lazy"><figcaption>Arte à mão</figcaption></figure>
+      <figure><img src="../img/carta-cores.webp" alt="Mostruário de cores de verniz em leque" width="1600" height="1066" loading="lazy"><figcaption>Mais de 80 cores</figcaption></figure>
+    </div>
+  </div></section>
+
+  <section class="bloco" id="atendimento" style="padding-top:0"><div class="wrap atende">
+    <div class="cab">
+      <p class="olho">Atendimento 24 horas</p>
+      <h2>Pergunte <em>a qualquer hora.</em></h2>
+      <p>A assistente da Nácar responde a preços, horários e vagas de dia ou de noite. Quando é preciso alguém da equipa, a conversa passa para o WhatsApp com tudo o que já disse.</p>
+      <div class="acoes"><button class="btn-linha" type="button" data-chat="inicio">Experimentar o atendimento</button></div>
+    </div>
+    <div class="conversa" aria-label="Exemplo de conversa">
+      <span class="hora">hoje · 23:47</span>
+      <div class="b cli">Olá! Quanto custa a manutenção do gel?</div>
+      <div class="b ass">A manutenção de gel custa 28 € e leva 1h15. Quer que veja uma vaga para esta semana?</div>
+      <div class="b cli">Sim, quinta à tarde</div>
+      <div class="b ass">Feito. O pedido já está na agenda da Nácar: manutenção de gel, quinta, à tarde. A confirmação chega pelo WhatsApp.</div>
+      <div class="b zap">WhatsApp da Nácar · Pedido recebido. Quinta às 15h00 fica bem?</div>
+    </div>
+  </div></section>
+</main>
+
+<footer><div class="wrap"><span>A Nácar é um studio fictício, criado para demonstração. Preços, nomes e morada são exemplos. Fotografias: Pexels.</span><span>Site e painel: Studio Ti Artes</span></div></footer>
+
+<div class="cesto" id="cesto" aria-live="polite"><span id="cestoTxt"></span><button class="btn-verniz peq" type="button" id="cestoBtn">Pedir marcação</button></div>
+<button class="chat-btn" id="chatBtn" type="button" aria-controls="chat" aria-expanded="false"><span class="ponto" aria-hidden="true"></span>Atendimento 24h</button>
+<section class="chat" id="chat" role="dialog" aria-label="Atendimento da Nácar" hidden>
+  <header><span class="av-n" aria-hidden="true"></span><div><b>Nácar</b><span><span class="ponto" aria-hidden="true"></span>Assistente · responde a qualquer hora</span></div><button type="button" id="chatX" aria-label="Fechar o atendimento">×</button></header>
+  <div class="msgs" id="msgs" aria-live="polite" data-lenis-prevent></div>
+  <div class="rapidas" id="rapidas"></div>
+  <form id="chatForm" autocomplete="off"><label for="chatIn" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mensagem</label><input id="chatIn" placeholder="Escreva aqui…" enterkeyhint="send"><button type="submit">Enviar</button></form>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.0/dist/lenis.min.js"></script>
+<script>
+/* dados do studio (troque aqui para cada cliente) */
+window.NACAR = {
+  waDemo: '5541991566444', waTexto: '+55 41 99156-6444',
+  horario: 'Terça a sábado, das 9h às 19h30.', morada: 'Alvalade, Lisboa (morada de exemplo).',
+  servicos: [
+    {id:'vg', nome:'Verniz gel nas mãos', det:'Cor à escolha, brilho até à manutenção', min:45, preco:22, cor:'#E8C9BC'},
+    {id:'gel', nome:'Unhas de gel', det:'Aplicação com alongamento, formato à escolha', min:90, preco:35, cor:'#F2D7D3'},
+    {id:'man', nome:'Manutenção de gel', det:'Até 4 semanas depois da aplicação', min:75, preco:28, cor:'#D9B3A9'},
+    {id:'rus', nome:'Manicure russa', det:'Cutícula a seco, acabamento limpo', min:60, preco:25, cor:'#F5E3DC'},
+    {id:'ped', nome:'Pedicure com verniz gel', det:'Spa de pés incluído', min:60, preco:30, cor:'#9E0F27'},
+    {id:'sob', nome:'Design de sobrancelhas', det:'Com linha ou pinça', min:30, preco:15, cor:'#7A5A4E'},
+    {id:'lam', nome:'Laminação de sobrancelhas', det:'Fios alinhados por 6 a 8 semanas', min:45, preco:30, cor:'#5C3F35'},
+    {id:'pes', nome:'Extensão de pestanas fio a fio', det:'Aplicação nova, efeito natural', min:105, preco:45, cor:'#2A1A22'},
+  ],
+  cores: [
+    {nome:'Nude <em>com brilho</em>', det:'Verniz gel · 22 €', txt:'O clássico que vai com tudo, com um toque de brilho na ponta.', foto:'nude-brilho', alt:'Unhas nude em formato amêndoa com brilho', amostra:'#E3C2B4'},
+    {nome:'Vermelho <em>cereja</em>', det:'Unhas de gel · 35 €', txt:'O vermelho de sempre, em gel que não lasca nem perde o brilho.', foto:'amendoa-vermelho', alt:'Unhas vermelhas em formato amêndoa', amostra:'#9E0F27'},
+    {nome:'Francesa <em>azul</em>', det:'Unhas de gel · 35 €', txt:'A francesa da estação: ponta fina em azul sobre nude.', foto:'francesa-azul', alt:'Manicure francesa com ponta azul', amostra:'linear-gradient(180deg,#1F3FA8 0 30%,#EFD6CC 30%)'},
+    {nome:'Folha <em>de ouro</em>', det:'Arte · a partir de 40 €', txt:'Detalhes em folha de ouro aplicados à mão, unha a unha.', foto:'folha-ouro', alt:'Unhas nude com arte em folha de ouro', amostra:'linear-gradient(135deg,#F5E6C8,#C9A55E 55%,#F3E4C0)'},
+  ],
+};
+</script>
+<script>
+(function(){
+  const N = window.NACAR, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const dur = m => m < 60 ? `${m} min` : `${Math.floor(m/60)}h${m%60 ? String(m%60).padStart(2,'0') : ''}`;
+  const wa = t => `https://wa.me/${N.waDemo}?text=${encodeURIComponent(t)}`;
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const NOMES = ['dom','seg','ter','qua','qui','sex','sáb'], MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  function proximosDias(){ const out = [], d = new Date(); for (let i = 1; out.length < 6 && i < 14; i++) { const x = new Date(d); x.setDate(d.getDate() + i); if (x.getDay() === 0 || x.getDay() === 1) continue; out.push({rot: `${NOMES[x.getDay()]}, ${x.getDate()} ${MESES[x.getMonth()]}`, iso: iso(x)}); } return out; }
+  { const p = proximosDias()[0]; $('#vagaTxt').textContent = `Próxima vaga: ${p.rot} às 14h30`; }
+
+  /* preços e cesto */
+  const escolhidos = new Set();
+  $('#lista').innerHTML = N.servicos.map(s => `<button type="button" class="serv" aria-pressed="false" data-s="${s.id}"><span class="gota" style="background:${s.cor}" aria-hidden="true"></span><span class="nome">${esc(s.nome)}<small>${esc(s.det)}</small></span><span class="dur num">${dur(s.min)}</span><span class="preco num">${s.preco} €</span><span class="marca-sel">Escolhido ✓</span></button>`).join('');
+  function cesto(){ const L = N.servicos.filter(s => escolhidos.has(s.id)), on = L.length > 0; $('#cesto').classList.toggle('on', on); document.body.classList.toggle('com-cesto', on); if (on) $('#cestoTxt').innerHTML = `${L.length} ${L.length > 1 ? 'serviços' : 'serviço'} · <b>${dur(L.reduce((a,s)=>a+s.min,0))}</b> · <b>${L.reduce((a,s)=>a+s.preco,0)} €</b>`; }
+  $('#lista').addEventListener('click', e => { const b = e.target.closest('.serv'); if (!b) return; const id = b.dataset.s; escolhidos.has(id) ? escolhidos.delete(id) : escolhidos.add(id); b.setAttribute('aria-pressed', escolhidos.has(id)); cesto(); });
+  $('#cestoBtn').onclick = () => abrirChat('marcar', [...escolhidos]);
+
+  /* carta de cores com fotografias */
+  $('#corPalco').innerHTML = N.cores.map((c,i) => `<div class="cor${i ? '' : ' on'}"><h2>${c.nome}</h2><p>${c.txt}</p><span class="det num">${c.det}</span></div>`).join('');
+  $('#amostras').innerHTML = N.cores.map((c,i) => `<span class="amostra${i ? '' : ' on'}" style="background:${c.amostra}"></span>`).join('');
+  $('#fotosCor').innerHTML = N.cores.map((c,i) => `<img class="${i ? '' : 'on'}" src="../img/${c.foto}.webp" alt="${esc(c.alt)}" loading="${i ? 'lazy' : 'eager'}">`).join('');
+  let corAtual = 0;
+  const mostraCor = i => { if (i === corAtual) return; corAtual = i; $$('.cor').forEach((el,j) => el.classList.toggle('on', j === i)); $$('.amostra').forEach((el,j) => el.classList.toggle('on', j === i)); $$('#fotosCor img').forEach((el,j) => el.classList.toggle('on', j === i)); };
+
+  /* assistente 24h */
+  const M = $('#msgs'), R = $('#rapidas');
+  let P = {servicos:[], dia:null, periodo:'', nome:''}, espera = null, iniciado = false;
+  const sem = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  const rolar = () => { M.scrollTop = M.scrollHeight; };
+  function cliente(t){ const d = document.createElement('div'); d.className = 'b cli'; d.textContent = t; M.appendChild(d); rolar(); }
+  function fala(t, depois){ R.innerHTML = ''; const d = document.createElement('div'); d.className = 'digita'; d.innerHTML = '<i></i><i></i><i></i>'; M.appendChild(d); rolar(); setTimeout(() => { d.remove(); const b = document.createElement('div'); b.className = 'b ass'; b.textContent = t; M.appendChild(b); rolar(); if (depois) depois(); }, reduz ? 0 : Math.min(1100, 380 + t.length * 6)); }
+  function botoes(lista){ R.innerHTML = lista.map((o,i) => `<button type="button" data-i="${i}">${esc(o[0])}</button>`).join(''); R.onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = lista[+b.dataset.i]; cliente(o[0]); o[1](); }; }
+  const cartao = html => { const c = document.createElement('div'); c.className = 'cartao'; c.innerHTML = html; M.appendChild(c); rolar(); };
+  const MENU = () => botoes([['Marcar', marcar], ['Preços', precos], ['Horário e morada', horario], ['Falar com a equipa', equipa], ['Sou dona de studio', dona]]);
+  function inicio(){ fala('Olá! Sou a assistente da Nácar e respondo a qualquer hora. Em que posso ajudar?', MENU); }
+  function precos(){ fala('Os preços:\n' + N.servicos.map(s => `· ${s.nome}: ${s.preco} € (${dur(s.min)})`).join('\n') + '\n\nQuer marcar algum?', () => botoes([['Marcar', marcar], ['Horário e morada', horario]])); }
+  function horario(){ fala(`${N.horario}\n${N.morada}\nPagamento com MB WAY, cartão ou dinheiro.`, () => botoes([['Marcar', marcar], ['Preços', precos]])); }
+  function equipa(){ fala('Passo já a conversa à equipa no WhatsApp, com o que falámos até aqui.', () => { cartao(`<a class="btn-verniz" href="${wa('Olá Nácar! Vim pelo site (demonstração) e queria falar com a equipa.')}" target="_blank" rel="noopener">Abrir o WhatsApp</a><span class="nota">Na demonstração, a conversa vai para o WhatsApp do Studio Ti Artes, que fez este site.</span>`); MENU(); }); }
+  function dona(){ fala('Então está a ver o produto a funcionar! Este atendimento, o site e o painel de gestão podem ser do seu studio, com os seus serviços e preços. Fica no ar em 7 dias.', () => { cartao(`<a class="btn-verniz" href="${wa('Olá, Eugênio! Testei o atendimento da demonstração Nácar e quero um assim para o meu studio.')}" target="_blank" rel="noopener">Quero um assim</a><a class="btn-linha" href="../painel/">Ver o painel por dentro</a><span class="nota">Fala com o Eugênio, do Studio Ti Artes. A primeira conversa não tem custo.</span>`); botoes([['Experimentar a marcação', marcar]]); }); }
+  function marcar(pre){
+    if (Array.isArray(pre) && pre.length) P.servicos = pre;
+    if (!P.servicos.length) fala('Que serviço quer marcar?', () => botoes(N.servicos.map(s => [`${s.nome} · ${s.preco} €`, () => { P.servicos = [s.id]; dia(); }])));
+    else { const L = N.servicos.filter(s => P.servicos.includes(s.id)); fala(`Ótimo: ${L.map(s => s.nome.toLowerCase()).join(' e ')}, ${L.reduce((a,s)=>a+s.preco,0)} € no total.`, dia); }
+  }
+  function dia(){ fala('Que dia prefere?', () => botoes(proximosDias().map(d => [d.rot, () => { P.dia = d; periodo(); }]))); }
+  function periodo(){ fala('Manhã, tarde ou fim de tarde?', () => botoes([['Manhã · 9h às 12h', () => { P.periodo = 'manha'; nome(); }], ['Tarde · 12h às 17h', () => { P.periodo = 'tarde'; nome(); }], ['Fim de tarde · 17h às 19h30', () => { P.periodo = 'fim'; nome(); }]])); }
+  const ROT_P = {manha: 'de manhã', tarde: 'à tarde', fim: 'ao fim da tarde'};
+  function nome(){ fala('Para terminar, como se chama?', () => { espera = 'nome'; $('#chatIn').placeholder = 'O seu nome'; $('#chatIn').focus({preventScroll:true}); }); }
+  function resumo(){
+    const L = N.servicos.filter(s => P.servicos.includes(s.id)), tot = L.reduce((a,s)=>a+s.preco,0), tempo = dur(L.reduce((a,s)=>a+s.min,0));
+    /* o pedido fica guardado neste aparelho para o painel de demonstração o mostrar a chegar */
+    try { const lista = JSON.parse(localStorage.getItem('nacar_pedidos') || '[]'); lista.push({id: Date.now().toString(36), nome: P.nome, servicos: [...P.servicos], data: P.dia.iso, periodo: P.periodo, criado: Date.now()}); localStorage.setItem('nacar_pedidos', JSON.stringify(lista.slice(-20))); } catch (e) {}
+    const texto = `Olá Nácar! Pedido de marcação (demonstração):\n· ${L.map(s => s.nome).join(' + ')}\n· ${P.dia.rot}, ${ROT_P[P.periodo]}\n· ${tempo}, ${tot} €\nNome: ${P.nome}`;
+    fala(`Obrigada, ${P.nome}! O pedido já está na agenda da Nácar. A confirmação da hora chega pelo WhatsApp.`, () => {
+      cartao(`<dl><dt>Serviço</dt><dd>${esc(L.map(s => s.nome).join(' + '))}</dd><dt>Quando</dt><dd>${esc(P.dia.rot)}, ${ROT_P[P.periodo]}</dd><dt>Duração</dt><dd class="num">${tempo}</dd><dt>Total</dt><dd class="num">${tot} €</dd></dl>
+        <a class="btn-verniz" id="verPainel" href="../painel/">Ver o pedido chegar ao painel</a>
+        <a class="btn-linha" id="enviarPedido" href="${wa(texto)}" target="_blank" rel="noopener">Enviar também pelo WhatsApp</a>
+        <span class="nota">Demonstração: o painel abre neste aparelho com o seu pedido na agenda. O WhatsApp vai para o Studio Ti Artes, que fez este site.</span>`);
+      botoes([['Mudar o pedido', () => { P = {servicos:[], dia:null, periodo:'', nome:P.nome}; marcar(); }], ['Preços', precos]]);
+    });
+  }
+  const CHAVES = [[/manuten/, 'man'], [/russa/, 'rus'], [/p[eé]s?\b|pedicure/, 'ped'], [/lamina/, 'lam'], [/sobrancelh/, 'sob'], [/pestana|cilio/, 'pes'], [/verniz/, 'vg'], [/\bgel\b|alongamento|unha/, 'gel']];
+  function responder(t){
+    const s = sem(t);
+    if (espera === 'nome') { espera = null; $('#chatIn').placeholder = 'Escreva aqui…'; P.nome = t.trim().slice(0, 40) || 'cliente'; return resumo(); }
+    const sv = CHAVES.find(([re]) => re.test(s));
+    if (/pre[cç]o|quanto|valor|custa|euros?\b/.test(s)) { if (sv) { const x = N.servicos.find(z => z.id === sv[1]); return fala(`${x.nome}: ${x.preco} €, leva ${dur(x.min)}. Quer marcar?`, () => botoes([['Sim, marcar', () => { P.servicos = [x.id]; marcar(); }], ['Ver todos os preços', precos]])); } return precos(); }
+    if (/marc|vaga|agend|reserv|disponi|livre/.test(s)) { if (sv) P.servicos = [sv[1]]; return marcar(); }
+    if (/horario|abre|fecha|aberto|morada|onde|fica|endereco|mb ?way|pagamento|cartao/.test(s)) return horario();
+    if (/instagram|insta\b|direct/.test(s)) return fala('No Instagram respondemos da mesma forma, pelo direct, também à noite.', MENU);
+    if (/obrigad|valeu/.test(s)) return fala('De nada! Se precisar, estou aqui a qualquer hora.', MENU);
+    if (/\bdona\b|meu studio|meu salao|tenho um (studio|salao)|site assim|aplicac|sistema|painel|quero um assim/.test(s)) return dona();
+    if (/^(ola|oi|bom dia|boa tarde|boa noite)\b/.test(s)) return fala('Olá! Quer marcar, ver preços ou saber o horário?', MENU);
+    if (sv) { const x = N.servicos.find(z => z.id === sv[1]); return fala(`${x.nome}: ${x.preco} €, ${dur(x.min)}. ${x.det}. Quer marcar?`, () => botoes([['Sim, marcar', () => { P.servicos = [x.id]; marcar(); }], ['Ver todos os preços', precos]])); }
+    fala('Essa não sei responder sozinha. Quer que passe a conversa à equipa no WhatsApp?', () => botoes([['Sim, falar com a equipa', equipa], ['Ver preços', precos], ['Marcar', marcar]]));
+  }
+  $('#chatForm').addEventListener('submit', e => { e.preventDefault(); const t = $('#chatIn').value.trim(); if (!t) return; $('#chatIn').value = ''; cliente(t); responder(t); });
+  function abrirChat(como, pre){
+    $('#chat').hidden = false; document.body.classList.add('chat-aberto'); $('#chatBtn').setAttribute('aria-expanded', 'true');
+    if (window.__lenis && matchMedia('(max-width:560px)').matches) window.__lenis.stop();
+    if (como === 'marcar') { iniciado = true; P = {servicos:[], dia:null, periodo:'', nome:P.nome}; cliente(pre && pre.length ? 'Quero marcar estes serviços' : 'Quero marcar'); marcar(pre); }
+    else if (!iniciado) { iniciado = true; inicio(); }
+    setTimeout(() => $('#chatX').focus({preventScroll:true}), 50);
+  }
+  function fecharChat(){ $('#chat').hidden = true; document.body.classList.remove('chat-aberto'); $('#chatBtn').setAttribute('aria-expanded', 'false'); if (window.__lenis) window.__lenis.start(); $('#chatBtn').focus({preventScroll:true}); }
+  $('#chatBtn').onclick = () => abrirChat('inicio');
+  $('#chatX').onclick = fecharChat;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#chat').hidden) fecharChat(); });
+  $$('[data-chat]').forEach(b => b.addEventListener('click', () => abrirChat(b.dataset.chat)));
+  if (location.hash === '#marcar') setTimeout(() => abrirChat('marcar'), 600);
+  if (location.hash === '#conversa') setTimeout(() => abrirChat('inicio'), 600);
+  window.__abrirChat = abrirChat;
+
+  /* movimento */
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    if (!reduz && window.Lenis) {
+      const lenis = new Lenis({lerp: 0.09, smoothWheel: true}); window.__lenis = lenis;
+      lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+      $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href'); if (id.length < 2) return; const al = document.querySelector(id); if (!al) return; e.preventDefault(); lenis.scrollTo(al, {offset: -64}); }));
+    }
+    ScrollTrigger.create({trigger: '#cores', start: 'top top', end: 'bottom bottom', onUpdate: s => mostraCor(Math.min(3, Math.floor(s.progress * 3.999)))});
+    if (!reduz) {
+      const partir = el => [...el.childNodes].forEach(n => { if (n.nodeType === 3) { const fr = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) { fr.appendChild(document.createTextNode(' ')); return; } const o = document.createElement('span'), i = document.createElement('span'); o.className = 'pal'; i.textContent = w; o.appendChild(i); fr.appendChild(o); }); n.replaceWith(fr); } else if (n.nodeType === 1) partir(n); });
+      partir($('.abre h1'));
+      gsap.from('.abre h1 .pal > span', {yPercent: 115, rotate: 3, duration: 1.2, ease: 'expo.out', stagger: 0.06, delay: 0.1});
+      gsap.from('.abre-txt > :not(h1)', {y: 22, opacity: 0, duration: 1, ease: 'power3.out', stagger: 0.08, delay: 0.4});
+      gsap.fromTo('.foto-abre', {clipPath: 'inset(100% 0% 0% 0% round 28px)'}, {clipPath: 'inset(0% 0% 0% 0% round 28px)', duration: 1.4, ease: 'expo.inOut', delay: 0.15});
+      gsap.from('.foto-abre img', {scale: 1.25, duration: 2.2, ease: 'expo.out', delay: 0.15});
+      gsap.to('.foto-abre img', {yPercent: -12, ease: 'none', scrollTrigger: {trigger: '.foto-abre', start: 'top top', end: 'bottom top', scrub: true}});
+      gsap.from('.vaga', {y: 20, opacity: 0, duration: 0.8, ease: 'power3.out', delay: 1.3});
+      const fita = $('#fita'); fita.innerHTML += fita.innerHTML;
+      const fitaTw = gsap.to(fita, {xPercent: -50, duration: 36, ease: 'none', repeat: -1});
+      let vel = 0; if (window.__lenis) window.__lenis.on('scroll', e => { vel = Math.max(vel, Math.abs(e.velocity || 0)); });
+      gsap.ticker.add(() => { vel *= 0.92; fitaTw.timeScale(1 + Math.min(7, vel * 0.35)); });
+      $$('.cab').forEach(c => gsap.from(c.children, {y: 22, opacity: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08, scrollTrigger: {trigger: c, start: 'top 86%', once: true}}));
+      $$('.mosaico figure').forEach((f, i) => gsap.fromTo(f, {clipPath: 'inset(18% 0% 0% 0% round 22px)', opacity: 0.4}, {clipPath: 'inset(0% 0% 0% 0% round 22px)', opacity: 1, duration: 1.2, ease: 'expo.out', delay: i * 0.08, scrollTrigger: {trigger: '.mosaico', start: 'top 85%', once: true}}));
+    }
+  }
+})();
+</script>
+</body>
+</html>
