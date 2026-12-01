@@ -1,0 +1,44 @@
+{
+  "fonte": "perazzoparis.com (lista de serviços do site, 30/11/2026). O site não publica preços: tudo é sob consulta.",
+  "grupos": [
+    {
+      "id": "traslados",
+      "nome": "Traslados e motorista",
+      "itens": [
+        { "id": "traslado", "nome": "Traslado privativo", "resumo": "Aeroportos, estações de trem e hotéis, com motorista privativo.", "detalhes": ["Aeroportos CDG, Orly e Le Bourget", "Estações de trem", "Hotéis da Disney"], "etiqueta": "transfer" },
+        { "id": "motorista", "nome": "Motorista à disposição", "resumo": "Carro e motorista pelo tempo contratado.", "detalhes": ["4, 6 ou 8+ horas", "Mínimo de 4 horas"], "etiqueta": "transfer" },
+        { "id": "meet-greet", "nome": "Meet & Greet no aeroporto", "resumo": "Recepção do passageiro no aeroporto.", "detalhes": [], "etiqueta": "transfer" },
+        { "id": "sky-concierge", "nome": "Sky Concierge (Voe Leve)", "resumo": "O Voe Leve da Perazzo.", "detalhes": [], "etiqueta": "transfer" }
+      ]
+    },
+    {
+      "id": "paris",
+      "nome": "Paris",
+      "itens": [
+        { "id": "city-tour", "nome": "City tour privativo", "resumo": "Paris com motorista, no ritmo do passageiro.", "detalhes": ["4 ou 8 horas"], "etiqueta": "passeio" },
+        { "id": "paris-by-night", "nome": "Paris by Night", "resumo": "Paris iluminada, à noite.", "detalhes": ["3 ou 5 horas"], "etiqueta": "passeio" }
+      ]
+    },
+    {
+      "id": "fora",
+      "nome": "Passeios fora de Paris",
+      "itens": [
+        { "id": "versalhes", "nome": "Versalhes", "resumo": "Passeio privativo a Versalhes.", "detalhes": [], "etiqueta": "passeio" },
+        { "id": "giverny", "nome": "Giverny", "resumo": "Passeio privativo a Giverny.", "detalhes": [], "etiqueta": "passeio" },
+        { "id": "castelos", "nome": "Castelos de Fontainebleau, Chantilly e Vaux-le-Vicomte", "resumo": "Os castelos perto de Paris.", "detalhes": ["Fontainebleau", "Chantilly", "Vaux-le-Vicomte"], "etiqueta": "passeio" },
+        { "id": "champagne", "nome": "Champagne", "resumo": "A região de Champagne.", "detalhes": ["Reims", "Épernay"], "etiqueta": "passeio" },
+        { "id": "normandia", "nome": "Normandia", "resumo": "Passeio privativo à Normandia.", "detalhes": [], "etiqueta": "passeio" },
+        { "id": "loire", "nome": "Vale do Loire", "resumo": "Passeio privativo ao Vale do Loire.", "detalhes": [], "etiqueta": "passeio" },
+        { "id": "mont-saint-michel", "nome": "Monte Saint-Michel", "resumo": "Passeio privativo ao Monte Saint-Michel.", "detalhes": [], "etiqueta": "passeio" },
+        { "id": "borgonha-alsacia", "nome": "Borgonha ou Alsácia", "resumo": "Passeio privativo à Borgonha ou à Alsácia.", "detalhes": ["Borgonha", "Alsácia"], "etiqueta": "passeio" }
+      ]
+    },
+    {
+      "id": "concierge",
+      "nome": "Concierge",
+      "itens": [
+        { "id": "concierge-plus", "nome": "Concierge Plus", "resumo": "O concierge da Perazzo para o passageiro.", "detalhes": [], "etiqueta": "concierge" }
+      ]
+    }
+  ]
+}
