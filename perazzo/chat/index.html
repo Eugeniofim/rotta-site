@@ -175,6 +175,14 @@ input,textarea{font:inherit;color:inherit}
 .site{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ivory);border:1px solid var(--line2);padding:6px 11px;border-radius:999px;text-decoration:none;white-space:nowrap;transition:.2s}
 .site:hover{border-color:var(--gold);color:var(--gold)}
 .site svg{width:13px;height:13px}
+.topoMarca{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.abas{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line2)}
+.abas a,.abas span{padding:8px 16px;border-radius:999px;font-size:13.5px;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.abas span{background:var(--ivory);color:var(--ink);font-weight:600}
+.abas a{color:var(--ivory)}.abas a:hover{color:var(--gold)}
+.abas svg{width:14px;height:14px}
+.painelBt{display:none}
+@media (max-width:980px){.painelBt{display:grid}}
 .conheca{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:13px 20px;border-radius:999px;border:1px solid rgba(212,180,131,.45);color:var(--gold);text-decoration:none;font-size:14.5px;transition:.25s}
 .conheca:hover{background:var(--goldsoft);gap:14px}
 @keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(255,93,93,.5)}70%{box-shadow:0 0 0 12px rgba(255,93,93,0)}100%{box-shadow:0 0 0 0 rgba(255,93,93,0)}}
@@ -205,7 +213,10 @@ input,textarea{font:inherit;color:inherit}
 
 <main class="palco">
   <section class="marca" aria-label="Perazzo Paris">
-    <div class="logo"><div class="mono">P</div><div>Perazzo Paris<small>Chauffeur &amp; concierge · desde 1997</small></div></div>
+    <div class="topoMarca">
+      <div class="logo"><div class="mono">P</div><div>Perazzo Paris<small>Chauffeur &amp; concierge · desde 1997</small></div></div>
+      <nav class="abas" aria-label="Chat ou painel"><span aria-current="page">Chat do agente</span><a href="https://rottaguide.com/perazzo/painel/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Painel Perazzo</a></nav>
+    </div>
     <div>
       <h1 class="titulo">Seu cliente em Paris, <em>pensado junto</em> com você.</h1>
       <p class="sub">Assistente para agentes de viagem. Traslados, passeios privativos e experiências em Paris, na França, na Bélgica e na Holanda, com motorista que fala português.</p>
@@ -224,6 +235,7 @@ input,textarea{font:inherit;color:inherit}
       <div class="quem"><b>Assistente Perazzo</b><span id="estado">online · responde na hora</span></div>
       <span class="pilula" id="cota" hidden></span>
       <a class="site" href="https://rottaguide.com/perazzo/site/" target="_blank" rel="noopener" title="Conheça o site da Perazzo Paris"><span class="longo">Conheça o</span> site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icone painelBt" href="https://rottaguide.com/perazzo/painel/" title="Painel Perazzo (equipe)" aria-label="Painel Perazzo, só para a equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></a>
       <button class="icone" id="voz" type="button" aria-pressed="false" title="Ouvir as respostas em voz alta" aria-label="Ouvir as respostas em voz alta">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
       </button>
