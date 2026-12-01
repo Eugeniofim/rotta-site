@@ -13,6 +13,7 @@
      #/whats      as conversas (whats.js)
      #/leads      os Leads B2B: Novo → Em contato → Cotação enviada → Fechado → Perdido
      #/servicos   os serviços da Perazzo, só leitura (servicos.js + dados/servicos.json)
+     #/cerebro    o que o Assistente sabe: Oportunidades, Locais, Prioridades e Links oficiais (cerebro.js)
      #/gestao     só quem gere: relatórios com gráficos mensais (relatorios.js)
      #/equipe     só quem gere: quem recebe o aviso e quem entra no app
      #/assinatura o dono e a gerência: a mensalidade com o estúdio, o Pix e o "Já paguei" (assinatura.js)
@@ -40,11 +41,12 @@ const ICO = {
   mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
   insta: 'M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM17 7h.01',
   tema: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  cerebro: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z',
 };
 /* as camadas: o menu tem o que a equipe usa todo dia; quem gere ganha mais dois itens,
    separados por um traço: Equipe (avisos e quem entra no app) e Gestão (os relatórios).
    O terceiro campo é o nome curto, para a barra de baixo do celular. */
-const MENU = [['inicio', 'Início'], ['whats', 'WhatsApp'], ['leads', 'Leads B2B', 'Leads'], ['servicos', 'Serviços'], ['equipe', 'Equipe'], ['gestao', 'Gestão']];
+const MENU = [['inicio', 'Início'], ['whats', 'WhatsApp'], ['leads', 'Leads B2B', 'Leads'], ['servicos', 'Serviços'], ['cerebro', 'Cérebro'], ['equipe', 'Equipe'], ['gestao', 'Gestão']];
 const SO_GESTOR = ['equipe', 'gestao'];
 /* a Sua assinatura (assinatura.js) e o Plano e pagamento (pagamento.js) são telas sem item no menu:
    abrem pelas linhas embaixo do nome da empresa (computador) ou pelo topo da Gestão (celular) */
@@ -212,7 +214,7 @@ const temaBotao = cls => `<button type="button" class="tema-btn ${cls || ''}" da
 /* ---------- menu lateral e barra do celular ---------- */
 function contagens() {
   const leads = (REAL() ? LD.lista : (typeof wzDemo === 'function' ? (WZ_EXEMPLO || (WZ_EXEMPLO = wzDemo())).ped : [])).filter(p => p.status === 'novo').length;
-  return { whats: typeof wzNaoLidas === 'function' ? wzNaoLidas() : 0, leads };
+  return { whats: typeof wzNaoLidas === 'function' ? wzNaoLidas() : 0, leads, cerebro: typeof cbNovas === 'function' ? cbNovas() : 0 };
 }
 function renderLado() {
   const r = rota(), n = contagens();
@@ -384,7 +386,7 @@ function vLeads() {
     const tel = String(p.telefone || '').replace(/\D/g, ''), eq = eqDoLead(p);
     const sistema = ldOrigem(p)[0] === 'sistema';
     const outros = Object.entries(p.extra || {}).filter(([k, v]) => v && typeof v !== 'object' && !/^(agência|agencia|instagram|etiquetas|resumo|oportunidade|conversa)$/i.test(k)).map(([k, v]) => `${k}: ${v}`).join(' · ');
-    return `<article class="ld ${sistema ? 'ld-sistema' : ''}">
+    return `<article class="ld ${sistema ? 'ld-sistema' : ''} ${S.leadFoco === p.id ? 'ld-foco' : ''}" data-ld="${esc(p.id)}">
       <div class="ld-cab">${av(nome)}<div class="ld-quem"><b>${esc(nome)}</b>${ag ? `<span class="ld-ag">${esc(ag)}</span>` : (sistema ? '' : `<span class="ld-ag sm">${esc(p.rotulo || 'Lead')}</span>`)}</div>
         <div class="ld-meta">${ldOrigemTag(p)}<span class="sm num">${esc(quandoLead(p.criadoEm))}</span></div></div>
       ${sistema ? '' : `<div class="ld-contatos">${p.email ? `<a href="mailto:${esc(p.email)}">${svg(ICO.mail)}<span>${esc(p.email)}</span></a>` : ''}${tel ? `<a href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener">${svg(ICO.whats)}<span>${esc(typeof wzNum === 'function' ? wzNum(tel) : tel)}</span></a>` : ''}${ig ? `<a href="https://instagram.com/${esc(encodeURIComponent(ig))}" target="_blank" rel="noopener">${svg(ICO.insta)}<span>@${esc(ig)}</span></a>` : ''}</div>`}
@@ -554,22 +556,18 @@ function vEquipe() {
     ${DONO() ? vAcessos() : '<div class="box ac-box"><div class="sm">Quem entra no app fica com o dono. Para dar ou tirar o acesso de alguém ao app, fale com ele.</div></div>'}
     <div class="sm eq-nota">A Meta aprova a mensagem de aviso uma vez só, em minutos até 1 dia. Enquanto isso, o aviso só chega para quem mandou qualquer mensagem ao número da ${esc(MARCA)} nas últimas 24 h. Quem escreve ao número da ${esc(MARCA)} é atendido como agente: é assim que dá para testar sozinho, pedindo uma cotação.</div>`;
 }
-async function eqGravaCfg() {
+/* uma linha da tabela itens da sala (colecao, id, dados, apagado), gravada por cima da que existir.
+   Apagar = apagado: true (quem lê filtra apagado = false). Sem banco (demonstração), não grava nada e diz que deu certo. */
+async function itGrava(colecao, id, dados, apagado) {
   if (!REAL()) return true;
   try {
     await authEnsure();
-    const r = await supaFetch('itens?on_conflict=colecao,id', { method: 'POST', body: JSON.stringify({ colecao: 'equipe_cfg', id: 'cfg', dados: Object.assign({}, EQ.cfgResto || {}, { modo: EQ.cfg.modo, prazoMin: EQ.cfg.prazoMin, fds: EQ.cfg.fds }), apagado: false }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    const r = await supaFetch('itens?on_conflict=colecao,id', { method: 'POST', body: JSON.stringify({ colecao, id, dados, apagado: !!apagado }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
     return r.ok;
   } catch (e) { return false; }
 }
-async function eqGrava(numero, dados, apagado) {
-  if (!REAL()) return true;
-  try {
-    await authEnsure();
-    const r = await supaFetch('itens?on_conflict=colecao,id', { method: 'POST', body: JSON.stringify({ colecao: 'equipe_wa', id: numero, dados, apagado }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
-    return r.ok;
-  } catch (e) { return false; }
-}
+const eqGravaCfg = () => itGrava('equipe_cfg', 'cfg', Object.assign({}, EQ.cfgResto || {}, { modo: EQ.cfg.modo, prazoMin: EQ.cfg.prazoMin, fds: EQ.cfg.fds }), false);
+const eqGrava = (numero, dados, apagado) => itGrava('equipe_wa', numero, dados, apagado);
 
 /* ---------- cliques e formulários ---------- */
 document.addEventListener('click', async e => {
@@ -651,7 +649,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'demo-entrar') { const id = DEMO_PESSOAS.some(x => x.id === v) ? v : 'rodrigo'; demoPessoa.mem = id; try { localStorage.setItem(DEMO_QUEM, id); localStorage.setItem(DEMO_CHAVE, '1'); } catch (x) {} S.rotaAnterior = ''; location.hash = '#/inicio'; render(); return; }
   if (a === 'demo-sair') { demoPessoa.mem = ''; try { localStorage.removeItem(DEMO_QUEM); localStorage.removeItem(DEMO_CHAVE); } catch (x) {} render(); return; }
-  if (a === 'sair') { await authSignOut(); WZ.dona = null; WZ.papel = ''; WZ.gere = false; if (typeof AS !== 'undefined') Object.assign(AS, { dados: null, carregou: false, semFuncao: false, erro: '' }); if (typeof PG !== 'undefined') Object.assign(PG, { dados: null, carregou: false, buscando: false, erro: '', proibido: false, confirmando: false, indo: false, salvando: false, msg: '', msgCor: '', msgFica: false }); AC.carregou = false; AC.lista = []; EQ.carregou = false; WZ.lista = []; WZ.carregou = false; LD.lista = []; LD.carregou = false; S.entrarMsg = ''; render(); return; }
+  if (a === 'sair') { await authSignOut(); WZ.dona = null; WZ.papel = ''; WZ.gere = false; if (typeof AS !== 'undefined') Object.assign(AS, { dados: null, carregou: false, semFuncao: false, erro: '' }); if (typeof PG !== 'undefined') Object.assign(PG, { dados: null, carregou: false, buscando: false, erro: '', proibido: false, confirmando: false, indo: false, salvando: false, msg: '', msgCor: '', msgFica: false }); AC.carregou = false; AC.lista = []; EQ.carregou = false; if (typeof cbZera === 'function') cbZera(); WZ.lista = []; WZ.carregou = false; LD.lista = []; LD.carregou = false; S.entrarMsg = ''; render(); return; }
   if (a === 'esqueci') {
     const email = ($('e-mail') && $('e-mail').value.trim()) || '';
     if (!email) { $('entrar-msg').textContent = 'Escreva o seu e-mail acima e toque de novo em "Esqueci a senha".'; return; }
@@ -756,9 +754,11 @@ function render() {
   const chave = r.tela + '/' + r.param;
   if (chave !== S.rotaAnterior) {
     S.rotaAnterior = chave; window.scrollTo(0, 0);
+    if (r.tela !== 'leads') S.leadFoco = '';
     if (r.tela === 'leads') Promise.all([ldCarregar(), typeof wzCarregar === 'function' && !WZ.carregou ? wzCarregar('') : null]).then(() => { if (rota().tela === 'leads') render(); });
     if (r.tela === 'inicio') inCarregar().then(() => { if (rota().tela === 'inicio') render(); });
     if (r.tela === 'equipe' && GESTOR()) Promise.all([eqCarregar(), DONO() ? acCarregar() : null]).then(() => { if (rota().tela === 'equipe') render(); });
+    if (r.tela === 'cerebro' && typeof cbEntrou === 'function') cbEntrou().then(() => { if (rota().tela === 'cerebro') render(); });
     if (r.tela === 'gestao' && GESTOR()) ldCarregar().then(() => { if (rota().tela === 'gestao') render(); });
     if (r.tela === 'assinatura' && VE_CONTA()) asCarregar(true).then(() => { if (rota().tela === 'assinatura') render(); });
     /* plano e pagamento (pagamento.js): lê de novo ao entrar; na volta do Stripe (#/pagamento/s-…) confirma uma vez */
@@ -768,11 +768,14 @@ function render() {
   if (VE_CONTA() && !AS.carregou && !AS.buscando && !(real && WZ.dona !== true)) asCarregar().then(render);
   /* plano e pagamento (pagamento.js), para a linha no menu e os Créditos de IA do Início: o estúdio, o dono e a gerência, com `pagamento: true` */
   if (typeof PG !== 'undefined' && PG_PODE() && !PG.carregou && !PG.buscando && !PG.confirmando && !(real && WZ.dona !== true)) pgCarregar().then(render);
+  /* a bolinha das oportunidades novas no menu (cerebro.js): lê uma vez, logo que a conta é conferida */
+  if (typeof cbPreCarrega === 'function') cbPreCarrega();
   let html;
   if (real && WZ.dona === false) html = vNaoDona();
   else if (r.tela === 'inicio') html = vInicio();
   else if (r.tela === 'leads') html = vLeads();
   else if (r.tela === 'servicos') html = vServicos();
+  else if (r.tela === 'cerebro') html = typeof vCerebro === 'function' ? vCerebro(r.param) : faixaCel() + '<div class="box sm">O Cérebro não abriu. Recarregue a página.</div>';
   else if (r.tela === 'equipe') html = GESTOR() ? vEquipe() : vSoGestor('Equipe');
   else if (r.tela === 'gestao') html = GESTOR() ? vRelatorios() : vSoGestor('Gestão');
   else if (r.tela === 'assinatura') html = vAssinatura();
@@ -784,12 +787,15 @@ function render() {
   if (extra) { const fx = faixaCel(); html = html.includes(fx) ? html.replace(fx, fx + extra) : extra + html; }
   $('meio').innerHTML = html;
   if (r.tela === 'assinatura') asPinta();
+  if (r.tela === 'cerebro' && typeof cbFiltraBusca === 'function') cbFiltraBusca();
+  /* veio de "Ver o lead" no Cérebro: rola até o lead, uma vez */
+  if (r.tela === 'leads' && S.leadFoco && !S.leadFocoRolou) { const f = document.querySelector('[data-ld="' + CSS.escape(S.leadFoco) + '"]'); if (f) { S.leadFocoRolou = true; f.scrollIntoView({ block: 'center' }); } }
   if (r.tela === 'gestao' && GESTOR() && typeof rlAnima === 'function') rlAnima();
   renderLado();
   document.body.classList.toggle('tela-whats', r.tela === 'whats');
   document.body.classList.toggle('tela-inicio', r.tela === 'inicio');
   if (r.tela === 'whats' && !(real && WZ.dona === false)) wzLiga();
-  document.title = MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads B2B', servicos: 'Serviços', gestao: 'Gestão', equipe: 'Equipe', assinatura: 'Sua assinatura', pagamento: 'Plano e pagamento' }[r.tela]);
+  document.title = MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads B2B', servicos: 'Serviços', cerebro: 'Cérebro', gestao: 'Gestão', equipe: 'Equipe', assinatura: 'Sua assinatura', pagamento: 'Plano e pagamento' }[r.tela]);
 }
 window.addEventListener('hashchange', render);
 
