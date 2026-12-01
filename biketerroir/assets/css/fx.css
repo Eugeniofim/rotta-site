@@ -270,3 +270,7 @@ body{font-weight:200;font-size:1.1875rem}
 }
 .rota.is-over .rota-skip{opacity:0;pointer-events:none}
 .rota-live .rota-skip{transition:opacity .5s,color .3s}
+
+.menu-foot{flex-wrap:wrap}
+.menu-ig{display:inline-flex;align-items:center;gap:10px;font:500 .76rem/1 var(--f-body);letter-spacing:.16em;color:var(--white);text-decoration:none;padding:10px 0}
+.menu-ig svg{width:20px;height:20px;color:var(--gold)}

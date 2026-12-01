@@ -3,7 +3,7 @@
 // bordô (telhados) e branco (casas e cartões-postais). A câmera percorre a rota conforme a rolagem.
 import * as THREE from 'three';
 
-const C = { navy: 0x00143D, navyD: 0x000C28, haze: 0x08205a, gold: 0xD4A569, goldL: 0xE8CFA9, bordo: 0x7D161D, paper: 0xF5F5F5, wall: 0xF1EADD };
+const C = { navy: 0x00143D, navyD: 0x000C28, haze: 0x0B2257, gold: 0xD4A569, goldL: 0xE8CFA9, bordo: 0x7D161D, paper: 0xF5F5F5, wall: 0xF5F5F5 };
 const K = 0.1; // unidade do mapa (SVG) -> unidade do mundo
 const CX = 207, CY = 434; // centro da rota no mapa
 
@@ -76,7 +76,7 @@ export function mount(o) {
   const X0 = -78, X1 = 62, Z0 = -62, Z1 = 112, SX = mobile ? 84 : 112, SZ = mobile ? 104 : 136;
   const tg = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, SX, SZ); tg.rotateX(-Math.PI / 2); tg.translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
-  const cA = new THREE.Color(C.navy), cB = new THREE.Color(0x123273), cc = new THREE.Color();
+  const cA = new THREE.Color(C.navy), cB = new THREE.Color(0x0B2257), cc = new THREE.Color();
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i), h = ground(x, z); tp.setY(i, h);
     cc.copy(cA).lerp(cB, smooth(0.5, 12, h) * 0.9 + (noise(x * 0.3, z * 0.3) - 0.5) * 0.08); tc[i * 3] = cc.r; tc[i * 3 + 1] = cc.g; tc[i * 3 + 2] = cc.b;
@@ -137,14 +137,14 @@ export function mount(o) {
   scene.add(beam);
 
   // ---------- vilarejos (casas claras, telhados bordô) ----------
-  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x0b1f55, 1.15));
-  const dl = new THREE.DirectionalLight(0xffd9a6, 1.7); dl.position.set(-30, 26, 60); scene.add(dl);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x0B2257, 1.15));
+  const dl = new THREE.DirectionalLight(0xE8CFA9, 1.9); dl.position.set(-30, 26, 60); scene.add(dl);
   const MAXI = 260, boxG = new THREE.BoxGeometry(1, 1, 1); boxG.translate(0, 0.5, 0);
   const roofG = new THREE.ConeGeometry(0.74, 1, 4); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.5, 0);
   const walls = new THREE.InstancedMesh(boxG, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXI);
   const roofs = new THREE.InstancedMesh(roofG, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXI);
   let wi = 0, rI = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const wallCols = [0xF1EADD, 0xF5F5F5, 0xE8CFA9, 0xEFE3CF], roofCols = [0x7D161D, 0x8E2228, 0x6A1118];
+  const wallCols = [0xF5F5F5, 0xFFFFFF, 0xE8CFA9], roofCols = [0x7D161D];
   function box(x, y, z, w, h, d, ry, c) { if (wi >= MAXI) return; Q.setFromAxisAngle(UP, ry); M.compose(V.set(x, y, z), Q, SC.set(w, h, d)); walls.setMatrixAt(wi, M); walls.setColorAt(wi, col.setHex(c)); wi++; }
   function roof(x, y, z, w, h, d, ry, c) { if (rI >= MAXI) return; Q.setFromAxisAngle(UP, ry); M.compose(V.set(x, y, z), Q, SC.set(w, h, d)); roofs.setMatrixAt(rI, M); roofs.setColorAt(rI, col.setHex(c)); rI++; }
   function house(x, z, r, big) {
@@ -156,7 +156,7 @@ export function mount(o) {
     const r = rnd(seed); let tries = 0, made = 0;
     while (made < n && tries < n * 14) { tries++; const a = r() * Math.PI * 2, q = Math.sqrt(r()) * rad, x = c.x + Math.cos(a) * q, z = c.z + Math.sin(a) * q; if (nearRoad(x, z) < 1.3) continue; house(x, z, r); made++; }
   }
-  function spire(x, z, h, s) { const y = ground(x, z) - 0.05; box(x, y, z, 0.28 * s, h * 0.62, 0.28 * s, 0.3, 0xF1EADD); roof(x, y + h * 0.62, z, 0.34 * s, h * 0.6, 0.34 * s, 0.3, 0x7D161D); }
+  function spire(x, z, h, s) { const y = ground(x, z) - 0.05; box(x, y, z, 0.28 * s, h * 0.62, 0.28 * s, 0.3, 0xF5F5F5); roof(x, y + h * 0.62, z, 0.34 * s, h * 0.6, 0.34 * s, 0.3, 0x7D161D); }
   const stopsW = o.stops.map(s => { const v = W(s.x, s.y); v.y = ground(v.x, v.z); return v; });
   // lado livre da estrada em cada parada
   function sideOf(t) { curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); return new THREE.Vector3(-T.z, 0, T.x).normalize(); }
@@ -174,7 +174,7 @@ export function mount(o) {
   });
   // castelo de Haut-Koenigsbourg, no alto
   const castle = W(o.castle.x, o.castle.y); castle.x -= 2.5; castle.y = ground(castle.x, castle.z);
-  { const c = castle, y = c.y - 0.1; box(c.x, y, c.z, 1.9, 0.9, 1.1, 0.5, 0xC98E84); box(c.x - 0.9, y, c.z + 0.15, 0.55, 1.7, 0.55, 0.5, 0xC98E84); box(c.x + 0.8, y, c.z - 0.2, 0.5, 1.4, 0.5, 0.5, 0xC98E84);
+  { const c = castle, y = c.y - 0.1; box(c.x, y, c.z, 1.9, 0.9, 1.1, 0.5, 0xE8CFA9); box(c.x - 0.9, y, c.z + 0.15, 0.55, 1.7, 0.55, 0.5, 0xE8CFA9); box(c.x + 0.8, y, c.z - 0.2, 0.5, 1.4, 0.5, 0.5, 0xE8CFA9);
     roof(c.x - 0.9, y + 1.7, c.z + 0.15, 0.66, 0.7, 0.66, 0.5, 0x7D161D); roof(c.x + 0.8, y + 1.4, c.z - 0.2, 0.6, 0.6, 0.6, 0.5, 0x7D161D); roof(c.x, y + 0.9, c.z, 2.05, 0.5, 1.25, 0.5, 0x7D161D); }
   walls.count = wi; roofs.count = rI; walls.instanceMatrix.needsUpdate = true; roofs.instanceMatrix.needsUpdate = true;
   if (walls.instanceColor) walls.instanceColor.needsUpdate = true; if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
@@ -187,7 +187,7 @@ export function mount(o) {
     const g = new THREE.Group();
     const frame = new THREE.Mesh(new THREE.PlaneGeometry(CW + 0.34, CH + 0.92), new THREE.MeshBasicMaterial({ color: C.paper }));
     frame.position.y = -0.29;
-    const mat = new THREE.MeshBasicMaterial({ color: 0x1a2f66 });
+    const mat = new THREE.MeshBasicMaterial({ color: 0x0B2257 });
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), mat); photo.position.z = 0.02;
     loader.load(url, tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -268,7 +268,8 @@ export function mount(o) {
     beam.position.set(P.x, P.y + 1.7, P.z); beam.material.opacity = 0.55 * (1 - cur.f);
     // cartões: surgem ao se aproximar e encaram a câmera
     for (let i = 0; i < cards.length; i++) {
-      const c = cards[i], want = (cur.q > c.tIn || cur.f > 0.25) ? 1 : 0;
+      // some quando a câmera chega perto demais (senão o cartão toma a tela ao passar por ele)
+      const c = cards[i], near = camP.distanceTo(c.g.position) < 13.5, want = cur.f > 0.25 ? 1 : (cur.q > c.tIn && !near ? 1 : 0);
       c.s += (want - c.s) * (1 - Math.pow(1 - 0.09, dt * 60));
       const e = c.s < 0.999 ? 1 - Math.pow(1 - c.s, 3) : 1;
       c.g.scale.setScalar(Math.max(0.001, e * (1 + cur.f * (mobile ? 1.3 : 0.9))));
@@ -288,7 +289,8 @@ export function mount(o) {
       if (cur.f > 0.02) op = pv.z < 1 ? Math.max(op, smooth(0.15, 0.7, cur.f)) : 0;
       if (L.el.classList.contains('minor')) op *= 1 - smooth(0.05, 0.4, cur.f);
       if (i === castleLabel) op *= Math.max(smooth(0.2, 0.7, cur.f), d < 30 ? 1 : 0.0);
-      const x = Math.min(Math.max((pv.x * 0.5 + 0.5) * w, 64), w - 64), y = Math.max((-pv.y * 0.5 + 0.5) * h, 96);
+      const rx = (pv.x * 0.5 + 0.5) * w, y = Math.max((-pv.y * 0.5 + 0.5) * h, 96), x = w > 900 ? rx : Math.min(Math.max(rx, 64), w - 64);
+      if (w > 900 ? ((rx < w * 0.34 && cur.f < 0.5) || rx > w - 40) : (rx < -50 || rx > w + 50)) op = 0;
       if (op < 0.02) { if (L.shown !== 0) { L.el.style.opacity = 0; L.shown = 0; } continue; }
       L.shown = 1; L.el.style.opacity = op.toFixed(2);
       L.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%)';
