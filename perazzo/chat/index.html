@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Perazzo Paris · Assistente para agentes</title>
+<meta name="description" content="Converse com o assistente da Perazzo Paris: traslados, passeios privativos e experiências em Paris, França, Bélgica e Holanda para o seu cliente.">
+<meta name="theme-color" content="#0b0f17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b0f17; --ink2:#111827; --panel:rgba(17,22,33,.72); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --ivory:#f4efe6; --mute:#9aa3b2; --mute2:#6b7384;
+  --gold:#d4b483; --gold2:#b8955e; --goldsoft:rgba(212,180,131,.14);
+  --me:#d4b483; --meText:#1a1408; --bot:rgba(255,255,255,.055);
+  --ok:#7fd1a8; --rec:#ff5d5d;
+  --r:22px; --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--ink);color:var(--ivory);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
+
+/* fundo: luz de fim de tarde sobre o Sena */
+.ceu{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.ceu::before{content:"";position:absolute;inset:-20%;background:
+  radial-gradient(42% 38% at 18% 22%,rgba(212,180,131,.20),transparent 70%),
+  radial-gradient(36% 40% at 85% 12%,rgba(88,110,170,.22),transparent 70%),
+  radial-gradient(50% 45% at 70% 95%,rgba(160,96,70,.16),transparent 70%);
+  animation:deriva 28s ease-in-out infinite alternate}
+.ceu::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,rgba(11,15,23,.55) 70%,var(--ink))}
+@keyframes deriva{to{transform:translate3d(3%,-2%,0) scale(1.06)}}
+.torre{position:absolute;left:7%;bottom:-2%;width:min(30vw,380px);opacity:.10;stroke:var(--gold);fill:none;stroke-width:1}
+
+.palco{position:relative;z-index:1;height:100%;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,560px);gap:clamp(24px,4vw,72px);padding:clamp(20px,3.2vw,48px);max-width:1360px;margin:0 auto}
+
+/* lado da marca */
+.marca{display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;min-width:0}
+.logo{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.mono{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold);font-family:var(--serif);font-style:italic;font-size:20px}
+.logo small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.titulo{font-family:var(--serif);font-weight:300;font-size:clamp(40px,5.2vw,76px);line-height:1.02;letter-spacing:-.02em;max-width:12ch}
+.titulo em{font-style:italic;color:var(--gold);font-weight:300}
+.sub{margin-top:22px;color:var(--mute);font-size:17px;max-width:44ch}
+.provas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--line);padding-top:22px;max-width:620px}
+.provas b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--ivory)}
+.provas span{font-size:12.5px;color:var(--mute);line-height:1.4;display:block}
+
+/* o chat */
+.chat{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);box-shadow:0 40px 120px -40px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.topo{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.av{position:relative;width:42px;height:42px;border-radius:50%;background:linear-gradient(140deg,#2a2f3b,#151a24);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--serif);font-style:italic;color:var(--gold);font-size:19px;flex:none}
+.av::after{content:"";position:absolute;right:1px;bottom:1px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid #131824}
+.quem{flex:1;min-width:0}
+.quem b{display:block;font-weight:600;font-size:15px}
+.quem span{font-size:12.5px;color:var(--mute)}
+.pilula{font-size:12px;color:var(--gold);background:var(--goldsoft);border:1px solid rgba(212,180,131,.25);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.icone{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mute);transition:.2s}
+.icone:hover{background:rgba(255,255,255,.06);color:var(--ivory)}
+.icone[aria-pressed="true"]{color:var(--gold);background:var(--goldsoft)}
+.icone svg{width:20px;height:20px}
+
+.fluxo{flex:1;overflow-y:auto;padding:22px 18px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;overscroll-behavior:contain}
+.fluxo>*{flex-shrink:0}
+.fluxo::-webkit-scrollbar{width:6px}.fluxo::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+.b{max-width:86%;padding:11px 15px;border-radius:20px;font-size:15px;line-height:1.55;animation:entra .35s cubic-bezier(.2,.8,.2,1) both;overflow-wrap:anywhere}
+.b.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:6px}
+.b.eu{align-self:flex-end;background:var(--me);color:var(--meText);border-bottom-right-radius:6px;font-weight:500}
+.b a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.b.eu a{color:#3b2c0f}
+.b .fotos{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.b .fotos img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
+.b .falou{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;opacity:.7;margin-bottom:3px}
+.b .falou svg{width:12px;height:12px}
+.ouvir{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mute);padding:4px 9px;border-radius:999px;border:1px solid var(--line)}
+.ouvir:hover{color:var(--gold);border-color:rgba(212,180,131,.35)}
+.ouvir svg{width:13px;height:13px}
+@keyframes entra{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.digitando{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--bot);border:1px solid var(--line);border-radius:20px;border-bottom-left-radius:6px}
+.digitando i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:pula 1.2s infinite}
+.digitando i:nth-child(2){animation-delay:.15s}.digitando i:nth-child(3){animation-delay:.3s}
+@keyframes pula{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+
+.sugestoes{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0 4px}
+.chip{font-size:13.5px;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--ivory);background:rgba(255,255,255,.03);transition:.2s}
+.chip:hover{border-color:var(--gold);color:var(--gold);background:var(--goldsoft)}
+
+/* cartões dentro do chat: cadastro e resumo */
+.cartao{align-self:stretch;border:1px solid rgba(212,180,131,.28);background:linear-gradient(180deg,rgba(212,180,131,.08),rgba(212,180,131,.02));border-radius:20px;padding:18px;animation:entra .4s both}
+.cartao h3{font-family:var(--serif);font-weight:400;font-size:21px;margin-bottom:4px}
+.cartao p.leve{color:var(--mute);font-size:13.5px;margin-bottom:14px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.campo{display:flex;flex-direction:column;gap:5px}
+.campo.cheio{grid-column:1/-1}
+.campo label{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.campo input{background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;outline:none;transition:.2s;min-width:0}
+.campo input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldsoft)}
+.campo input[aria-invalid="true"]{border-color:#e07a6a}
+.aceite{font-size:12px;color:var(--mute2);margin-top:12px;line-height:1.45}
+.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;width:100%;padding:13px 18px;border-radius:14px;background:var(--gold);color:#1a1408;font-weight:600;transition:.2s}
+.botao:hover{background:#e0c394}
+.botao:disabled{opacity:.6;cursor:wait}
+.erro{color:#f0a090;font-size:13px;margin-top:10px;min-height:1em}
+.resumo dl{display:grid;gap:12px;margin-top:10px}
+.resumo dt{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.resumo dd{font-size:14.5px;color:var(--ivory)}
+.resumo ul{padding-left:18px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:11.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mute)}
+.tag.op{background:var(--goldsoft);color:var(--gold)}
+.acoes{display:flex;gap:8px;margin-top:14px}
+.acoes .botao{margin:0;flex:1}
+.acoes .botao.claro{background:transparent;border:1px solid var(--line2);color:var(--ivory)}
+
+/* o compositor */
+.base{border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.previas{display:flex;gap:8px;padding:4px 4px 10px}
+.previas:empty{display:none}
+.previa{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;border:1px solid var(--line2)}
+.previa img{width:100%;height:100%;object-fit:cover}
+.previa button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;font-size:13px;line-height:1}
+.linha{display:flex;align-items:flex-end;gap:6px;background:rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:20px;padding:6px;transition:.2s}
+.linha:focus-within{border-color:rgba(212,180,131,.5)}
+.linha textarea{flex:1;resize:none;background:none;border:0;outline:none;padding:9px 6px;max-height:140px;min-height:40px;line-height:1.45;font-size:15.5px}
+.linha textarea::placeholder{color:var(--mute2)}
+.acao{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:var(--mute);flex:none;transition:.2s}
+.acao:hover{color:var(--ivory);background:rgba(255,255,255,.06)}
+.acao svg{width:21px;height:21px}
+.enviar{background:var(--gold);color:#1a1408}
+.enviar:hover{background:#e0c394;color:#1a1408}
+.enviar:disabled{opacity:.35;cursor:default}
+.mic.gravando{background:var(--rec);color:#fff;animation:pulsa 1.4s infinite}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(255,93,93,.5)}70%{box-shadow:0 0 0 12px rgba(255,93,93,0)}100%{box-shadow:0 0 0 0 rgba(255,93,93,0)}}
+.dica{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mute2);padding:8px 6px 0}
+.dica button{color:var(--gold);font-size:11.5px;white-space:nowrap}
+.gravandoTxt{color:var(--rec)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2331;border:1px solid var(--line2);padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:9;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.toast[hidden]{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:980px){
+  .palco{grid-template-columns:1fr;padding:0;gap:0}
+  .marca{display:none}
+  .chat{border-radius:0;border:0;height:100dvh}
+  .topo{padding:calc(12px + env(safe-area-inset-top)) 14px 12px}
+  .fluxo{padding:18px 14px 8px}
+  .b{max-width:90%}
+}
+@media (max-width:560px){.dica #dica{display:none}.dica{justify-content:flex-end}}
+@media (max-width:420px){.campos{grid-template-columns:1fr}.pilula{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="ceu" aria-hidden="true">
+  <svg class="torre" viewBox="0 0 200 400"><path d="M100 10 L100 40 M96 40h8 M92 40 L82 150 M108 40 L118 150 M76 150h48 M82 150 L56 260 M118 150 L144 260 M48 260h104 M56 260 C70 300 76 330 70 395 M144 260 C130 300 124 330 130 395 M70 395 C85 340 115 340 130 395 M88 150 L112 260 M112 150 L88 260 M92 60 L108 120 M108 60 L92 120"/></svg>
+</div>
+
+<main class="palco">
+  <section class="marca" aria-label="Perazzo Paris">
+    <div class="logo"><div class="mono">P</div><div>Perazzo Paris<small>Chauffeur &amp; concierge · desde 1997</small></div></div>
+    <div>
+      <h1 class="titulo">Seu cliente em Paris, <em>pensado junto</em> com você.</h1>
+      <p class="sub">Assistente para agentes de viagem. Traslados, passeios privativos e experiências em Paris, na França, na Bélgica e na Holanda, com motorista que fala português.</p>
+    </div>
+    <div class="provas">
+      <div><b>1997</b><span>franco-brasileira, em Paris</span></div>
+      <div><b>Privativo</b><span>porta a porta, no horário do seu cliente</span></div>
+      <div><b>Em português</b><span>do aeroporto ao último jantar</span></div>
+    </div>
+  </section>
+
+  <section class="chat" aria-label="Conversa com o assistente">
+    <header class="topo">
+      <div class="av" aria-hidden="true">P</div>
+      <div class="quem"><b>Assistente Perazzo</b><span id="estado">online · responde na hora</span></div>
+      <span class="pilula" id="cota" hidden></span>
+      <button class="icone" id="voz" type="button" aria-pressed="false" title="Ouvir as respostas em voz alta" aria-label="Ouvir as respostas em voz alta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+    </header>
+
+    <div class="fluxo" id="fluxo" role="log" aria-live="polite"></div>
+
+    <div class="base">
+      <div class="previas" id="previas"></div>
+      <form class="linha" id="form" autocomplete="off">
+        <input type="file" id="arquivo" accept="image/*" multiple hidden>
+        <button class="acao" type="button" id="foto" title="Mandar foto" aria-label="Mandar foto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
+        </button>
+        <label for="texto" class="sr">Mensagem</label>
+        <textarea id="texto" rows="1" placeholder="Escreva, mande foto ou fale…" enterkeyhint="send"></textarea>
+        <button class="acao mic" type="button" id="mic" title="Falar" aria-label="Falar" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button class="acao enviar" type="submit" id="enviar" aria-label="Enviar" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <div class="dica"><span id="dica">Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.</span><button type="button" id="quero">Quero a proposta</button></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+/* O chat da vitrine da Perazzo Paris (30/11/2026). Fala com o cofre da Ti Artes (rota site-chat): o mesmo robô do
+   WhatsApp e do Instagram responde, a ficha do agente e o lead nascem no painel da Perazzo.
+   Foto: reduzida aqui (1600 px, JPEG) e anexada. Voz: o próprio aparelho transcreve (sem custo); a resposta pode
+   ser ouvida com a voz do sistema. ?demo = respostas de mentira, para ver a tela sem gastar nada. */
+const COFRE = 'https://uopfqlogjzuqpabptxkb.supabase.co/functions/v1/cofre/site-chat';
+const SLUG = 'perazzo';
+const DEMO = /[?&]demo\b/.test(location.search);
+const $ = (id) => document.getElementById(id);
+const fluxo = $('fluxo'), texto = $('texto'), enviarBt = $('enviar'), previas = $('previas');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guarda = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
+
+let sessao = guarda.get('perazzo-sessao');
+if (!sessao || !/^[a-z0-9]{12,40}$/.test(sessao)) {
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  sessao = Array.from(a, b => (b % 36).toString(36)).join('') + Date.now().toString(36);
+  guarda.set('perazzo-sessao', sessao);
+}
+const st = { restam: null, livre: 3, cadastrado: false, ocupado: false, fotos: [], falado: false, ouvir: guarda.get('perazzo-ouvir') === '1', cadastroAberto: false };
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
+function rola() { requestAnimationFrame(() => { fluxo.scrollTop = fluxo.scrollHeight; }); }
+
+/* o texto do robô: escapa, links clicáveis, *negrito* e quebras de linha */
+function formata(t) {
+  let h = esc(t);
+  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<b>$2</b>');
+  return h.replace(/\n/g, '<br>');
+}
+const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/></svg>';
+const ICON_SOM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+
+function bolha(quem, t, extra) {
+  const d = document.createElement('div');
+  d.className = 'b ' + (quem === 'eu' ? 'eu' : 'bot');
+  let h = '';
+  if (extra && extra.fotos && extra.fotos.length) h += '<div class="fotos">' + extra.fotos.map(u => `<img src="${u}" alt="foto enviada">`).join('') + '</div>';
+  if (extra && extra.falado) h += `<div class="falou">${ICON_MIC} falado</div>`;
+  if (t) h += '<div>' + (quem === 'eu' ? esc(t).replace(/\n/g, '<br>') : formata(t)) + '</div>';
+  if (quem !== 'eu' && t && 'speechSynthesis' in window) h += `<button class="ouvir" type="button">${ICON_SOM} ouvir</button>`;
+  d.innerHTML = h;
+  const ob = d.querySelector('.ouvir'); if (ob) ob.onclick = () => fala(t, true);
+  fluxo.appendChild(d); rola();
+  return d;
+}
+function digitando(on) {
+  let el = $('digitando');
+  if (on && !el) { el = document.createElement('div'); el.id = 'digitando'; el.className = 'digitando'; el.innerHTML = '<i></i><i></i><i></i>'; el.setAttribute('aria-label', 'O assistente está escrevendo'); fluxo.appendChild(el); rola(); }
+  if (!on && el) el.remove();
+  $('estado').textContent = on ? 'escrevendo…' : 'online · responde na hora';
+}
+function cota() {
+  const el = $('cota');
+  if (st.cadastrado) { el.hidden = false; el.textContent = 'Ficha criada ✓'; return; }
+  if (st.restam == null) { el.hidden = true; return; }
+  el.hidden = false; el.textContent = st.restam > 0 ? `${st.restam} ${st.restam === 1 ? 'resposta livre' : 'respostas livres'}` : 'Deixe seus dados';
+}
+
+/* ---------- o cofre ---------- */
+async function pede(corpo) {
+  if (DEMO) return demo(corpo);
+  const r = await fetch(COFRE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: SLUG, sessao, ...corpo }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok && !j.texto) throw Object.assign(new Error(j.erro || ('status ' + r.status)), { status: r.status, corpo: j });
+  return j;
+}
+
+/* ---------- começar ---------- */
+async function comeca() {
+  digitando(true);
+  try {
+    const o = await pede({ acao: 'ola' });
+    digitando(false);
+    st.restam = o.restam; st.livre = o.livre || 3; st.cadastrado = !!o.cadastrado;
+    if (o.msgs && o.msgs.length) {
+      bolha('bot', o.saudacao);
+      for (const m of o.msgs) {
+        const marca = /^((\[(\d+ fotos|foto|áudio)\]\s*)+)/.exec(m.texto || '');
+        bolha(m.dir === 'cliente' ? 'eu' : 'bot', marca ? m.texto.slice(marca[0].length) || (m.fotos ? '📷 ' + (m.fotos > 1 ? m.fotos + ' fotos' : 'foto') : '') : m.texto, { falado: !!m.falado });
+      }
+      if (o.resumo) mostraResumo(o.resumo, o.nome);
+      else if (!st.cadastrado && st.restam === 0) mostraCadastro();
+    } else {
+      bolha('bot', o.saudacao);
+      mostraSugestoes(o.sugestoes || []);
+    }
+    cota();
+  } catch (e) {
+    digitando(false);
+    bolha('bot', e.status === 404 ? 'O assistente está sendo ligado. Volte em alguns minutos, ou fale com a equipe pelo site perazzoparis.com.' : 'Não consegui conectar agora. Confira a internet e recarregue a página.');
+  }
+}
+function mostraSugestoes(lista) {
+  if (!lista.length) return;
+  const d = document.createElement('div'); d.className = 'sugestoes'; d.id = 'sugestoes';
+  d.innerHTML = lista.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join('');
+  d.querySelectorAll('.chip').forEach(b => b.onclick = () => { d.remove(); manda(b.textContent); });
+  fluxo.appendChild(d); rola();
+}
+
+/* ---------- mandar ---------- */
+async function manda(t, opcoes) {
+  t = String(t || '').trim();
+  const fotos = st.fotos.slice(), falado = !!(opcoes && opcoes.falado);
+  if ((!t && !fotos.length) || st.ocupado) return;
+  if (!st.cadastrado && st.restam === 0) { mostraCadastro(); return; }
+  const sug = $('sugestoes'); if (sug) sug.remove();
+  st.ocupado = true; atualizaEnviar();
+  bolha('eu', t, { fotos: fotos.map(f => f.url), falado });
+  st.fotos = []; desenhaPrevias(); texto.value = ''; ajusta();
+  digitando(true);
+  try {
+    const r = await pede({ acao: 'msg', texto: t, falado, fotos: fotos.map(f => ({ tipo: 'image/jpeg', dados: f.dados })) });
+    digitando(false);
+    if (r.erro && r.texto) { bolha('bot', r.texto); }
+    else {
+      if (r.texto) bolha('bot', r.texto);
+      if (r.texto && (st.ouvir || falado)) fala(r.texto);
+      if (typeof r.restam !== 'undefined') st.restam = r.restam;
+      cota();
+      if (r.pedeCadastro) mostraCadastro();
+    }
+  } catch (e) {
+    digitando(false);
+    bolha('bot', e.status === 429 ? 'Muitas mensagens por agora. Tente de novo daqui a pouco.' : 'Não consegui enviar. Confira a internet e tente de novo.');
+  }
+  st.ocupado = false; atualizaEnviar();
+}
+
+/* ---------- cadastro ---------- */
+function mostraCadastro() {
+  if (st.cadastrado || $('cadastro')) { const c = $('cadastro'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const d = document.createElement('form'); d.className = 'cartao'; d.id = 'cadastro'; d.noValidate = true;
+  d.innerHTML = `<h3>Seus dados, em 20 segundos</h3>
+    <p class="leve">Assim a equipe Perazzo prepara a proposta, e você recebe agora o Resumo da conversa para usar com o seu cliente.</p>
+    <div class="campos">
+      <div class="campo"><label for="c-nome">Seu nome</label><input id="c-nome" name="nome" autocomplete="name" required></div>
+      <div class="campo"><label for="c-ag">Agência</label><input id="c-ag" name="agencia" autocomplete="organization" required></div>
+      <div class="campo cheio"><label for="c-email">E-mail</label><input id="c-email" name="email" type="email" autocomplete="email" inputmode="email" required></div>
+      <div class="campo"><label for="c-wa">WhatsApp</label><input id="c-wa" name="whats" type="tel" autocomplete="tel" inputmode="tel" placeholder="+55 11 9…" required></div>
+      <div class="campo"><label for="c-ig">Instagram <span style="text-transform:none;letter-spacing:0">(opcional)</span></label><input id="c-ig" name="instagram" placeholder="@suaagencia"></div>
+    </div>
+    <p class="aceite">Ao enviar, você concorda que a Perazzo Paris guarde estes dados e esta conversa para responder ao seu pedido.</p>
+    <button class="botao" type="submit">Receber o Resumo e a proposta</button>
+    <div class="erro" role="alert"></div>`;
+  d.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = Object.fromEntries(new FormData(d)); const err = d.querySelector('.erro'); const bt = d.querySelector('.botao');
+    d.querySelectorAll('input').forEach(i => i.removeAttribute('aria-invalid'));
+    const marca = (n, msg) => { const i = d.querySelector(`[name=${n}]`); i.setAttribute('aria-invalid', 'true'); i.focus(); err.textContent = msg; };
+    if (!f.nome.trim()) return marca('nome', 'Escreva o seu nome.');
+    if (!f.agencia.trim()) return marca('agencia', 'Escreva o nome da agência.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) return marca('email', 'Confira o e-mail.');
+    if (f.whats.replace(/\D/g, '').length < 8) return marca('whats', 'Confira o WhatsApp, com o código do país.');
+    bt.disabled = true; bt.textContent = 'Montando o seu Resumo…'; err.textContent = '';
+    try {
+      const r = await pede({ acao: 'cadastro', ...f });
+      if (r.erro) { bt.disabled = false; bt.textContent = 'Receber o Resumo e a proposta'; const campo = { nome: 'nome', agencia: 'agencia', email: 'email', whats: 'whats' }[r.erro]; return campo ? marca(campo, r.texto) : (err.textContent = r.texto || 'Não deu certo. Tente de novo.'); }
+      st.cadastrado = true; st.restam = null; cota(); d.remove();
+      bolha('bot', `Obrigado, ${f.nome.trim().split(/\s+/)[0]}! A equipe Perazzo já recebeu e vai falar com você no WhatsApp. Pode continuar perguntando aqui, sem limite.`);
+      if (r.resumo) mostraResumo(r.resumo, f.nome);
+    } catch (e) { bt.disabled = false; bt.textContent = 'Receber o Resumo e a proposta'; err.textContent = 'Não consegui enviar. Confira a internet e tente de novo.'; }
+  };
+  fluxo.appendChild(d); rola();
+  setTimeout(() => { const i = d.querySelector('#c-nome'); if (i && window.innerWidth > 980) i.focus(); }, 300);
+}
+
+/* ---------- o Resumo Perazzo ---------- */
+function resumoTexto(r) {
+  const l = (t, a) => a && a.length ? `${t}:\n${a.map(x => '• ' + x).join('\n')}\n` : '';
+  return `RESUMO PERAZZO PARIS\n\nDemanda: ${r.demanda}\nRecomendação: ${r.recomendacao}\n${l('Serviços', r.servicos)}${l('Como vender ao seu cliente', r.argumentos)}${l('A confirmar', r.confirmar)}Próximo passo: ${r.proximo}`;
+}
+function mostraResumo(r, nome) {
+  if (!r || $('resumo')) return;
+  const li = (a) => a && a.length ? '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '';
+  const d = document.createElement('div'); d.className = 'cartao resumo'; d.id = 'resumo';
+  d.innerHTML = `<h3>Resumo Perazzo</h3><p class="leve">${nome ? 'Para ' + esc(nome) + ' · ' : ''}copie e use com o seu cliente</p>
+    <dl>
+      ${r.demanda ? `<div><dt>Demanda</dt><dd>${esc(r.demanda)}</dd></div>` : ''}
+      ${r.recomendacao ? `<div><dt>Recomendação</dt><dd>${esc(r.recomendacao)}</dd></div>` : ''}
+      ${r.servicos && r.servicos.length ? `<div><dt>Serviços Perazzo</dt><dd>${li(r.servicos)}</dd></div>` : ''}
+      ${r.argumentos && r.argumentos.length ? `<div><dt>Como vender ao seu cliente</dt><dd>${li(r.argumentos)}</dd></div>` : ''}
+      ${r.confirmar && r.confirmar.length ? `<div><dt>A confirmar</dt><dd>${li(r.confirmar)}</dd></div>` : ''}
+      ${r.proximo ? `<div><dt>Próximo passo</dt><dd>${esc(r.proximo)}</dd></div>` : ''}
+    </dl>
+    <div class="tags">${r.oportunidade ? `<span class="tag op">${esc(r.oportunidade.tipo)}</span>` : ''}${(r.etiquetas || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+    <div class="acoes"><button class="botao" type="button" data-a="copiar">Copiar o Resumo</button><button class="botao claro" type="button" data-a="whats">Mandar no WhatsApp</button></div>`;
+  d.querySelector('[data-a=copiar]').onclick = () => { navigator.clipboard.writeText(resumoTexto(r)).then(() => toast('Resumo copiado'), () => toast('Selecione e copie à mão')); };
+  d.querySelector('[data-a=whats]').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(resumoTexto(r)), '_blank', 'noopener');
+  fluxo.appendChild(d); rola();
+}
+
+/* ---------- foto: reduz aqui antes de mandar ---------- */
+async function reduz(arq) {
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+    const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL('image/jpeg', .85);
+    return { url: dataUrl, dados: dataUrl.split(',')[1] };
+  } finally { URL.revokeObjectURL(url); }
+}
+$('foto').onclick = () => $('arquivo').click();
+$('arquivo').onchange = async (e) => {
+  const arqs = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  for (const a of arqs) {
+    if (st.fotos.length >= 3) { toast('Até 3 fotos por mensagem'); break; }
+    try { st.fotos.push(await reduz(a)); } catch (_) { toast('Não consegui abrir essa imagem'); }
+  }
+  desenhaPrevias(); atualizaEnviar(); texto.focus();
+};
+function desenhaPrevias() {
+  previas.innerHTML = st.fotos.map((f, i) => `<div class="previa"><img src="${f.url}" alt="foto ${i + 1}"><button type="button" data-i="${i}" aria-label="Tirar a foto">×</button></div>`).join('');
+  previas.querySelectorAll('button').forEach(b => b.onclick = () => { st.fotos.splice(+b.dataset.i, 1); desenhaPrevias(); atualizaEnviar(); });
+}
+
+/* ---------- voz: o aparelho transcreve ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, gravando = false, antes = '', limite = null;
+if (SR) {
+  $('mic').hidden = false;
+  $('mic').onclick = () => gravando ? para(true) : grava();
+}
+function grava() {
+  try {
+    rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+    antes = texto.value ? texto.value.trim() + ' ' : '';
+    let final = '';
+    rec.onresult = (ev) => {
+      let inter = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) final += r[0].transcript; else inter += r[0].transcript; }
+      texto.value = (antes + final + inter).replace(/\s+/g, ' ').trimStart(); ajusta(); atualizaEnviar();
+    };
+    rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Libere o microfone para falar'); else if (ev.error === 'no-speech') toast('Não ouvi nada. Tente de novo'); para(false); };
+    rec.onend = () => { if (gravando) para(true); };
+    rec.start(); gravando = true; st.falado = true;
+    $('mic').classList.add('gravando'); $('mic').setAttribute('aria-label', 'Parar e enviar');
+    $('dica').innerHTML = '<span class="gravandoTxt">● Ouvindo… toque no microfone para enviar</span>';
+    clearTimeout(limite); limite = setTimeout(() => para(true), 60000);
+    if (speechSynthesis) speechSynthesis.cancel();
+  } catch (_) { toast('O microfone não abriu neste navegador'); }
+}
+function para(enviaJa) {
+  if (!gravando) return;
+  gravando = false; clearTimeout(limite);
+  try { rec && rec.stop(); } catch (_) {}
+  $('mic').classList.remove('gravando'); $('mic').setAttribute('aria-label', 'Falar');
+  $('dica').textContent = 'Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.';
+  if (enviaJa) setTimeout(() => { if (texto.value.trim()) manda(texto.value, { falado: true }); st.falado = false; }, 350);
+}
+
+/* ---------- ouvir as respostas (voz do aparelho) ---------- */
+let vozPt = null;
+function escolheVoz() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^pt(-|_)?BR/i.test(v.lang));
+  vozPt = vs.find(v => /Luciana|Francisca|Google português/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || null;
+}
+if ('speechSynthesis' in window) { escolheVoz(); speechSynthesis.onvoiceschanged = escolheVoz; }
+else $('voz').hidden = true;
+function fala(t, forca) {
+  if (!('speechSynthesis' in window) || !t) return;
+  const limpo = String(t).replace(/https?:\/\/\S+/g, 'o link aqui no chat').replace(/[*_#>•]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/€\s?(\d+)/g, '$1 euros').trim();
+  if (!limpo) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(limpo); u.lang = 'pt-BR'; if (vozPt) u.voice = vozPt; u.rate = 1.03;
+  speechSynthesis.speak(u);
+}
+$('voz').setAttribute('aria-pressed', String(st.ouvir));
+$('voz').onclick = () => {
+  st.ouvir = !st.ouvir; guarda.set('perazzo-ouvir', st.ouvir ? '1' : '0');
+  $('voz').setAttribute('aria-pressed', String(st.ouvir));
+  if (!st.ouvir) speechSynthesis.cancel();
+  toast(st.ouvir ? 'Vou ler as respostas em voz alta' : 'Leitura em voz alta desligada');
+};
+
+/* ---------- o compositor ---------- */
+if (window.innerWidth < 560) texto.placeholder = 'Escreva ou fale…';
+function ajusta() { texto.style.height = 'auto'; texto.style.height = Math.min(140, texto.scrollHeight) + 'px'; }
+function atualizaEnviar() { enviarBt.disabled = st.ocupado || (!texto.value.trim() && !st.fotos.length); }
+texto.addEventListener('input', () => { ajusta(); atualizaEnviar(); });
+texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 640) { e.preventDefault(); $('form').requestSubmit(); } });
+$('form').onsubmit = (e) => { e.preventDefault(); const f = gravando; if (f) { para(false); } manda(texto.value, { falado: f || st.falado }); st.falado = false; };
+$('quero').onclick = () => st.cadastrado ? toast('Seus dados já estão com a equipe Perazzo') : mostraCadastro();
+
+/* ---------- ?demo: a tela sem o cofre ---------- */
+let demoN = 0;
+async function demo(c) {
+  await new Promise(ok => setTimeout(ok, c.acao === 'ola' ? 300 : 1100));
+  if (c.acao === 'ola') return { saudacao: 'Olá! Sou o assistente da Perazzo Paris para agentes de viagem. Conte o que o seu cliente procura em Paris, na França, na Bélgica ou na Holanda. Pode escrever, mandar foto ou falar.', sugestoes: ['Transfer do aeroporto', 'Passeio para primeira viagem', 'Restaurante para ocasião especial', 'Ir à Disney'], livre: 3, restam: 3, cadastrado: false, msgs: [] };
+  if (c.acao === 'msg') {
+    if (demoN >= 3) return { pedeCadastro: true, texto: 'Para eu montar o Resumo Perazzo e a equipe enviar a proposta, deixe seus dados aqui embaixo. Leva 20 segundos.', restam: 0 };
+    demoN++;
+    const t = c.fotos && c.fotos.length ? 'Que foto linda! Pelo que vejo, é um jantar à beira do Sena. Para um pedido de casamento, a equipe Perazzo pode reservar uma mesa com vista e cuidar do traslado privativo de ida e volta. Quer que eu anote para a proposta?' : 'Pode ir de trem: o RER A sai do centro e há TGV direto do aeroporto CDG. Com criança ou muita mala, o **traslado privativo** da Perazzo leva porta a porta, sem baldeação. Quantas pessoas são?';
+    return { texto: t, restam: 3 - demoN, pedeCadastro: demoN >= 3 };
+  }
+  if (c.acao === 'cadastro') return { ok: true, resumo: { demanda: 'Família de 4 indo à Disney a partir de Paris', recomendacao: 'Traslado privativo porta a porta, ida e volta', servicos: ['Traslado privativo'], argumentos: ['Sem baldeação com criança e malas', 'Motorista que fala português'], confirmar: ['Datas e horários', 'Hotel em Paris'], proximo: 'A equipe envia a cotação no WhatsApp', etiquetas: ['familia', 'transfer'], oportunidade: null } };
+}
+
+comeca();
+</script>
+</body>
+</html>
