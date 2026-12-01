@@ -275,7 +275,7 @@ export function mount(o) {
       tmp.copy(stops[i]); tmp.y += 0.5; tmp.project(camera);
       const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
       const near = Math.abs(i - state.card) <= 1 || state.ov > 0.5;
-      const show = vis && (i === state.card || (state.ov > .5 ? (i !== 1 && i !== 2) : (near && i !== 1)));
+      const show = vis && (i === state.card || (state.ov > .5 ? !o.stops[i].hideOv : (near && !o.stops[i].hideNear)));
       el.style.opacity = show ? (i === state.card ? '1' : '0.8') : '0';
       el.classList.toggle('on', i === state.card);
       el.style.transform = 'translate(' + ((tmp.x * .5 + .5) * w).toFixed(1) + 'px,' + ((-tmp.y * .5 + .5) * h).toFixed(1) + 'px) translate(-50%,-160%)';

@@ -82,7 +82,7 @@
     if (v('necessidade')) linhas.push('Necessidade: ' + v('necessidade'));
     if (v('mensagem')) { linhas.push(''); linhas.push(v('mensagem')); }
     var txt = linhas.join('\n');
-    if (via === 'mail') w.location.href = 'mailto:contato@perazzoparis.com?subject=' + encodeURIComponent('Pedido de cotação – Experiência Perazzo') + '&body=' + encodeURIComponent(txt);
+    if (via === 'mail') w.location.href = 'mailto:reservas@perazzoparis.com?subject=' + encodeURIComponent('Pedido de cotação – Experiência Perazzo') + '&body=' + encodeURIComponent(txt);
     else w.open('https://wa.me/33660772020?text=' + encodeURIComponent(txt), '_blank', 'noopener');
   });
 
@@ -207,7 +207,9 @@
 
   /* ---------- 5. rota 3D ---------- */
   var rota = $('.rota'), stops = $$('.stop'), rStage = $('.rota-stage'), gl = null, rp = 0, loading = false;
-  var NAMES = ['Paris', 'Versalhes', 'Giverny', 'Normandia', 'Mont-Saint-Michel', 'Vale do Loire', 'Borgonha', 'Alsácia', 'Champagne', 'Bélgica', 'Países Baixos'];
+  // nome no mapa; HIDE_OV: some na visão geral (perto demais de outra parada); HIDE_NR: some quando não é a parada da vez
+  var NAMES = ['Paris', 'Versalhes', 'Chartres', 'Giverny', 'Étretat · Rouen', 'Honfleur', 'Lisieux', 'Normandia', 'Mont-Saint-Michel', 'Vale do Loire', 'Borgonha', 'Alsácia', 'Champagne', 'Bélgica', 'Países Baixos'];
+  var HIDE_OV = { 1: 1, 3: 1, 5: 1, 6: 1 }, HIDE_NR = { 1: 1, 5: 1 };
   var NS = NAMES.length;
   function routeState(p) {
     var u = clamp((p - .02) / .86, 0, 1) * (NS - 1), pl = plateau(u, NS), ov = sstep(.885, .965, p);
@@ -224,8 +226,8 @@
   function load3d() {
     if (loading) return; loading = true;
     if (!webglOk()) { flat(); return; }
-    import('./map3d.js?v=20261130e').then(function (m) {
-      gl = m.mount({ canvas: $('.rota-canvas'), labels: $('.rota-labels'), stops: stops.slice(0, NS).map(function (c, k) { return { lon: +c.dataset.lon, lat: +c.dataset.lat, name: NAMES[k] }; }), mobile: isMobile() });
+    import('./map3d.js?v=20261201a').then(function (m) {
+      gl = m.mount({ canvas: $('.rota-canvas'), labels: $('.rota-labels'), stops: stops.slice(0, NS).map(function (c, k) { return { lon: +c.dataset.lon, lat: +c.dataset.lat, name: NAMES[k], hideOv: !!HIDE_OV[k], hideNear: !!HIDE_NR[k] }; }), mobile: isMobile() });
       updRoute(rp); gl.active(inRoute || visible);
     }).catch(function () { flat(); });
   }
@@ -236,6 +238,36 @@
     new IntersectionObserver(function (es) { if (es[0].isIntersecting) load3d(); }, { rootMargin: '150% 0px' }).observe(rStage);
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (gl) gl.active(visible); }, { rootMargin: '10% 0px' }).observe(rStage);
   } else load3d();
+
+  /* ---------- 5b. passeios: galeria em arco 3D que corre com a rolagem ---------- */
+  var arc = $('.arc'), arcTrack = $('.arc-track'), arcCards = $$('.arc-card');
+  function arcBend() {
+    var mid = w.innerWidth / 2;
+    arcCards.forEach(function (c) {
+      var r = c.getBoundingClientRect(), dx = clamp((r.left + r.width / 2 - mid) / mid, -1.6, 1.6); // -1 .. 1 na tela
+      c.style.setProperty('--ry', (dx * -26).toFixed(2) + 'deg');
+      c.style.setProperty('--tz', (-Math.abs(dx) * 140).toFixed(1) + 'px');
+      c.style.setProperty('--dim', (1 - Math.min(Math.abs(dx), 1) * .35).toFixed(3));
+    });
+  }
+  mm.add('(min-width: 761px)', function () {
+    var st = ST.create({ trigger: arc, start: 'top bottom', end: 'bottom top', onUpdate: function (s) {
+      var span = Math.max(0, arcTrack.scrollWidth - w.innerWidth);
+      arcTrack.style.transform = 'translate3d(' + (-(s.progress * 1.25 - .12) * span).toFixed(1) + 'px,0,0)';
+      arcBend();
+    } });
+    return function () { st.kill(); arcTrack.style.transform = ''; };
+  });
+  mm.add('(max-width: 760px)', function () { // no celular a galeria rola com o dedo e curva do mesmo jeito
+    var on = function () { arcBend(); };
+    arc.addEventListener('scroll', on, { passive: true }); arcBend();
+    return function () { arc.removeEventListener('scroll', on); };
+  });
+  G.from('.tour-list li', { x: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .045, scrollTrigger: { trigger: '.tours', start: 'top 80%' } });
+  /* restaurantes e espetáculos: cartões abrem como cardápios */
+  G.from('.show', { rotateY: -70, x: -40, opacity: 0, duration: 1.4, ease: 'expo.out', stagger: .14, transformOrigin: '0% 50%', scrollTrigger: { trigger: '.shows', start: 'top 82%' } });
+  var nbg = $('.noites-bg img');
+  ST.create({ trigger: '.noites', start: 'top bottom', end: 'bottom top', onUpdate: function (s) { nbg.style.setProperty('--ny', ((s.progress - .5) * 12).toFixed(2) + '%'); } });
 
   /* ---------- 6. história: odômetro de 1997 a 2024 ---------- */
   var YEARS = [1997, 2005, 2010, 2012, 2024], hts = $$('.ht'), hstage = $('.hist-stage');
@@ -270,6 +302,9 @@
 
   /* ---------- 8. compromissos: cartões viram para a frente ---------- */
   G.from('.vow', { rotateX: -24, y: 70, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .12, transformOrigin: '50% 0%', scrollTrigger: { trigger: '.vows', start: 'top 82%' } });
+  /* como reservar: os passos sobem em sequência, como degraus */
+  G.from('.step', { rotateX: -55, y: 60, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .14, transformOrigin: '50% 0%', scrollTrigger: { trigger: '.steps', start: 'top 82%' } });
+  G.from('.good article', { y: 50, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: '.good', start: 'top 86%' } });
   G.from('.faq-list details', { x: 40, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.faq-list', start: 'top 85%' } });
   G.from('.ag-demo', { rotateY: -40, x: 80, opacity: 0, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.agentes', start: 'top 70%' } });
   G.from('.ct-panel', { y: 80, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.ct-grid', start: 'top 85%' } });
