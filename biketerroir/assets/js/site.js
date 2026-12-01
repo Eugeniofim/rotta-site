@@ -1,13 +1,19 @@
 /* Bike & Terroir — comportamento do site.
-   Rolagem suave (Lenis), animações ligadas à rolagem com amortecimento, portal do início,
-   sobrevoo 3D da rota (rota3d.js, carregado só quando chega perto), hélice de fotos, cursor e detalhes. */
+   Rolagem suave (Lenis), animações ligadas à rolagem com amortecimento, fotos do início que se revezam,
+   sobrevoo 3D das rotas (rota3d.js, carregado só quando chega perto), hélice de fotos, cursor e detalhes.
+   Espera o conteudo.js aplicar os textos e fotos trocados no painel (BT.pronto) antes de começar. */
 (function () {
   'use strict';
   var d = document, w = window, root = d.documentElement;
-  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = w.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var SRC = (d.currentScript && d.currentScript.src) || '';
   var JSDIR = SRC.replace(/site\.js.*$/, ''), VER = (SRC.match(/\?v=[^&]+/) || [''])[0];
+  var pronto = w.BT && w.BT.pronto;
+  if (pronto && pronto.then) pronto.then(boot, boot); else boot();
+
+  function boot() {
+  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = w.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var EDIT = !!(w.BT && w.BT.editando); /* painel aberto: nada de animação que troque o texto de lugar */
   function $(s, c) { return (c || d).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -27,12 +33,13 @@
         w.setTimeout(function () { if (pre.parentNode) pre.parentNode.removeChild(pre); }, 1200);
       }, Math.max(0, 1150 - (Date.now() - t0)));
     };
-    w.addEventListener('load', lift); w.setTimeout(lift, 2800);
+    if (d.readyState === 'complete') lift(); else w.addEventListener('load', lift);
+    w.setTimeout(lift, 2800);
   }
 
   /* ---------- rolagem suave (só no computador) ---------- */
   var lenis = null;
-  if (w.Lenis && fine && !reduce) {
+  if (w.Lenis && fine && !reduce && !EDIT) {
     try {
       lenis = new w.Lenis({ duration: 1.1, smoothWheel: true });
       var raf = function (t) { lenis.raf(t); w.requestAnimationFrame(raf); };
@@ -88,14 +95,14 @@
     var vh = w.innerHeight, keep = [];
     for (var i = 0; i < pending.length; i++) {
       var el = pending[i], r = el.getBoundingClientRect();
-      if (r.width + r.height > 0 && r.top < vh * 0.9) { el.classList.add('in'); if (!reduce && el.classList.contains('fact')) countUp(el); } else keep.push(el);
+      if (r.width + r.height > 0 && r.top < vh * 0.9) { el.classList.add('in'); if (!reduce && !EDIT && el.classList.contains('fact')) countUp(el); } else keep.push(el);
     }
     pending = keep;
   }
   if (reduce) { pending.forEach(function (el) { el.classList.add('in'); }); pending = []; }
 
   /* ---------- cabeçalho, barra de progresso ---------- */
-  var hd = $('#hd'), prog = $('.prog i'), lastY = 0, menuOpen = false, wa = $('#wa'), darks = $$('.hero2, .rota-stage, .helix');
+  var hd = $('#hd'), prog = $('.prog i'), lastY = 0, menuOpen = false, wa = $('#wa'), darks = $$('.rota-stage, .helix');
   function header() {
     var y = w.scrollY || w.pageYOffset;
     hd.classList.toggle('is-solid', y > 48);
@@ -141,7 +148,7 @@
 
   /* ---------- texto que acende palavra por palavra ---------- */
   $$('.words').forEach(function (el) {
-    if (reduce) return;
+    if (reduce || EDIT) return;
     var words = el.textContent.trim().split(/\s+/);
     el.setAttribute('aria-label', words.join(' '));
     el.innerHTML = words.map(function (t) { return '<span class="w" aria-hidden="true">' + t + '</span>'; }).join(' ');
@@ -155,7 +162,7 @@
   });
 
   /* ---------- frases-chave: cada palavra gira em 3D ao entrar ---------- */
-  if (!reduce) $$('.band .phrase').forEach(function (ph) {
+  if (!reduce && !EDIT) $$('.band .phrase').forEach(function (ph) {
     var k = 0;
     ph.setAttribute('aria-label', ph.textContent.replace(/\s+/g, ' ').trim());
     $$('span', ph).forEach(function (line) {
@@ -200,22 +207,52 @@
     });
   } else { $$('.days-line i').forEach(function (b) { b.style.transform = 'none'; }); }
 
-  /* ---------- início: a janela em arco se abre até virar a paisagem inteira ---------- */
-  var hero = $('[data-hero]');
+  /* ---------- início: fotos em tela cheia que se revezam ---------- */
+  var hero = $('[data-hero3]');
   if (hero) {
-    if (reduce) hero.classList.add('is-static');
-    else {
-      scrub(hero, function (p) {
-        var e = smooth(0, 0.7, p);
-        hero.style.setProperty('--e', e.toFixed(4));
-        hero.style.setProperty('--o', clamp(1 - p * 3.4, 0, 1).toFixed(3));
-        hero.classList.toggle('is-open', e > 0.985);
-      }, 'pin', 0.18);
+    var slides = $$('.h3-par img', hero), dotsBox = $('.h3-dots', hero), line = $('.h3-line i', hero);
+    var hi = 0, timer = null, onScreen = true, DUR = 6500, en = root.lang.indexOf('en') === 0;
+    var need = function (im, cb) {
+      var u = im.getAttribute('data-src');
+      if (u) { im.removeAttribute('data-src'); im.src = u; }
+      if (!cb) return;
+      if (im.complete && im.naturalWidth) cb(); else { im.addEventListener('load', cb, { once: true }); im.addEventListener('error', cb, { once: true }); }
+    };
+    var go = function (i) {
+      if (i === hi) { plan(); return; }
+      w.clearTimeout(timer);
+      need(slides[i], function () {
+        slides[hi].classList.remove('is-on'); slides[i].classList.add('is-on'); hi = i; mark(); plan();
+        need(slides[(i + 1) % slides.length]);
+      });
+    };
+    var dotsEl = slides.map(function (im, i) {
+      var b = d.createElement('button'); b.type = 'button';
+      b.setAttribute('aria-label', (en ? 'Photo ' : 'Foto ') + (i + 1));
+      b.textContent = (i < 9 ? '0' : '') + (i + 1);
+      b.addEventListener('click', function () { go(i); });
+      if (dotsBox && slides.length > 1) dotsBox.appendChild(b);
+      return b;
+    });
+    var mark = function () { dotsEl.forEach(function (b, k) { b.classList.toggle('is-on', k === hi); }); };
+    var plan = function () {
+      w.clearTimeout(timer);
+      var auto = !reduce && !EDIT && onScreen && !d.hidden && slides.length > 1;
+      if (line) { line.style.animation = 'none'; void line.offsetWidth; line.style.animation = auto ? 'h3-fill ' + DUR + 'ms linear forwards' : 'none'; }
+      if (auto) timer = w.setTimeout(function () { go((hi + 1) % slides.length); }, DUR);
+    };
+    mark();
+    w.setTimeout(function () { if (slides[1]) need(slides[1]); plan(); }, 1700);
+    d.addEventListener('visibilitychange', plan);
+    if ('IntersectionObserver' in w) new IntersectionObserver(function (es) { var v = es[0].isIntersecting; if (v !== onScreen) { onScreen = v; plan(); } }, { threshold: 0.25 }).observe(hero);
+    if (!reduce && !EDIT) {
+      var par = $('.h3-par', hero);
+      scrub(hero, function (p) { par.style.setProperty('--sy', p.toFixed(4)); }, 'top', 0.2);
       if (fine) {
         var mx = 0, my = 0, cx = 0, cy = 0, moving = false;
         var tiltLoop = function () {
-          cx += (mx - cx) * 0.07; cy += (my - cy) * 0.07;
-          hero.style.setProperty('--mx', cx.toFixed(4)); hero.style.setProperty('--my', cy.toFixed(4));
+          cx += (mx - cx) * 0.06; cy += (my - cy) * 0.06;
+          par.style.setProperty('--mx', cx.toFixed(4)); par.style.setProperty('--my', cy.toFixed(4));
           if (Math.abs(mx - cx) + Math.abs(my - cy) > 0.002) w.requestAnimationFrame(tiltLoop); else moving = false;
         };
         hero.addEventListener('pointermove', function (ev) {
@@ -226,57 +263,66 @@
     }
   }
 
-  /* ---------- a rota: mini-mapa 2D + sobrevoo 3D ---------- */
+  /* ---------- as rotas: mini-mapa 2D + sobrevoo 3D ---------- */
   $$('[data-rota]').forEach(function (sec) {
     var stage = $('.rota-stage', sec), segs = $$('.rota-line', sec), bike = $('.rota-bike', sec);
-    var dots = $$('.rota-dot', sec), stops = $$('.rota-stop', sec);
-    var kmEl = $('[data-km]', sec), bar = $('.rota-bar i', sec);
+    var dots = $$('.rota-dot', sec), stops = $$('.rota-stop', sec), bar = $('.rota-bar i', sec);
     if (!stage || !segs.length) return;
-    var kms = stops.map(function (s) { return parseFloat(s.getAttribute('data-km')) || 0; });
     var lens = segs.map(function (p) { return p.getTotalLength(); });
     var total = lens.reduce(function (a, b) { return a + b; }, 0);
     var cum = [0]; lens.forEach(function (l, i) { cum.push(cum[i] + l); });
-    var n = segs.length, current = -1, gl = null, glState = 0, visible = false, lastP = 0;
+    var n = segs.length, current = -2, lab = 0, gl = null, glState = 0, visible = false, lastP = 0;
+    /* onde cada parada fica ao longo da rota (-1 = ponto fora da rota, só aparece na vista do alto) */
+    var at = stops.map(function (st) {
+      var sg = st.getAttribute('data-seg'); if (sg === null) return -1;
+      sg = parseInt(sg, 10); return cum[sg] + lens[sg] * (parseFloat(st.getAttribute('data-f')) || 0);
+    });
+    var extra = -1; at.forEach(function (v, i) { if (v < 0 && extra < 0) extra = i; });
     function setStop(i) {
       if (i === current) return; current = i;
-      stops.forEach(function (s, k) { s.classList.toggle('is-on', k === i); });
-      dots.forEach(function (g, k) { g.classList.toggle('is-on', k <= i); g.classList.toggle('is-now', k === i); });
+      stops.forEach(function (st, k) { st.classList.toggle('is-on', k === i); });
+      lab = parseInt(stops[i].getAttribute('data-lab'), 10) || 0;
     }
     function draw(p) {
       lastP = p;
       /* 0–5% respiro · 5–85% viagem · 87–97% a câmera sobe para ver a rota inteira */
-      var q = clamp((p - 0.05) / 0.8, 0, 1), f = smooth(0.87, 0.97, p), L = q * total;
-      for (var i = 0; i < n; i++) segs[i].style.strokeDashoffset = (lens[i] - clamp(L - cum[i], 0, lens[i])).toFixed(1);
+      var q = clamp((p - 0.05) / 0.8, 0, 1), f = smooth(0.87, 0.97, p), L = q * total, i;
+      for (i = 0; i < n; i++) segs[i].style.strokeDashoffset = (lens[i] - clamp(L - cum[i], 0, lens[i])).toFixed(1);
       var si = 0; while (si < n - 1 && L > cum[si + 1]) si++;
       var pt = segs[si].getPointAtLength(clamp(L - cum[si], 0, lens[si]));
       if (bike) { bike.setAttribute('cx', pt.x.toFixed(1)); bike.setAttribute('cy', pt.y.toFixed(1)); }
-      var idx = 0;
-      for (var k = 1; k <= n; k++) if (L >= cum[k] - 1) idx = k;
-      if (p > 0.93 && stops.length > n + 1) idx = n + 1;
+      var dk = 0; for (i = 1; i <= n; i++) if (L >= cum[i] - 1) dk = i;
+      for (i = 0; i < dots.length; i++) { dots[i].classList.toggle('is-on', i <= dk); dots[i].classList.toggle('is-now', i === dk); }
+      var idx = 0; for (i = 0; i < at.length; i++) if (at[i] >= 0 && L >= at[i] - 2) idx = i;
+      if (p > 0.93 && extra >= 0) idx = extra;
       setStop(idx);
-      var t = lens[si] ? clamp((L - cum[si]) / lens[si], 0, 1) : 0, km = kms[si] + (kms[si + 1] - kms[si]) * t;
-      if (q >= 1) km = kms[n];
-      if (q <= 0) km = kms[0] * clamp(p / 0.05, 0, 1);
-      if (kmEl) kmEl.textContent = Math.round(km);
       if (bar) bar.style.transform = 'scaleX(' + q.toFixed(4) + ')';
       sec.classList.toggle('is-over', f > 0.5);
-      if (gl) gl.set(q, f, idx);
+      if (gl) gl.set(q, f, lab);
     }
-    if (reduce) { sec.classList.add('rota-flat'); return; }
+    if (reduce || EDIT) { sec.classList.add('rota-flat'); return; }
     segs.forEach(function (p, i) { p.style.strokeDasharray = lens[i] + ' ' + (lens[i] + 4); p.style.strokeDashoffset = lens[i]; });
     sec.classList.add('rota-live');
     function load3d() {
       if (glState) return; glState = 1;
-      var canvas = $('.rota-gl', sec), cst = $('.rota-castle', sec);
+      var nome = {}; stops.forEach(function (st) { nome[st.getAttribute('data-lab')] = $('h3', st).textContent; });
       var info = dots.map(function (g, i) {
-        var c = $('circle', g), day = ($('.rota-day', stops[i]) || {}).textContent || '';
-        return { x: parseFloat(c.getAttribute('cx')), y: parseFloat(c.getAttribute('cy')), name: $('h3', stops[i]).textContent, day: day.split('·')[0].trim() };
+        var c = $('circle', g);
+        return { x: parseFloat(c.getAttribute('cx')), y: parseFloat(c.getAttribute('cy')), name: nome[i] || $('text', g).textContent, t: g.getAttribute('data-t') || 'm', torre: g.hasAttribute('data-torre') };
       });
-      var last = stops[stops.length - 1];
-      var castle = { x: parseFloat(cst.getAttribute('data-x')), y: parseFloat(cst.getAttribute('data-y')), name: $('h3', last).textContent, day: ($('.rota-day', last).textContent || '').split('·')[0].trim() };
+      var minors = [];
+      stops.forEach(function (st) {
+        var sg = st.getAttribute('data-seg'), ff = parseFloat(st.getAttribute('data-f'));
+        if (sg !== null && ff > 0 && ff < 1) minors.push({ seg: parseInt(sg, 10), f: ff, name: $('h3', st).textContent });
+      });
+      var sides = $$('.rota-side', sec).map(function (g, i) {
+        return { x: parseFloat(g.getAttribute('data-x')), y: parseFloat(g.getAttribute('data-y')), name: nome[info.length + minors.length + i] || $('text', g).textContent, kind: g.getAttribute('data-kind') || 'vila' };
+      });
       import(JSDIR + 'rota3d.js' + VER).then(function (m) {
-        gl = m.mount({ canvas: canvas, labels: $('.rota-labels', sec), paths: segs, stops: info, castle: castle, photos: $$('.rota-photo img', sec).map(function (im) { return im.getAttribute('data-src'); }) });
-        glState = 2; sec.classList.add('rota-3d'); gl.active(visible); gl.set(clamp((lastP - 0.05) / 0.8, 0, 1), smooth(0.87, 0.97, lastP), Math.max(current, 0));
+        gl = m.mount({ canvas: $('.rota-gl', sec), labels: $('.rota-labels', sec), paths: segs, stops: info, minors: minors, sides: sides,
+          relevo: sec.getAttribute('data-relevo') || 'oeste', floresta: sec.hasAttribute('data-floresta'),
+          photos: $$('.rota-photo img', sec).map(function (im) { return im.getAttribute('data-src'); }) });
+        glState = 2; sec.classList.add('rota-3d'); gl.active(visible); gl.set(clamp((lastP - 0.05) / 0.8, 0, 1), smooth(0.87, 0.97, lastP), lab);
       }).catch(function (err) { glState = -1; sec.classList.add('rota-flat'); if (w.console) w.console.warn('Sobrevoo 3D indisponível:', err); });
     }
     if ('IntersectionObserver' in w) {
@@ -291,7 +337,7 @@
   $$('[data-helix]').forEach(function (hx) {
     var spin = $('.helix-spin', hx), cards = $$('.hx', hx), n = cards.length, word = $('.helix-word', hx);
     if (!n) return;
-    if (reduce) { hx.classList.add('is-static'); return; }
+    if (reduce || EDIT) { hx.classList.add('is-static'); return; }
     hx.classList.add('is-live');
     cards.forEach(function (c, i) { c.style.setProperty('--i', i); });
     scrub(hx, function (p) {
@@ -307,7 +353,7 @@
   });
 
   /* ---------- inclinação 3D com brilho (cartões e retratos) ---------- */
-  if (fine && !reduce) {
+  if (fine && !reduce && !EDIT) {
     $$('.tilt').forEach(function (card) {
       card.addEventListener('pointerenter', function () { card.classList.add('is-tilting'); });
       card.addEventListener('pointermove', function (e) {
@@ -402,4 +448,5 @@
 
   header(); run();
   w.addEventListener('load', run);
+  }
 })();

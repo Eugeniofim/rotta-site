@@ -1,11 +1,12 @@
-// Bike & Terroir — sobrevoo 3D da Rota dos Vinhos (Three.js r170)
+// Bike & Terroir — sobrevoo 3D dos circuitos (Three.js r170)
+// Serve a qualquer rota desenhada no mini-mapa: as paradas, os vilarejos do caminho e os pontos fora da rota
+// chegam por o.stops / o.minors / o.sides; o.relevo diz de que lado ficam as montanhas ('oeste' Vosges, 'leste' Floresta Negra).
 // Cenário estilizado nas cores do manual: azul (céu e relevo), dourado (vinhedos e estrada),
 // bordô (telhados) e branco (casas e cartões-postais). A câmera percorre a rota conforme a rolagem.
 import * as THREE from 'three';
 
 const C = { navy: 0x00143D, navyD: 0x000C28, haze: 0x0B2257, gold: 0xD4A569, goldL: 0xE8CFA9, bordo: 0x7D161D, paper: 0xF5F5F5, wall: 0xF5F5F5 };
 const K = 0.1; // unidade do mapa (SVG) -> unidade do mundo
-const CX = 207, CY = 434; // centro da rota no mapa
 
 function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
 function noise(x, y) {
@@ -17,8 +18,10 @@ function noise(x, y) {
 function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
-// relevo: Vosges a oeste, planície do Reno a leste; a estrada corre no sopé
-function ground(x, z) {
+// relevo: montanhas de um lado (MX = 1 a oeste, -1 a leste), planície do Reno do outro; a estrada corre no sopé
+let MX = 1;
+function ground(x0, z) {
+  const x = x0 * MX;
   const west = smooth(1.5, 24, -x - 4);
   const n = noise(x * 0.075 + 3.1, z * 0.075 + 9.7) * 0.62 + noise(x * 0.19 + 11, z * 0.19 - 4) * 0.28 + noise(x * 0.47, z * 0.47) * 0.10;
   const hills = west * (1.2 + n * 11);
@@ -28,6 +31,7 @@ function ground(x, z) {
 
 export function mount(o) {
   const canvas = o.canvas, host = canvas.parentElement;
+  MX = o.relevo === 'leste' ? -1 : 1;
   const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 900;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
@@ -43,9 +47,12 @@ export function mount(o) {
   const paths = o.paths, lens = paths.map(p => p.getTotalLength()), total = lens.reduce((a, b) => a + b, 0);
   const cum = [0]; lens.forEach((l, i) => cum.push(cum[i] + l));
   function mapPoint(L) { let k = 0, l = L; while (k < paths.length - 1 && l > lens[k]) { l -= lens[k]; k++; } return paths[k].getPointAtLength(Math.min(Math.max(l, 0), lens[k])); }
+  const mpts = []; let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+  for (let i = 0; i <= 220; i++) { const p = mapPoint(total * i / 220); mpts.push(p); bx0 = Math.min(bx0, p.x); bx1 = Math.max(bx1, p.x); by0 = Math.min(by0, p.y); by1 = Math.max(by1, p.y); }
+  const CX = (bx0 + bx1) / 2, CY = (by0 + by1) / 2; // centro da rota no mapa
   const W = (x, y) => new THREE.Vector3((x - CX) * K, 0, (y - CY) * K);
   const rpts = [];
-  for (let i = 0; i <= 220; i++) { const p = mapPoint(total * i / 220), v = W(p.x, p.y); v.y = ground(v.x, v.z) + 0.16; rpts.push(v); }
+  for (let i = 0; i <= 220; i++) { const v = W(mpts[i].x, mpts[i].y); v.y = ground(v.x, v.z) + 0.16; rpts.push(v); }
   const curve = new THREE.CatmullRomCurve3(rpts, false, 'centripetal');
   const stopT = cum.map(c => c / total);
 
@@ -73,7 +80,7 @@ export function mount(o) {
   scene.add(stars);
 
   // ---------- relevo ----------
-  const X0 = -78, X1 = 62, Z0 = -62, Z1 = 112, SX = mobile ? 84 : 112, SZ = mobile ? 104 : 136;
+  const X0 = MX > 0 ? -78 : -62, X1 = MX > 0 ? 62 : 78, Z0 = -62, Z1 = 112, SX = mobile ? 84 : 112, SZ = mobile ? 104 : 136;
   const tg = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, SX, SZ); tg.rotateX(-Math.PI / 2); tg.translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
   const cA = new THREE.Color(C.navy), cB = new THREE.Color(0x0B2257), cc = new THREE.Color();
@@ -160,25 +167,47 @@ export function mount(o) {
   const stopsW = o.stops.map(s => { const v = W(s.x, s.y); v.y = ground(v.x, v.z); return v; });
   // lado livre da estrada em cada parada
   function sideOf(t) { curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); return new THREE.Vector3(-T.z, 0, T.x).normalize(); }
-  const vCenters = stopsW.map((p, i) => p.clone().addScaledVector(sideOf(stopT[i]), i === 0 ? -4.6 : -3.7));
-  village(vCenters[0], mobile ? 18 : 30, 3.9, 11); // Estrasburgo
-  { const c = vCenters[0], y = ground(c.x, c.z) - 0.05; box(c.x, y, c.z, 0.8, 0.9, 2.0, 0.3, 0xE8CFA9); roof(c.x, y + 0.9, c.z, 0.9, 0.55, 2.1, 0.3, 0x7D161D); spire(c.x + 0.25, c.z - 1.2, 3.6, 1.5); }
-  village(vCenters[1], mobile ? 10 : 16, 2.6, 23); spire(vCenters[1].x, vCenters[1].z, 1.5, 1);
-  village(vCenters[2], mobile ? 8 : 12, 2.2, 37); spire(vCenters[2].x, vCenters[2].z, 1.3, 0.9);
-  village(vCenters[3], mobile ? 9 : 14, 2.4, 41); spire(vCenters[3].x, vCenters[3].z, 1.4, 1);
-  { const c = vCenters[3].clone().addScaledVector(sideOf(stopT[3]), -2.6), y = ground(c.x, c.z); box(c.x, y, c.z, 0.5, 1.5, 0.5, 0.2, 0xE8CFA9); } // torre de Kaysersberg
-  village(vCenters[4], mobile ? 16 : 26, 3.5, 53); spire(vCenters[4].x + 0.4, vCenters[4].z, 2.2, 1.2);
-  // vilarejos do caminho (dia 4)
-  const minor = [{ t: stopT[2] + (stopT[3] - stopT[2]) * 0.42, name: 'Ribeauvillé', seed: 61 }, { t: stopT[2] + (stopT[3] - stopT[2]) * 0.74, name: 'Riquewihr', seed: 67 }].map(m => {
-    const c = curve.getPointAt(m.t).addScaledVector(sideOf(m.t), -3.2); c.y = ground(c.x, c.z); village(c, mobile ? 7 : 10, 1.8, m.seed); spire(c.x, c.z, 1.2, 0.85); return { pos: c, name: m.name };
+  // tipos de parada: c = cidade com catedral, g = cidade, m = vila, p = vilarejo
+  const TIPO = { c: { n: [30, 18], rad: 3.9, sp: [3.6, 1.5], lab: 4.6, off: 4.6 }, g: { n: [26, 16], rad: 3.5, sp: [2.2, 1.2], lab: 3.2, off: 3.7 }, m: { n: [15, 9], rad: 2.5, sp: [1.45, 1], lab: 2.6, off: 3.7 }, p: { n: [12, 8], rad: 2.2, sp: [1.3, 0.9], lab: 2.6, off: 3.7 } };
+  const tipos = o.stops.map(s => TIPO[s.t] || TIPO.m);
+  const vCenters = stopsW.map((p, i) => p.clone().addScaledVector(sideOf(stopT[i]), -tipos[i].off * MX));
+  o.stops.forEach((st, i) => {
+    const c = vCenters[i], tp = tipos[i];
+    village(c, tp.n[mobile ? 1 : 0], tp.rad, 11 + i * 13);
+    if (st.t === 'c') { const y = ground(c.x, c.z) - 0.05; box(c.x, y, c.z, 0.8, 0.9, 2.0, 0.3, 0xE8CFA9); roof(c.x, y + 0.9, c.z, 0.9, 0.55, 2.1, 0.3, 0x7D161D); spire(c.x + 0.25, c.z - 1.2, tp.sp[0], tp.sp[1]); }
+    else spire(c.x + (st.t === 'g' ? 0.4 : 0), c.z, tp.sp[0], tp.sp[1]);
+    if (st.torre) { const k = c.clone().addScaledVector(sideOf(stopT[i]), -2.6 * MX), y = ground(k.x, k.z); box(k.x, y, k.z, 0.5, 1.5, 0.5, 0.2, 0xE8CFA9); }
   });
-  // castelo de Haut-Koenigsbourg, no alto
-  const castle = W(o.castle.x, o.castle.y); castle.x -= 2.5; castle.y = ground(castle.x, castle.z);
-  { const c = castle, y = c.y - 0.1; box(c.x, y, c.z, 1.9, 0.9, 1.1, 0.5, 0xE8CFA9); box(c.x - 0.9, y, c.z + 0.15, 0.55, 1.7, 0.55, 0.5, 0xE8CFA9); box(c.x + 0.8, y, c.z - 0.2, 0.5, 1.4, 0.5, 0.5, 0xE8CFA9);
-    roof(c.x - 0.9, y + 1.7, c.z + 0.15, 0.66, 0.7, 0.66, 0.5, 0x7D161D); roof(c.x + 0.8, y + 1.4, c.z - 0.2, 0.6, 0.6, 0.6, 0.5, 0x7D161D); roof(c.x, y + 0.9, c.z, 2.05, 0.5, 1.25, 0.5, 0x7D161D); }
+  // vilarejos do caminho
+  const minor = (o.minors || []).map((m, i) => {
+    const t = stopT[m.seg] + (stopT[m.seg + 1] - stopT[m.seg]) * m.f;
+    const c = curve.getPointAt(t).addScaledVector(sideOf(t), -3.2 * MX); c.y = ground(c.x, c.z); village(c, mobile ? 7 : 10, 1.8, 61 + i * 6); spire(c.x, c.z, 1.2, 0.85); return { pos: c, name: m.name };
+  });
+  // pontos fora da rota: castelo no alto ou vila no vale
+  const sides = (o.sides || []).map((sd, i) => {
+    const c = W(sd.x, sd.y); c.x -= 2.5 * MX; c.y = ground(c.x, c.z);
+    if (sd.kind === 'castelo') {
+      const y = c.y - 0.1; box(c.x, y, c.z, 1.9, 0.9, 1.1, 0.5, 0xE8CFA9); box(c.x - 0.9, y, c.z + 0.15, 0.55, 1.7, 0.55, 0.5, 0xE8CFA9); box(c.x + 0.8, y, c.z - 0.2, 0.5, 1.4, 0.5, 0.5, 0xE8CFA9);
+      roof(c.x - 0.9, y + 1.7, c.z + 0.15, 0.66, 0.7, 0.66, 0.5, 0x7D161D); roof(c.x + 0.8, y + 1.4, c.z - 0.2, 0.6, 0.6, 0.6, 0.5, 0x7D161D); roof(c.x, y + 0.9, c.z, 2.05, 0.5, 1.25, 0.5, 0x7D161D);
+    } else { village(c, mobile ? 8 : 12, 2.1, 97 + i * 9); spire(c.x, c.z, 1.3, 0.9); }
+    return { pos: c, name: sd.name };
+  });
   walls.count = wi; roofs.count = rI; walls.instanceMatrix.needsUpdate = true; roofs.instanceMatrix.needsUpdate = true;
   if (walls.instanceColor) walls.instanceColor.needsUpdate = true; if (roofs.instanceColor) roofs.instanceColor.needsUpdate = true;
   scene.add(walls, roofs);
+
+  // ---------- floresta: pinheiros nas encostas ----------
+  if (o.floresta) {
+    const fr = rnd(207), TN = mobile ? 520 : 1100;
+    const treeG = new THREE.ConeGeometry(0.34, 1, 5); treeG.translate(0, 0.5, 0);
+    const trees = new THREE.InstancedMesh(treeG, new THREE.MeshLambertMaterial({ color: 0x0B2257 }), TN); let ti = 0;
+    for (let i = 0; i < TN * 8 && ti < TN; i++) {
+      const x = X0 + 4 + fr() * (X1 - X0 - 8), z = Z0 + 4 + fr() * (Z1 - Z0 - 8), h = ground(x, z);
+      if (h < 2.6 + fr() * 2.4 || nearRoad(x, z) < 1.7) continue;
+      const sz = 0.8 + fr() * 1.2; Q.setFromAxisAngle(UP, fr() * 3); M.compose(V.set(x, h - 0.06, z), Q, SC.set(sz, sz * 2.1, sz)); trees.setMatrixAt(ti++, M);
+    }
+    trees.count = ti; trees.instanceMatrix.needsUpdate = true; scene.add(trees);
+  }
 
   // ---------- cartões-postais ----------
   const loader = new THREE.TextureLoader(), cards = [];
@@ -204,10 +233,10 @@ export function mount(o) {
   }
   stopsW.forEach((p, i) => {
     const t = stopT[i], side = sideOf(t); curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); T.y = 0; T.normalize();
-    const pos = p.clone().addScaledVector(side, mobile ? 3.0 : 4.9).addScaledVector(T, mobile ? 8.5 : 8);
+    const pos = p.clone().addScaledVector(side, (mobile ? 3.0 : 4.9) * MX).addScaledVector(T, mobile ? 8.5 : 8);
     if (o.photos[i]) card(pos, o.photos[i], t - 0.15);
   });
-  if (o.photos[5]) card(castle.clone().add(new THREE.Vector3(2.6, 0, 1.8)), o.photos[5], 2);
+  sides.forEach((sd, i) => { const u = o.photos[stopsW.length + i]; if (u) card(sd.pos.clone().add(new THREE.Vector3(2.6 * MX, 0, 1.8)), u, 2); });
 
   // ---------- pólen dourado ----------
   const PN = mobile ? 120 : 260, pp = new Float32Array(PN * 3), pb = new Float32Array(PN * 2), r3 = rnd(131);
@@ -224,14 +253,15 @@ export function mount(o) {
     o.labels.appendChild(el); labels.push({ el, pos: pos.clone().setY(pos.y + h), shown: -1 });
     return labels.length - 1;
   }
-  o.stops.forEach((s, i) => label(vCenters[i].clone().setY(ground(vCenters[i].x, vCenters[i].z)), i === 0 ? 4.6 : i === 4 ? 3.2 : 2.6, s.name, s.day));
+  o.stops.forEach((s, i) => label(vCenters[i].clone().setY(ground(vCenters[i].x, vCenters[i].z)), tipos[i].lab, s.name, ''));
   minor.forEach(m => label(m.pos, 2.2, m.name, '', 'minor'));
-  const castleLabel = label(castle, 3.1, o.castle.name, o.castle.day, 'castle');
+  const sideFrom = labels.length;
+  sides.forEach(sd => label(sd.pos, 3.1, sd.name, '', 'castle'));
 
   // ---------- câmera ----------
   const tgt = { q: 0, f: 0, idx: 0 }, cur = { q: 0, f: 0 };
   const rigP = new THREE.Vector3(), rigL = new THREE.Vector3(), camP = new THREE.Vector3(), camL = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-  const oPos = new THREE.Vector3(mobile ? 6 : 20, mobile ? 104 : 70, mobile ? 64 : 66), oLook = new THREE.Vector3(mobile ? -2 : 1, 0, mobile ? 4 : 2);
+  const oPos = new THREE.Vector3((mobile ? 6 : 20) * MX, mobile ? 104 : 70, mobile ? 64 : 66), oLook = new THREE.Vector3((mobile ? -2 : 1) * MX, 0, mobile ? 4 : 2);
   function rig(q, f) {
     const t = Math.min(Math.max(q, 0), 1);
     curve.getPointAt(t, P); curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); T.y = 0; T.normalize();
@@ -246,7 +276,7 @@ export function mount(o) {
   function resize() {
     w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight);
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    if (w > 900) camera.setViewOffset(w, h, -w * 0.13, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.1, w, h);
+    if (w > 900) camera.setViewOffset(w, h, -w * 0.13 * MX, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.1, w, h);
     camera.updateProjectionMatrix();
   }
   resize();
@@ -288,13 +318,14 @@ export function mount(o) {
       let op = pv.z < 1 && pv.z > -1 ? (1 - smooth(24, 40, d)) : 0;
       if (cur.f > 0.02) op = pv.z < 1 ? Math.max(op, smooth(0.15, 0.7, cur.f)) : 0;
       if (L.el.classList.contains('minor')) op *= 1 - smooth(0.05, 0.4, cur.f);
-      if (i === castleLabel) op *= Math.max(smooth(0.2, 0.7, cur.f), d < 30 ? 1 : 0.0);
+      if (i >= sideFrom) op *= Math.max(smooth(0.2, 0.7, cur.f), d < 30 ? 1 : 0.0);
       const rx = (pv.x * 0.5 + 0.5) * w, y = Math.max((-pv.y * 0.5 + 0.5) * h, 96), x = w > 900 ? rx : Math.min(Math.max(rx, 64), w - 64);
-      if (w > 900 ? ((rx < w * 0.34 && cur.f < 0.5) || rx > w - 40) : (rx < -50 || rx > w + 50)) op = 0;
+      const sx = MX > 0 ? rx : w - rx; // lado do painel de texto (esquerda na Alsácia, direita na Floresta Negra)
+      if (w > 900 ? ((sx < w * 0.34 && cur.f < 0.5) || sx > w - 40) : (rx < -50 || rx > w + 50)) op = 0;
       if (op < 0.02) { if (L.shown !== 0) { L.el.style.opacity = 0; L.shown = 0; } continue; }
       L.shown = 1; L.el.style.opacity = op.toFixed(2);
       L.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%)';
-      L.el.classList.toggle('is-now', i === tgt.idx || (i === castleLabel && tgt.idx === 5));
+      L.el.classList.toggle('is-now', i === tgt.idx);
     }
   }
   return {
