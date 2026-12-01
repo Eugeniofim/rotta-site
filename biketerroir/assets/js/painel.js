@@ -265,7 +265,7 @@
         Object.keys(sujo.i).forEach(function (k) { if (sujo.i[k]) j.i[k] = sujo.i[k]; else delete j.i[k]; });
         Object.keys(sujo.p).forEach(function (k) { if (sujo.p[k]) j.p[k] = sujo.p[k]; else delete j.p[k]; });
         if (sujo.c) j.c = sujo.c;
-        j.v = (j.v || 0) + 1; j.at = new Date().toISOString(); j.por = sess.email;
+        j.v = (j.v || 0) + 1; j.at = new Date().toISOString(); j.por = (sess.uid || '').slice(0, 8); /* arquivo público: nunca o e-mail de quem salvou */
         var copia = antes ? subir('historico/' + new Date().toISOString().replace(/[:.]/g, '-') + '.json', JSON.stringify(antes), 'application/json', 60).catch(function () {}) : Promise.resolve();
         return copia.then(function () { return subir('conteudo.json', JSON.stringify(j), 'application/json', 60); }).then(function () { BT.guardar(j); });
       }).then(function () { limpo('Tudo salvo'); aviso('Salvo! Em até um minuto aparece para todo mundo.'); })
