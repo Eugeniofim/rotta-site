@@ -11,6 +11,7 @@
 .bt-edit .wa,.bt-edit .cur,.bt-edit .peek{display:none!important}
 .bt-edit .js .rv,.bt-edit .rv{transition-delay:0s}
 .bt-edit body{padding-bottom:84px}
+.bt-edit .helix.is-live .bt-ed{pointer-events:auto}
 
 /* botões sobre as fotos */
 .bt-fotos{position:absolute;left:0;top:0;width:0;height:0;z-index:55}
@@ -89,7 +90,8 @@
 @media (max-width:560px){
   .bt-barra{left:10px;right:10px;transform:none;border-radius:18px;padding:8px;gap:6px}
   .bt-status{font-size:0;padding:0 2px 0 6px}
-  .bt-barra .bt-btn{padding:9px 13px;min-height:44px;flex:1 0 auto}
+  .bt-barra .bt-ver{display:none}
+  .bt-barra .bt-btn{padding:9px 10px;min-height:44px;flex:1 1 auto;min-width:0}
   .bt-foto button{padding:9px 13px}
   .bt-linha{grid-template-columns:minmax(0,1fr)}
 }

@@ -14,6 +14,8 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var css = d.createElement('link'); css.rel = 'stylesheet'; css.href = BT.RAIZ + 'assets/css/painel.css' + BT.VER; d.head.appendChild(css);
+  /* janela que abre sozinha espera o estilo chegar, para não aparecer torta */
+  function depoisDoEstilo(faz) { var foi = false, vai = function () { if (!foi) { foi = true; faz(); } }; if (css.sheet) vai(); else { css.addEventListener('load', vai); w.setTimeout(vai, 3000); } }
 
   /* ---------- sessão ---------- */
   var sess = BT.ler('bt-painel');
@@ -75,7 +77,7 @@
     fundo.addEventListener('mousedown', function (e) { if (e.target === fundo) fechar(); });
     d.addEventListener('keydown', tecla);
     fundo.appendChild(cx); ui.appendChild(fundo);
-    var f = $('input,button', cx); if (f) f.focus();
+    var f = $('input,button', cx); if (f) { try { f.focus({ preventScroll: true }); } catch (x) { f.focus(); } } /* sem rolar a página */
     return { cx: cx, fechar: fechar };
   }
   function pergunta(titulo, txt, sim, faz) { janela(titulo, '<p>' + esc(txt) + '</p>', [{ txt: 'Cancelar' }, { txt: sim, forte: true, faz: function () { faz(); } }]); }
@@ -121,7 +123,7 @@
         if (!em || !se) { er.textContent = 'Preencha o e-mail e a senha.'; er.hidden = false; return; }
         bt.disabled = true; bt.textContent = 'Entrando…';
         entrar(em, se).then(function (ok) {
-          if (ok) { try { w.localStorage.setItem('bt-editar', '1'); } catch (x) {} telaCasa(); }
+          if (ok) telaCasa();
           else { er.textContent = 'E-mail ou senha não conferem.'; er.hidden = false; bt.disabled = false; bt.textContent = 'Entrar'; }
         }).catch(function () { er.textContent = 'Não consegui falar com o servidor. Confira a internet.'; er.hidden = false; bt.disabled = false; bt.textContent = 'Entrar'; });
       });
@@ -130,10 +132,11 @@
       app.innerHTML = '<div class="bt-cartao bt-largo"><h1>Painel do site</h1><p class="bt-sub">Você entrou como <b>' + esc(sess.email) + '</b>.</p>' +
         '<p class="bt-estado" id="bt-estado">Conferindo a ligação com o servidor…</p>' +
         '<a class="bt-btn bt-forte bt-grande" href="' + BT.RAIZ + '" id="bt-ir">Editar o site</a>' +
-        '<ol class="bt-como"><li><b>Texto:</b> clique em cima de qualquer frase e escreva.</li><li><b>Foto:</b> use o botão “Trocar foto” que aparece em cada foto.</li><li><b>Salvar:</b> aperte “Salvar” na barra de baixo. Em até um minuto, todo mundo vê.</li></ol>' +
+        '<ol class="bt-como"><li><b>Texto:</b> clique em cima de qualquer frase e escreva.</li><li><b>Foto:</b> use o botão “Trocar foto” que aparece em cada foto.</li><li><b>Salvar:</b> aperte “Salvar” na barra de baixo. Em até um minuto, todo mundo vê.</li><li><b>Conferir:</b> “Ver como visitante”, na mesma barra, mostra o site como ele aparece para todo mundo.</li></ol>' +
+        '<p class="bt-rodape"><a href="' + BT.RAIZ + '" id="bt-olhar">Só olhar o site, sem editar</a></p>' +
         '<h2>Ir direto para uma página</h2>' + listaPaginas() +
         '<div class="bt-linha"><button class="bt-btn" type="button" id="bt-senha">Trocar minha senha</button><button class="bt-btn" type="button" id="bt-sair">Sair</button></div></div>';
-      $$('a', app).forEach(function (a) { a.addEventListener('click', function () { try { w.localStorage.setItem('bt-editar', '1'); } catch (x) {} }); });
+      $$('a', app).forEach(function (a) { a.addEventListener('click', function () { try { w.localStorage.setItem('bt-editar', a.id === 'bt-olhar' ? '0' : '1'); } catch (x) {} }); });
       $('#bt-senha', app).addEventListener('click', trocarSenha);
       $('#bt-sair', app).addEventListener('click', function () { sair(); telaEntrar(); });
       var est = $('#bt-estado', app);
@@ -240,16 +243,28 @@
   });
   function arruma() {
     var sx = w.scrollX || w.pageXOffset, sy = w.scrollY || w.pageYOffset, vw = root.clientWidth;
-    for (var i = 0; i < I.length; i++) {
-      var r = I[i], im = r.el, b = im.getBoundingClientRect(), p = im.parentElement.getBoundingClientRect(), cs = w.getComputedStyle(im);
+    var onde = [], i;
+    for (i = 0; i < I.length; i++) {
+      var im = I[i].el, b = im.getBoundingClientRect(), p = im.parentElement.getBoundingClientRect(), cs = w.getComputedStyle(im);
       var x0 = Math.max(b.left, p.left, 0), y0 = Math.max(b.top, p.top), x1 = Math.min(b.right, p.right, vw), y1 = Math.min(b.bottom, p.bottom);
-      var some = x1 - x0 < 150 || y1 - y0 < 70 || cs.opacity === '0' || cs.visibility === 'hidden' || cs.display === 'none';
-      if (some) { if (r.cx.style.display !== 'none') r.cx.style.display = 'none'; continue; }
-      var top = y0 + sy + 10; if (top < 124) top = 124;
-      r.cx.style.display = ''; r.cx.style.transform = 'translate(' + Math.round(x0 + sx + 10) + 'px,' + Math.round(top) + 'px)';
+      var hxc = im.closest('.helix.is-live .hx'); /* espiral girando: só a foto da frente ganha os botões */
+      var some = x1 - x0 < 150 || y1 - y0 < 70 || cs.opacity === '0' || cs.visibility === 'hidden' || cs.display === 'none' || (hxc && !hxc.classList.contains('is-front'));
+      onde.push(some ? null : [Math.round(x0 + sx + 10), Math.round(Math.max(y0 + sy + 10, 124))]);
+    }
+    for (i = 0; i < I.length; i++) {
+      var cx = I[i].cx;
+      if (!onde[i]) { if (cx.style.display !== 'none') cx.style.display = 'none'; continue; }
+      if (cx.style.display) cx.style.display = '';
+      cx.style.transform = 'translate(' + onde[i][0] + 'px,' + onde[i][1] + 'px)';
     }
   }
   arruma(); w.setInterval(arruma, 600); w.addEventListener('resize', arruma); w.addEventListener('load', arruma);
+  /* enquanto a página rola (e a espiral ainda assenta), os botões acompanham as fotos */
+  var segueAte = 0, seguindo = false;
+  function segue() { arruma(); if (Date.now() < segueAte) w.requestAnimationFrame(segue); else seguindo = false; }
+  function acompanha(ms) { segueAte = Math.max(segueAte, Date.now() + ms); if (!seguindo) { seguindo = true; w.requestAnimationFrame(segue); } }
+  w.addEventListener('scroll', function () { acompanha(800); }, { passive: true });
+  BT.aoGirar = function () { acompanha(300); }; /* o site avisa enquanto a espiral ainda gira */
 
   /* ---- salvar ---- */
   function salvar() {
@@ -293,9 +308,10 @@
       marca(); aviso('Página no original. Aperte “Salvar” para valer.');
     });
   }
+  function verVisitante() { var vai = function () { saindo = true; try { w.localStorage.setItem('bt-editar', '0'); } catch (x) {} location.reload(); }; if (temSujo) pergunta('Sair da edição sem salvar?', 'Você perde o que mudou e ainda não salvou.', 'Sair sem salvar', vai); else vai(); }
   function mais() {
     var j = janela('Mais opções', '<div class="bt-menu"></div>', [{ txt: 'Fechar' }]), m = $('.bt-menu', j.cx);
-    [['Ver o site como visitante', function () { var vai = function () { saindo = true; try { w.localStorage.setItem('bt-editar', '0'); } catch (x) {} location.reload(); }; if (temSujo) pergunta('Sair da edição sem salvar?', 'Você perde o que mudou e ainda não salvou.', 'Sair sem salvar', vai); else vai(); }],
+    [['Ver o site como visitante', verVisitante],
      ['Desfazer o que ainda não salvei', function () { if (!temSujo) { aviso('Não há nada para desfazer.'); return; } pergunta('Desfazer?', 'A página volta a como estava na última vez que você salvou.', 'Desfazer', function () { saindo = true; location.reload(); }); }],
      ['Voltar esta página ao original', original],
      ['Trocar minha senha', trocarSenha],
@@ -309,8 +325,13 @@
   barra.appendChild(estado);
   botao('Páginas', function () { janela('Ir para outra página', listaPaginas(), [{ txt: 'Fechar' }]); });
   botao('Contatos', contatos);
+  botao('Ver como visitante', verVisitante).classList.add('bt-ver');
   botao('Mais', mais);
   bSalvar = botao('Salvar', salvar, true);
   ui.appendChild(barra);
-  aviso('Modo edição: clique num texto para escrever ou use “Trocar foto”.');
+  var jaViu = false; try { jaViu = w.localStorage.getItem('bt-dica') === '1'; } catch (x) {}
+  if (jaViu) aviso('Modo edição: clique num texto para escrever ou use “Trocar foto”.');
+  else depoisDoEstilo(function () { janela('Você está no modo edição','<p>O site aparece pronto para mexer: clique num texto para escrever e use “Trocar foto” nas fotos. Nada muda para quem visita até você apertar “Salvar”.</p>' +
+    '<p>Aqui a abertura não troca de foto sozinha (use os números para escolher a foto) e alguns efeitos ficam mais calmos, para dar para clicar. Para ver o site igual ao visitante, aperte “Ver como visitante” na barra de baixo.</p>',
+    [{ txt: 'Entendi', forte: true, faz: function () { try { w.localStorage.setItem('bt-dica', '1'); } catch (x) {} } }]); });
 })();

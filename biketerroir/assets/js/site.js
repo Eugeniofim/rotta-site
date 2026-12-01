@@ -300,7 +300,7 @@
       sec.classList.toggle('is-over', f > 0.5);
       if (gl) gl.set(q, f, lab);
     }
-    if (reduce || EDIT) { sec.classList.add('rota-flat'); return; }
+    if (reduce) { sec.classList.add('rota-flat'); return; } /* no modo edição o sobrevoo continua vivo: edita-se a parada que está na tela */
     segs.forEach(function (p, i) { p.style.strokeDasharray = lens[i] + ' ' + (lens[i] + 4); p.style.strokeDashoffset = lens[i]; });
     sec.classList.add('rota-live');
     function load3d() {
@@ -335,13 +335,14 @@
 
   /* ---------- galeria: hélice de fotos que gira com a rolagem ---------- */
   $$('[data-helix]').forEach(function (hx) {
-    var spin = $('.helix-spin', hx), cards = $$('.hx', hx), n = cards.length, word = $('.helix-word', hx);
+    var spin = $('.helix-spin', hx), cards = $$('.hx', hx), n = cards.length, word = $('.helix-word', hx), frente = -1;
     if (!n) return;
-    if (reduce || EDIT) { hx.classList.add('is-static'); return; }
+    if (reduce) { hx.classList.add('is-static'); return; }
     hx.classList.add('is-live');
     cards.forEach(function (c, i) { c.style.setProperty('--i', i); });
     scrub(hx, function (p) {
-      var a = p * (n - 1);
+      var a = p * (n - 1), fr = Math.round(a);
+      if (fr !== frente) { if (cards[frente]) cards[frente].classList.remove('is-front'); frente = fr; if (cards[fr]) cards[fr].classList.add('is-front'); } /* o painel põe o "Trocar foto" só na foto da frente */
       spin.style.setProperty('--a', a.toFixed(4));
       for (var i = 0; i < n; i++) {
         var dd = Math.abs(i - a), vis = dd <= 3.4;
@@ -349,6 +350,7 @@
         if (vis) cards[i].style.setProperty('--dim', clamp((dd - 0.25) * 0.3, 0, 0.82).toFixed(2));
       }
       if (word) word.style.transform = 'translate3d(' + ((0.5 - p) * 26).toFixed(2) + '%,0,0)';
+      if (EDIT && w.BT.aoGirar) w.BT.aoGirar(); /* painel: os botões da foto acompanham o giro */
     }, 'pin', 0.13);
   });
 

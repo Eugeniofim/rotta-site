@@ -125,7 +125,7 @@
 
   /* ---------- lê o arquivo (cópia guardada na hora, a nova por trás) ---------- */
   var sess = ler('bt-painel'), editando = false;
-  try { editando = !!(sess && sess.rt) && w.localStorage.getItem('bt-editar') !== '0'; } catch (e) {}
+  try { editando = !!(sess && sess.rt) && w.localStorage.getItem('bt-editar') === '1'; } catch (e) {} /* só edita quem pediu para editar */
   var guard = ler('bt-conteudo'), atual = guard && guard.d ? guard.d : null;
   if (atual) aplicar(atual);
   var pronto = new Promise(function (ok) {
