@@ -1,0 +1,405 @@
+/* Bike & Terroir — comportamento do site.
+   Rolagem suave (Lenis), animações ligadas à rolagem com amortecimento, portal do início,
+   sobrevoo 3D da rota (rota3d.js, carregado só quando chega perto), hélice de fotos, cursor e detalhes. */
+(function () {
+  'use strict';
+  var d = document, w = window, root = d.documentElement;
+  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = w.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var SRC = (d.currentScript && d.currentScript.src) || '';
+  var JSDIR = SRC.replace(/site\.js.*$/, ''), VER = (SRC.match(/\?v=[^&]+/) || [''])[0];
+  function $(s, c) { return (c || d).querySelector(s); }
+  function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  /* ---------- abertura: cortina com a marca (só na primeira visita da sessão) ---------- */
+  var pre = $('#pre');
+  function ready() { root.classList.add('ready'); }
+  if (!pre || root.classList.contains('pre-skip') || reduce) { ready(); if (pre && pre.parentNode) pre.parentNode.removeChild(pre); }
+  else {
+    var t0 = Date.now(), lifted = false;
+    var lift = function () {
+      if (lifted) return; lifted = true;
+      w.setTimeout(function () {
+        root.classList.add('pre-out'); ready();
+        try { w.sessionStorage.setItem('bt-pre', '1'); } catch (e) {}
+        w.setTimeout(function () { if (pre.parentNode) pre.parentNode.removeChild(pre); }, 1200);
+      }, Math.max(0, 1150 - (Date.now() - t0)));
+    };
+    w.addEventListener('load', lift); w.setTimeout(lift, 2800);
+  }
+
+  /* ---------- rolagem suave (só no computador) ---------- */
+  var lenis = null;
+  if (w.Lenis && fine && !reduce) {
+    try {
+      lenis = new w.Lenis({ duration: 1.1, smoothWheel: true });
+      var raf = function (t) { lenis.raf(t); w.requestAnimationFrame(raf); };
+      w.requestAnimationFrame(raf);
+    } catch (e) { lenis = null; }
+  }
+  function scrollToEl(t) {
+    if (lenis) lenis.scrollTo(t, { offset: 0, duration: 1.5 });
+    else t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  /* ---------- motor de animações ligadas à rolagem (com amortecimento opcional) ---------- */
+  var scrubs = [], ticking = false, easing = false;
+  /* modos: 'view' 0 quando o topo entra por baixo, 1 quando o fim sai por cima · 'pin' para seções com sticky · 'top' 0 no topo */
+  function scrub(el, fn, mode, ease) { if (el) scrubs.push({ el: el, fn: fn, mode: mode || 'view', last: -1, cur: -1, ease: reduce ? 0 : (ease || 0) }); }
+  function measure() {
+    var vh = w.innerHeight;
+    for (var i = 0; i < scrubs.length; i++) {
+      var s = scrubs[i], r = s.el.getBoundingClientRect(), p;
+      if (s.mode === 'pin') p = -r.top / Math.max(1, r.height - vh);
+      else if (s.mode === 'top') p = -r.top / Math.max(1, r.height);
+      else p = (vh - r.top) / (vh + r.height);
+      s.t = clamp(p, 0, 1); s.r = r; s.vh = vh;
+    }
+  }
+  function apply() {
+    var more = false;
+    for (var i = 0; i < scrubs.length; i++) {
+      var s = scrubs[i]; if (s.t === undefined) continue;
+      if (!s.ease) { if (s.t !== s.last) { s.last = s.t; s.fn(s.t, s.r, s.vh); } continue; }
+      if (s.cur < 0) s.cur = s.t;
+      var df = s.t - s.cur;
+      if (Math.abs(df) < 0.0004) s.cur = s.t; else { s.cur += df * s.ease; more = true; }
+      if (s.cur !== s.last) { s.last = s.cur; s.fn(s.cur, s.r, s.vh); }
+    }
+    return more;
+  }
+  function loop() { if (apply()) w.requestAnimationFrame(loop); else easing = false; }
+  function run() { ticking = false; reveal(); measure(); if (apply() && !easing) { easing = true; w.requestAnimationFrame(loop); } }
+  function request() { if (!ticking) { ticking = true; w.requestAnimationFrame(run); } }
+
+  /* ---------- entradas ao rolar (por posição) ---------- */
+  var pending = $$('.rv, .rv-img, .day, .band, .steps, .fact');
+  function countUp(el) {
+    var b = $('b', el); if (!b || !b.firstChild || b.firstChild.nodeType !== 3) return;
+    var txt = b.firstChild.nodeValue.trim(); if (!/^\d+$/.test(txt)) return;
+    var n = parseInt(txt, 10), t0 = null, node = b.firstChild;
+    var step = function (ts) { if (!t0) t0 = ts; var k = clamp((ts - t0) / 1300, 0, 1); node.nodeValue = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) w.requestAnimationFrame(step); };
+    node.nodeValue = '0'; w.requestAnimationFrame(step);
+  }
+  function reveal() {
+    if (!pending.length) return;
+    var vh = w.innerHeight, keep = [];
+    for (var i = 0; i < pending.length; i++) {
+      var el = pending[i], r = el.getBoundingClientRect();
+      if (r.width + r.height > 0 && r.top < vh * 0.9) { el.classList.add('in'); if (!reduce && el.classList.contains('fact')) countUp(el); } else keep.push(el);
+    }
+    pending = keep;
+  }
+  if (reduce) { pending.forEach(function (el) { el.classList.add('in'); }); pending = []; }
+
+  /* ---------- cabeçalho, barra de progresso ---------- */
+  var hd = $('#hd'), prog = $('.prog i'), lastY = 0, menuOpen = false, wa = $('#wa'), darks = $$('.hero2, .rota-stage, .helix');
+  function header() {
+    var y = w.scrollY || w.pageYOffset;
+    hd.classList.toggle('is-solid', y > 48);
+    var dk = false;
+    for (var i = 0; i < darks.length; i++) { var dr = darks[i].getBoundingClientRect(); if (dr.top <= 34 && dr.bottom >= 34) { dk = true; break; } }
+    hd.classList.toggle('is-dark', dk);
+    if (wa) wa.classList.toggle('is-low', y < w.innerHeight * 0.55);
+    if (prog) prog.style.transform = 'scaleX(' + clamp(y / Math.max(1, root.scrollHeight - w.innerHeight), 0, 1).toFixed(4) + ')';
+    if (!menuOpen) {
+      if (y > lastY + 4 && y > 560) hd.classList.add('is-hidden');
+      else if (y < lastY - 4 || y <= 560) hd.classList.remove('is-hidden');
+    }
+    lastY = y;
+  }
+  w.addEventListener('scroll', function () { header(); request(); }, { passive: true });
+  w.addEventListener('resize', request);
+
+  /* ---------- menu do celular ---------- */
+  var burger = $('.hd-burger'), menu = $('#menu');
+  function setMenu(open) {
+    menuOpen = open;
+    root.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    d.body.style.overflow = open ? 'hidden' : '';
+    if (lenis) { if (open) lenis.stop(); else lenis.start(); }
+    if (open) hd.classList.remove('is-hidden');
+  }
+  if (burger) burger.addEventListener('click', function () { setMenu(!menuOpen); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (menuOpen) setMenu(false); closeWa(); } });
+  $$('.menu a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+
+  /* ---------- âncoras internas ---------- */
+  $$('a[href^="#"]').forEach(function (a) {
+    var id = a.getAttribute('href'); if (id.length < 2) return;
+    a.addEventListener('click', function (e) {
+      var t = $(id); if (!t) return;
+      e.preventDefault();
+      w.setTimeout(function () { scrollToEl(t); }, 60);
+      if (id === '#contato' && w.history && w.history.replaceState) w.history.replaceState(null, '', id);
+    });
+  });
+
+  /* ---------- texto que acende palavra por palavra ---------- */
+  $$('.words').forEach(function (el) {
+    if (reduce) return;
+    var words = el.textContent.trim().split(/\s+/);
+    el.setAttribute('aria-label', words.join(' '));
+    el.innerHTML = words.map(function (t) { return '<span class="w" aria-hidden="true">' + t + '</span>'; }).join(' ');
+    var ws = $$('.w', el), shown = 0;
+    scrub(el, function (p, r, vh) {
+      var n = Math.round(clamp((vh * 0.86 - r.top) / (r.height + vh * 0.36), 0, 1) * ws.length);
+      if (n === shown) return;
+      for (var i = Math.min(n, shown); i < Math.max(n, shown); i++) ws[i].classList.toggle('on', i < n);
+      shown = n;
+    });
+  });
+
+  /* ---------- frases-chave: cada palavra gira em 3D ao entrar ---------- */
+  if (!reduce) $$('.band .phrase').forEach(function (ph) {
+    var k = 0;
+    ph.setAttribute('aria-label', ph.textContent.replace(/\s+/g, ' ').trim());
+    $$('span', ph).forEach(function (line) {
+      line.setAttribute('aria-hidden', 'true');
+      line.innerHTML = line.textContent.trim().split(/\s+/).map(function (t) { return '<span class="pw" style="--i:' + (k++) + '"><span>' + t + '</span></span>'; }).join(' ');
+    });
+  });
+
+  /* ---------- parallax e deslocamentos ---------- */
+  if (!reduce) {
+    var ph = $('.phero');
+    if (ph) {
+      var pin = $('.phero-in', ph), pim = $('.hero-par img', ph);
+      scrub(ph, function (p) {
+        if (pin) { pin.style.transform = 'translate3d(0,' + (p * -40).toFixed(1) + 'px,0)'; pin.style.opacity = clamp(1 - p * 1.5, 0, 1).toFixed(3); }
+        if (pim) pim.style.transform = 'scale(' + (1 + p * 0.14).toFixed(4) + ')';
+      }, 'top', 0.2);
+    }
+    $$('.px').forEach(function (box) {
+      var img = $('img', box); if (!img) return;
+      scrub(box, function (p) { img.style.transform = 'translate3d(0,' + ((p - 0.5) * 13).toFixed(2) + '%,0)'; });
+    });
+    $$('.cta').forEach(function (c) {
+      var bg = $('.cta-bg', c);
+      scrub(c, function (p) { if (bg) bg.style.transform = 'translate3d(0,' + ((p - 0.5) * 12).toFixed(2) + '%,0) scale(' + (1.12 - p * 0.1).toFixed(4) + ')'; });
+    });
+    $$('.band').forEach(function (b) {
+      var ls = $$('.phrase > span', b);
+      if (ls.length < 2 || w.innerWidth < 821) return;
+      scrub(b, function (p) {
+        ls[0].style.transform = 'translate3d(' + ((0.5 - p) * 9).toFixed(2) + '%,0,0)';
+        ls[1].style.transform = 'translate3d(' + ((p - 0.5) * 9).toFixed(2) + '%,0,0)';
+      }, 'view', 0.14);
+    });
+    $$('.mq').forEach(function (m) {
+      var inn = $('.mq-in', m);
+      scrub(m, function (p) { inn.style.transform = 'translate3d(' + (-p * 34).toFixed(2) + '%,0,0)'; }, 'view', 0.12);
+    });
+    $$('.days').forEach(function (days) {
+      var bar = $('.days-line i', days);
+      scrub(days, function (p, r, vh) { if (bar) bar.style.transform = 'scaleY(' + clamp((vh * 0.62 - r.top) / r.height, 0, 1).toFixed(4) + ')'; });
+    });
+  } else { $$('.days-line i').forEach(function (b) { b.style.transform = 'none'; }); }
+
+  /* ---------- início: a janela em arco se abre até virar a paisagem inteira ---------- */
+  var hero = $('[data-hero]');
+  if (hero) {
+    if (reduce) hero.classList.add('is-static');
+    else {
+      scrub(hero, function (p) {
+        var e = smooth(0, 0.7, p);
+        hero.style.setProperty('--e', e.toFixed(4));
+        hero.style.setProperty('--o', clamp(1 - p * 3.4, 0, 1).toFixed(3));
+        hero.classList.toggle('is-open', e > 0.985);
+      }, 'pin', 0.18);
+      if (fine) {
+        var mx = 0, my = 0, cx = 0, cy = 0, moving = false;
+        var tiltLoop = function () {
+          cx += (mx - cx) * 0.07; cy += (my - cy) * 0.07;
+          hero.style.setProperty('--mx', cx.toFixed(4)); hero.style.setProperty('--my', cy.toFixed(4));
+          if (Math.abs(mx - cx) + Math.abs(my - cy) > 0.002) w.requestAnimationFrame(tiltLoop); else moving = false;
+        };
+        hero.addEventListener('pointermove', function (ev) {
+          mx = ev.clientX / w.innerWidth - 0.5; my = ev.clientY / w.innerHeight - 0.5;
+          if (!moving) { moving = true; w.requestAnimationFrame(tiltLoop); }
+        });
+      }
+    }
+  }
+
+  /* ---------- a rota: mini-mapa 2D + sobrevoo 3D ---------- */
+  $$('[data-rota]').forEach(function (sec) {
+    var stage = $('.rota-stage', sec), segs = $$('.rota-line', sec), bike = $('.rota-bike', sec);
+    var dots = $$('.rota-dot', sec), stops = $$('.rota-stop', sec);
+    var kmEl = $('[data-km]', sec), bar = $('.rota-bar i', sec);
+    if (!stage || !segs.length) return;
+    var kms = stops.map(function (s) { return parseFloat(s.getAttribute('data-km')) || 0; });
+    var lens = segs.map(function (p) { return p.getTotalLength(); });
+    var total = lens.reduce(function (a, b) { return a + b; }, 0);
+    var cum = [0]; lens.forEach(function (l, i) { cum.push(cum[i] + l); });
+    var n = segs.length, current = -1, gl = null, glState = 0, visible = false, lastP = 0;
+    function setStop(i) {
+      if (i === current) return; current = i;
+      stops.forEach(function (s, k) { s.classList.toggle('is-on', k === i); });
+      dots.forEach(function (g, k) { g.classList.toggle('is-on', k <= i); g.classList.toggle('is-now', k === i); });
+    }
+    function draw(p) {
+      lastP = p;
+      /* 0–5% respiro · 5–85% viagem · 87–97% a câmera sobe para ver a rota inteira */
+      var q = clamp((p - 0.05) / 0.8, 0, 1), f = smooth(0.87, 0.97, p), L = q * total;
+      for (var i = 0; i < n; i++) segs[i].style.strokeDashoffset = (lens[i] - clamp(L - cum[i], 0, lens[i])).toFixed(1);
+      var si = 0; while (si < n - 1 && L > cum[si + 1]) si++;
+      var pt = segs[si].getPointAtLength(clamp(L - cum[si], 0, lens[si]));
+      if (bike) { bike.setAttribute('cx', pt.x.toFixed(1)); bike.setAttribute('cy', pt.y.toFixed(1)); }
+      var idx = 0;
+      for (var k = 1; k <= n; k++) if (L >= cum[k] - 1) idx = k;
+      if (p > 0.93 && stops.length > n + 1) idx = n + 1;
+      setStop(idx);
+      var t = lens[si] ? clamp((L - cum[si]) / lens[si], 0, 1) : 0, km = kms[si] + (kms[si + 1] - kms[si]) * t;
+      if (q >= 1) km = kms[n];
+      if (q <= 0) km = kms[0] * clamp(p / 0.05, 0, 1);
+      if (kmEl) kmEl.textContent = Math.round(km);
+      if (bar) bar.style.transform = 'scaleX(' + q.toFixed(4) + ')';
+      sec.classList.toggle('is-over', f > 0.5);
+      if (gl) gl.set(q, f, idx);
+    }
+    if (reduce) { sec.classList.add('rota-flat'); return; }
+    segs.forEach(function (p, i) { p.style.strokeDasharray = lens[i] + ' ' + (lens[i] + 4); p.style.strokeDashoffset = lens[i]; });
+    sec.classList.add('rota-live');
+    function load3d() {
+      if (glState) return; glState = 1;
+      var canvas = $('.rota-gl', sec), cst = $('.rota-castle', sec);
+      var info = dots.map(function (g, i) {
+        var c = $('circle', g), day = ($('.rota-day', stops[i]) || {}).textContent || '';
+        return { x: parseFloat(c.getAttribute('cx')), y: parseFloat(c.getAttribute('cy')), name: $('h3', stops[i]).textContent, day: day.split('·')[0].trim() };
+      });
+      var last = stops[stops.length - 1];
+      var castle = { x: parseFloat(cst.getAttribute('data-x')), y: parseFloat(cst.getAttribute('data-y')), name: $('h3', last).textContent, day: ($('.rota-day', last).textContent || '').split('·')[0].trim() };
+      import(JSDIR + 'rota3d.js' + VER).then(function (m) {
+        gl = m.mount({ canvas: canvas, labels: $('.rota-labels', sec), paths: segs, stops: info, castle: castle, photos: $$('.rota-photo img', sec).map(function (im) { return im.getAttribute('data-src'); }) });
+        glState = 2; sec.classList.add('rota-3d'); gl.active(visible); gl.set(clamp((lastP - 0.05) / 0.8, 0, 1), smooth(0.87, 0.97, lastP), Math.max(current, 0));
+      }).catch(function (err) { glState = -1; sec.classList.add('rota-flat'); if (w.console) w.console.warn('Sobrevoo 3D indisponível:', err); });
+    }
+    if ('IntersectionObserver' in w) {
+      new IntersectionObserver(function (es) { if (es[0].isIntersecting) load3d(); }, { rootMargin: '140% 0px' }).observe(stage);
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (gl) gl.active(visible); }, { rootMargin: '8% 0px' }).observe(stage);
+    } else { visible = true; load3d(); }
+    scrub(stage, draw, 'pin');
+    draw(0);
+  });
+
+  /* ---------- galeria: hélice de fotos que gira com a rolagem ---------- */
+  $$('[data-helix]').forEach(function (hx) {
+    var spin = $('.helix-spin', hx), cards = $$('.hx', hx), n = cards.length, word = $('.helix-word', hx);
+    if (!n) return;
+    if (reduce) { hx.classList.add('is-static'); return; }
+    hx.classList.add('is-live');
+    cards.forEach(function (c, i) { c.style.setProperty('--i', i); });
+    scrub(hx, function (p) {
+      var a = p * (n - 1);
+      spin.style.setProperty('--a', a.toFixed(4));
+      for (var i = 0; i < n; i++) {
+        var dd = Math.abs(i - a), vis = dd <= 3.4;
+        if (cards[i]._v !== vis) { cards[i]._v = vis; cards[i].style.visibility = vis ? 'visible' : 'hidden'; }
+        if (vis) cards[i].style.setProperty('--dim', clamp((dd - 0.25) * 0.3, 0, 0.82).toFixed(2));
+      }
+      if (word) word.style.transform = 'translate3d(' + ((0.5 - p) * 26).toFixed(2) + '%,0,0)';
+    }, 'pin', 0.13);
+  });
+
+  /* ---------- inclinação 3D com brilho (cartões e retratos) ---------- */
+  if (fine && !reduce) {
+    $$('.tilt').forEach(function (card) {
+      card.addEventListener('pointerenter', function () { card.classList.add('is-tilting'); });
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        card.style.setProperty('--ry', ((x - 0.5) * 9).toFixed(2) + 'deg'); card.style.setProperty('--rx', ((0.5 - y) * 7).toFixed(2) + 'deg');
+        card.style.setProperty('--gx', (x * 100).toFixed(1) + '%'); card.style.setProperty('--gy', (y * 100).toFixed(1) + '%');
+      });
+      card.addEventListener('pointerleave', function () { card.classList.remove('is-tilting'); card.style.setProperty('--ry', '0deg'); card.style.setProperty('--rx', '0deg'); });
+    });
+
+    /* foto que acompanha o cursor nos diferenciais */
+    var peek = $('#peek');
+    if (peek) {
+      var pimg = $('img', peek), px = 0, py = 0, tx = 0, ty = 0, on = false, vx = 0;
+      var follow = function () {
+        var ox = px; px += (tx - px) * 0.14; py += (ty - py) * 0.14; vx += ((px - ox) - vx) * 0.2;
+        peek.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) rotate(' + clamp(vx * 0.5, -9, 9).toFixed(2) + 'deg)';
+        if (on || Math.abs(tx - px) + Math.abs(ty - py) > 0.5) w.requestAnimationFrame(follow);
+      };
+      $$('.list-row[data-img]').forEach(function (row) {
+        row.addEventListener('pointerenter', function (e) {
+          pimg.src = row.getAttribute('data-img'); tx = e.clientX; ty = e.clientY;
+          if (!on) { px = tx; py = ty; on = true; w.requestAnimationFrame(follow); }
+          peek.classList.add('is-on');
+        });
+        row.addEventListener('pointermove', function (e) { tx = e.clientX; ty = e.clientY; });
+        row.addEventListener('pointerleave', function () { on = false; peek.classList.remove('is-on'); });
+      });
+    }
+
+    /* cursor: anel dourado que acompanha e cresce nos links */
+    var cur = $('#cur');
+    if (cur) {
+      var kx = -100, ky = -100, qx = -100, qy = -100, alive = false;
+      var cl = function () {
+        qx += (kx - qx) * 0.2; qy += (ky - qy) * 0.2;
+        cur.style.transform = 'translate3d(' + qx.toFixed(1) + 'px,' + qy.toFixed(1) + 'px,0)';
+        w.requestAnimationFrame(cl);
+      };
+      d.addEventListener('pointermove', function (e) {
+        kx = e.clientX; ky = e.clientY;
+        if (!alive) { alive = true; qx = kx; qy = ky; root.classList.add('has-cur'); w.requestAnimationFrame(cl); }
+        var t = e.target && e.target.closest ? e.target.closest('a,button,summary,.hx,label,input,textarea') : null;
+        cur.classList.toggle('is-link', !!t);
+        cur.classList.toggle('is-view', !!(t && t.closest('.tour,.hx,.dep')));
+      }, { passive: true });
+      d.addEventListener('pointerleave', function () { cur.classList.add('is-out'); });
+      d.addEventListener('pointerenter', function () { cur.classList.remove('is-out'); });
+    }
+  }
+
+  /* ---------- WhatsApp flutuante ---------- */
+  var waBtn = $('.wa-btn'), waPop = $('#wa-pop');
+  function closeWa() { if (waPop && !waPop.hidden) { waPop.hidden = true; waBtn.setAttribute('aria-expanded', 'false'); } }
+  if (waBtn) {
+    waBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      waPop.hidden = !waPop.hidden;
+      waBtn.setAttribute('aria-expanded', waPop.hidden ? 'false' : 'true');
+    });
+    d.addEventListener('click', function (e) { if (wa && !wa.contains(e.target)) closeWa(); });
+    var contact = $('#contato');
+    if (contact && 'IntersectionObserver' in w) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { wa.classList.toggle('is-off', e.isIntersecting); if (e.isIntersecting) closeWa(); });
+      }, { threshold: 0.12 }).observe(contact);
+    }
+  }
+
+  /* ---------- formulário: abre o WhatsApp com a mensagem pronta ---------- */
+  var form = $('#form-contato');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = form.elements, note = $('.form-note', form);
+      var nome = (f.nome.value + ' ' + f.sobrenome.value).trim(), msg = f.mensagem.value.trim();
+      if (!f.nome.value.trim() || !msg) {
+        note.textContent = note.getAttribute('data-err'); note.classList.add('err');
+        (f.nome.value.trim() ? f.mensagem : f.nome).focus();
+        return;
+      }
+      var en = root.lang.indexOf('en') === 0;
+      var lines = [(en ? 'Hello! My name is ' : 'Olá! Meu nome é ') + nome + '.'];
+      if (f.assunto.value.trim()) lines.push((en ? 'Subject: ' : 'Assunto: ') + f.assunto.value.trim());
+      lines.push(msg);
+      if (f.email.value.trim()) lines.push('Email: ' + f.email.value.trim());
+      lines.push(en ? '(sent from the Bike & Terroir website)' : '(enviado pelo site da Bike & Terroir)');
+      w.open('https://wa.me/' + f.quem.value + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+      note.textContent = note.getAttribute('data-ok'); note.classList.remove('err');
+    });
+  }
+
+  header(); run();
+  w.addEventListener('load', run);
+})();
