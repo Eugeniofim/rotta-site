@@ -59,6 +59,8 @@ input,textarea{font:inherit;color:inherit}
 .quem{flex:1;min-width:0}
 .quem b{display:block;font-weight:600;font-size:15px}
 .quem span{font-size:12.5px;color:var(--mute)}
+.quem b,.quem span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){.topo{gap:8px}.quem span{font-size:12px}}
 .pilula{font-size:12px;color:var(--gold);background:var(--goldsoft);border:1px solid rgba(212,180,131,.25);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .icone{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mute);transition:.2s}
 .icone:hover{background:rgba(255,255,255,.06);color:var(--ivory)}
@@ -134,7 +136,47 @@ input,textarea{font:inherit;color:inherit}
 .enviar{background:var(--gold);color:#1a1408}
 .enviar:hover{background:#e0c394;color:#1a1408}
 .enviar:disabled{opacity:.35;cursor:default}
-.mic.gravando{background:var(--rec);color:#fff;animation:pulsa 1.4s infinite}
+.mic{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;z-index:3}
+.mic.gravando{background:var(--rec);color:#fff;transform:scale(1.35);box-shadow:0 0 0 0 rgba(255,93,93,.5);animation:pulsa 1.4s infinite}
+.linha [hidden]{display:none!important}
+/* a gravação, como no WhatsApp: segura e fala; solta e vai; arrasta para a esquerda cancela; para cima trava */
+.base{position:relative}
+.gravacao{position:absolute;left:12px;right:64px;top:10px;height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#151a25;border:1px solid var(--line2);border-radius:20px;z-index:2}
+.gravacao[hidden]{display:none}
+.gravacao .ponto{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:pisca 1s infinite;flex:none}
+@keyframes pisca{50%{opacity:.25}}
+.gravacao .tempo{font-variant-numeric:tabular-nums;font-size:14px;min-width:40px}
+.gravacao .ondas{flex:1;display:flex;align-items:center;gap:2px;height:28px;overflow:hidden;justify-content:flex-end;min-width:0}
+.gravacao .ondas i{width:3px;border-radius:2px;background:var(--gold);flex:none;min-height:3px}
+.gravacao .cancelar{font-size:13px;color:var(--mute);white-space:nowrap;transition:opacity .15s}
+.gravacao .lixo,.gravacao .manda{display:none;width:38px;height:38px;border-radius:12px;place-items:center;flex:none}
+.gravacao .lixo{color:var(--mute)}.gravacao .lixo:hover{color:var(--rec)}
+.gravacao .manda{background:var(--gold);color:#1a1408}
+.gravacao .lixo svg,.gravacao .manda svg{width:20px;height:20px}
+.gravacao.travada{right:12px}
+.gravacao.travada .lixo,.gravacao.travada .manda{display:grid}
+.gravacao.travada .cancelar{display:none}
+.trava{position:absolute;right:16px;bottom:78px;width:40px;padding:10px 0 8px;border-radius:20px;background:#1d2331;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute);z-index:2;animation:entra .25s both}
+.trava[hidden]{display:none}
+.trava svg{width:18px;height:18px}
+.trava .seta{animation:sobe 1.2s infinite}
+@keyframes sobe{0%{transform:translateY(4px);opacity:.3}50%{transform:none;opacity:1}100%{transform:translateY(-4px);opacity:.3}}
+/* o balão do áudio */
+.b.audio{min-width:230px}
+.tocador{display:flex;align-items:center;gap:10px}
+.tocador .play{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(26,20,8,.14);flex:none}
+.tocador .play svg{width:16px;height:16px}
+.tocador .barras{flex:1;display:flex;align-items:center;gap:2px;height:28px}
+.tocador .barras i{flex:1;max-width:4px;border-radius:2px;background:rgba(26,20,8,.35);min-height:3px}
+.tocador .barras i.on{background:#1a1408}
+.tocador .dur{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75}
+.transcricao{margin-top:7px;font-size:13px;line-height:1.45;opacity:.8;font-style:italic;font-weight:400}
+/* conheça o site */
+.site{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ivory);border:1px solid var(--line2);padding:6px 11px;border-radius:999px;text-decoration:none;white-space:nowrap;transition:.2s}
+.site:hover{border-color:var(--gold);color:var(--gold)}
+.site svg{width:13px;height:13px}
+.conheca{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:13px 20px;border-radius:999px;border:1px solid rgba(212,180,131,.45);color:var(--gold);text-decoration:none;font-size:14.5px;transition:.25s}
+.conheca:hover{background:var(--goldsoft);gap:14px}
 @keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(255,93,93,.5)}70%{box-shadow:0 0 0 12px rgba(255,93,93,0)}100%{box-shadow:0 0 0 0 rgba(255,93,93,0)}}
 .dica{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mute2);padding:8px 6px 0}
 .dica button{color:var(--gold);font-size:11.5px;white-space:nowrap}
@@ -151,7 +193,7 @@ input,textarea{font:inherit;color:inherit}
   .fluxo{padding:18px 14px 8px}
   .b{max-width:90%}
 }
-@media (max-width:560px){.dica #dica{display:none}.dica{justify-content:flex-end}}
+@media (max-width:560px){.dica #dica{display:none}.dica{justify-content:flex-end}.site .longo{display:none}}
 @media (max-width:420px){.campos{grid-template-columns:1fr}.pilula{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -167,6 +209,7 @@ input,textarea{font:inherit;color:inherit}
     <div>
       <h1 class="titulo">Seu cliente em Paris, <em>pensado junto</em> com você.</h1>
       <p class="sub">Assistente para agentes de viagem. Traslados, passeios privativos e experiências em Paris, na França, na Bélgica e na Holanda, com motorista que fala português.</p>
+      <a class="conheca" href="https://rottaguide.com/perazzo/site/" target="_blank" rel="noopener">Conheça a Perazzo <span aria-hidden="true">→</span></a>
     </div>
     <div class="provas">
       <div><b>1997</b><span>franco-brasileira, em Paris</span></div>
@@ -180,6 +223,7 @@ input,textarea{font:inherit;color:inherit}
       <div class="av" aria-hidden="true">P</div>
       <div class="quem"><b>Assistente Perazzo</b><span id="estado">online · responde na hora</span></div>
       <span class="pilula" id="cota" hidden></span>
+      <a class="site" href="https://rottaguide.com/perazzo/site/" target="_blank" rel="noopener" title="Conheça o site da Perazzo Paris"><span class="longo">Conheça o</span> site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
       <button class="icone" id="voz" type="button" aria-pressed="false" title="Ouvir as respostas em voz alta" aria-label="Ouvir as respostas em voz alta">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
       </button>
@@ -195,14 +239,22 @@ input,textarea{font:inherit;color:inherit}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>
         </button>
         <label for="texto" class="sr">Mensagem</label>
-        <textarea id="texto" rows="1" placeholder="Escreva, mande foto ou fale…" enterkeyhint="send"></textarea>
-        <button class="acao mic" type="button" id="mic" title="Falar" aria-label="Falar" hidden>
+        <textarea id="texto" rows="1" placeholder="Escreva, mande foto ou segure o microfone…" enterkeyhint="send"></textarea>
+        <button class="acao mic" type="button" id="mic" title="Segure para gravar, solte para enviar" aria-label="Gravar áudio: segure para gravar, solte para enviar" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
-        <button class="acao enviar" type="submit" id="enviar" aria-label="Enviar" disabled>
+        <button class="acao enviar" type="submit" id="enviar" aria-label="Enviar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
       </form>
+      <div class="gravacao" id="gravacao" hidden>
+        <button class="lixo" type="button" id="g-lixo" aria-label="Apagar o áudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+        <span class="ponto" aria-hidden="true"></span><span class="tempo" id="g-tempo">0:00</span>
+        <div class="ondas" id="g-ondas" aria-hidden="true"></div>
+        <span class="cancelar" id="g-cancelar">‹ deslize para cancelar</span>
+        <button class="manda" type="button" id="g-manda" aria-label="Enviar o áudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="trava" id="trava" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 14 5-5 5 5"/></svg></div>
       <div class="dica"><span id="dica">Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.</span><button type="button" id="quero">Quero a proposta</button></div>
     </div>
   </section>
@@ -229,7 +281,7 @@ if (!sessao || !/^[a-z0-9]{12,40}$/.test(sessao)) {
   sessao = Array.from(a, b => (b % 36).toString(36)).join('') + Date.now().toString(36);
   guarda.set('perazzo-sessao', sessao);
 }
-const st = { restam: null, livre: 3, cadastrado: false, ocupado: false, fotos: [], falado: false, ouvir: guarda.get('perazzo-ouvir') === '1', cadastroAberto: false };
+const st = { restam: null, livre: 3, cadastrado: false, ocupado: false, fotos: [], ouvir: guarda.get('perazzo-ouvir') === '1', cadastroAberto: false };
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
 function rola() { requestAnimationFrame(() => { fluxo.scrollTop = fluxo.scrollHeight; }); }
@@ -324,21 +376,22 @@ async function manda(t, opcoes) {
   st.fotos = []; desenhaPrevias(); texto.value = ''; ajusta();
   digitando(true);
   try {
-    const r = await pede({ acao: 'msg', texto: t, falado, fotos: fotos.map(f => ({ tipo: 'image/jpeg', dados: f.dados })) });
-    digitando(false);
-    if (r.erro && r.texto) { bolha('bot', r.texto); }
-    else {
-      if (r.texto) bolha('bot', r.texto);
-      if (r.texto && (st.ouvir || falado)) fala(r.texto);
-      if (typeof r.restam !== 'undefined') st.restam = r.restam;
-      cota();
-      if (r.pedeCadastro) mostraCadastro();
-    }
-  } catch (e) {
-    digitando(false);
-    bolha('bot', e.status === 429 ? 'Muitas mensagens por agora. Tente de novo daqui a pouco.' : 'Não consegui enviar. Confira a internet e tente de novo.');
-  }
+    trata(await pede({ acao: 'msg', texto: t, falado, fotos: fotos.map(f => ({ tipo: 'image/jpeg', dados: f.dados })) }), falado);
+  } catch (e) { falhou(e); }
   st.ocupado = false; atualizaEnviar();
+}
+function trata(r, falado) {
+  digitando(false);
+  if (r.erro && r.texto) { bolha('bot', r.texto); return; }
+  if (r.texto) bolha('bot', r.texto);
+  if (r.texto && (st.ouvir || falado)) fala(r.texto);
+  if (typeof r.restam !== 'undefined') st.restam = r.restam;
+  cota();
+  if (r.pedeCadastro) mostraCadastro();
+}
+function falhou(e) {
+  digitando(false);
+  bolha('bot', e.status === 429 ? 'Muitas mensagens por agora. Tente de novo daqui a pouco.' : 'Não consegui enviar. Confira a internet e tente de novo.');
 }
 
 /* ---------- cadastro ---------- */
@@ -431,39 +484,130 @@ function desenhaPrevias() {
   previas.querySelectorAll('button').forEach(b => b.onclick = () => { st.fotos.splice(+b.dataset.i, 1); desenhaPrevias(); atualizaEnviar(); });
 }
 
-/* ---------- voz: o aparelho transcreve ---------- */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, gravando = false, antes = '', limite = null;
-if (SR) {
-  $('mic').hidden = false;
-  $('mic').onclick = () => gravando ? para(true) : grava();
+/* ---------- áudio como no WhatsApp: segura e fala, solta e vai ----------
+   Arrastar para a esquerda cancela; arrastar para cima trava (aí tem lixeira e enviar). Com o teclado: Enter ou espaço
+   no microfone abre a gravação já travada. O áudio vai inteiro para o cofre, que transcreve (Whisper); a transcrição
+   aparece embaixo do balão. Até 2 minutos. */
+const mic = $('mic'), barra = $('gravacao'), trava = $('trava');
+const PODE_GRAVAR = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const MAX_SEG = 120;
+let gr = null, segurando = false, x0 = 0, y0 = 0;
+if (PODE_GRAVAR) mic.hidden = false;
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function tipoGravacao() {
+  return ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/aac'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || '';
 }
-function grava() {
+async function comecaGravar(travada) {
+  if (gr) return;
+  if (!st.cadastrado && st.restam === 0) { mostraCadastro(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (_) { segurando = false; toast('Libere o microfone para mandar áudio'); return; }
+  if (!segurando && !travada) { stream.getTracks().forEach(t => t.stop()); toast('Pronto! Agora segure o microfone para gravar'); return; }
+  const tipo = tipoGravacao();
+  let rec; try { rec = tipo ? new MediaRecorder(stream, { mimeType: tipo, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream); }
+  catch (_) { stream.getTracks().forEach(t => t.stop()); toast('Este navegador não grava áudio'); return; }
+  const g = gr = { rec, stream, pedacos: [], t0: Date.now(), niveis: [], travada: false, cancelado: false, tipo: rec.mimeType || tipo || 'audio/webm' };
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) g.pedacos.push(e.data); };
   try {
-    rec = new SR(); rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
-    antes = texto.value ? texto.value.trim() + ' ' : '';
-    let final = '';
-    rec.onresult = (ev) => {
-      let inter = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) final += r[0].transcript; else inter += r[0].transcript; }
-      texto.value = (antes + final + inter).replace(/\s+/g, ' ').trimStart(); ajusta(); atualizaEnviar();
-    };
-    rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Libere o microfone para falar'); else if (ev.error === 'no-speech') toast('Não ouvi nada. Tente de novo'); para(false); };
-    rec.onend = () => { if (gravando) para(true); };
-    rec.start(); gravando = true; st.falado = true;
-    $('mic').classList.add('gravando'); $('mic').setAttribute('aria-label', 'Parar e enviar');
-    $('dica').innerHTML = '<span class="gravandoTxt">● Ouvindo… toque no microfone para enviar</span>';
-    clearTimeout(limite); limite = setTimeout(() => para(true), 60000);
-    if (speechSynthesis) speechSynthesis.cancel();
-  } catch (_) { toast('O microfone não abriu neste navegador'); }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    g.ctx = new Ctx(); const src = g.ctx.createMediaStreamSource(stream); g.an = g.ctx.createAnalyser(); g.an.fftSize = 512; src.connect(g.an);
+    g.buf = new Uint8Array(g.an.fftSize);
+  } catch (_) { /* sem ondas, segue gravando */ }
+  rec.start(250);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (navigator.vibrate) navigator.vibrate(30);
+  mic.classList.add('gravando'); barra.hidden = false; barra.classList.remove('travada'); $('g-ondas').innerHTML = ''; $('g-tempo').textContent = '0:00';
+  $('g-cancelar').style.opacity = 1; trava.hidden = false;
+  g.relogio = setInterval(() => {
+    const seg = (Date.now() - g.t0) / 1000;
+    $('g-tempo').textContent = fmt(seg);
+    let nivel = 0.08;
+    if (g.an) { g.an.getByteTimeDomainData(g.buf); let soma = 0; for (const v of g.buf) soma += (v - 128) * (v - 128); nivel = Math.min(1, Math.sqrt(soma / g.buf.length) / 40 + 0.06); }
+    g.niveis.push(nivel);
+    const o = $('g-ondas'); const i = document.createElement('i'); i.style.height = Math.round(4 + nivel * 24) + 'px'; o.appendChild(i);
+    if (o.children.length > 90) o.firstChild.remove();
+    if (seg >= MAX_SEG) termina(true);
+  }, 100);
+  if (travada) travar();
 }
-function para(enviaJa) {
-  if (!gravando) return;
-  gravando = false; clearTimeout(limite);
-  try { rec && rec.stop(); } catch (_) {}
-  $('mic').classList.remove('gravando'); $('mic').setAttribute('aria-label', 'Falar');
-  $('dica').textContent = 'Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.';
-  if (enviaJa) setTimeout(() => { if (texto.value.trim()) manda(texto.value, { falado: true }); st.falado = false; }, 350);
+function travar() {
+  if (!gr || gr.travada) return;
+  gr.travada = true; barra.classList.add('travada'); trava.hidden = true; mic.classList.remove('gravando'); mic.hidden = true;
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+function termina(envia) {
+  const g = gr; if (!g) return;
+  gr = null; segurando = false;
+  clearInterval(g.relogio);
+  barra.hidden = true; trava.hidden = true; mic.classList.remove('gravando'); mic.style.transform = '';
+  atualizaEnviar();
+  const dur = (Date.now() - g.t0) / 1000;
+  g.rec.onstop = () => {
+    g.stream.getTracks().forEach(t => t.stop());
+    try { g.ctx && g.ctx.close(); } catch (_) {}
+    if (!envia || g.cancelado) return;
+    if (dur < 0.8) { toast('Segure para gravar, solte para enviar'); return; }
+    mandaAudio(new Blob(g.pedacos, { type: g.tipo }), dur, g.niveis);
+  };
+  try { g.rec.stop(); } catch (_) { g.rec.onstop(); }
+}
+function cancela() { if (!gr) return; gr.cancelado = true; if (navigator.vibrate) navigator.vibrate([20, 40, 20]); termina(false); }
+
+mic.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || st.ocupado) return;
+  e.preventDefault(); segurando = true; x0 = e.clientX; y0 = e.clientY;
+  try { mic.setPointerCapture(e.pointerId); } catch (_) {}
+  comecaGravar(false);
+});
+mic.addEventListener('pointermove', (e) => {
+  if (!gr || gr.travada || !segurando) return;
+  const dx = Math.min(0, e.clientX - x0), dy = Math.min(0, e.clientY - y0);
+  $('g-cancelar').style.opacity = String(Math.max(0, 1 + dx / 110));
+  mic.style.transform = `translate(${dx * 0.5}px, ${dy * 0.5}px)`;
+  if (dx < -110) cancela();
+  else if (dy < -80) travar();
+});
+const solta = () => {
+  if (!segurando) return;
+  segurando = false; mic.style.transform = '';
+  if (gr && !gr.travada) termina(true);
+};
+mic.addEventListener('pointerup', solta);
+mic.addEventListener('pointercancel', () => { if (gr && !gr.travada) cancela(); segurando = false; });
+mic.addEventListener('contextmenu', (e) => e.preventDefault());
+mic.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !gr) { e.preventDefault(); comecaGravar(true); } });
+$('g-lixo').onclick = () => { cancela(); mic.hidden = false; atualizaEnviar(); };
+$('g-manda').onclick = () => { termina(true); mic.hidden = false; atualizaEnviar(); };
+
+/* o balão do áudio: tocar, ondas e, quando o cofre responder, a transcrição embaixo */
+function bolhaAudio(url, dur, niveis) {
+  const n = 36, barras = [];
+  for (let k = 0; k < n; k++) { const a = Math.floor(k * niveis.length / n), b = Math.max(a + 1, Math.floor((k + 1) * niveis.length / n)); const fatia = niveis.slice(a, b); barras.push(fatia.length ? Math.max(...fatia) : 0.08); }
+  const d = document.createElement('div'); d.className = 'b eu audio';
+  d.innerHTML = `<div class="tocador"><button class="play" type="button" aria-label="Ouvir o áudio">${ICON_PLAY}</button><div class="barras">${barras.map(v => `<i style="height:${Math.round(4 + v * 24)}px"></i>`).join('')}</div><span class="dur">${fmt(dur)}</span></div><div class="transcricao">transcrevendo…</div>`;
+  const som = new Audio(url), bt = d.querySelector('.play'), is = d.querySelectorAll('.barras i'), du = d.querySelector('.dur');
+  bt.onclick = () => { if (som.paused) { document.querySelectorAll('audio').forEach(a => a.pause()); som.play().catch(() => toast('Não consegui tocar o áudio')); } else som.pause(); };
+  som.onplay = () => bt.innerHTML = ICON_PAUSA; som.onpause = som.onended = () => { bt.innerHTML = ICON_PLAY; if (som.ended) is.forEach(i => i.classList.remove('on')); du.textContent = fmt(dur); };
+  som.ontimeupdate = () => { const p = som.currentTime / (isFinite(som.duration) ? som.duration : dur); is.forEach((i, k) => i.classList.toggle('on', k / n <= p)); du.textContent = fmt(som.currentTime); };
+  fluxo.appendChild(d); rola();
+  return d;
+}
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const ICON_PAUSA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const paraBase64 = (blob) => new Promise((ok, erro) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.onerror = erro; f.readAsDataURL(blob); });
+async function mandaAudio(blob, dur, niveis) {
+  if (st.ocupado) return;
+  const sug = $('sugestoes'); if (sug) sug.remove();
+  st.ocupado = true; atualizaEnviar();
+  const d = bolhaAudio(URL.createObjectURL(blob), dur, niveis), tr = d.querySelector('.transcricao');
+  digitando(true);
+  try {
+    const r = await pede({ acao: 'msg', audio: { tipo: blob.type || 'audio/webm', dados: await paraBase64(blob) } });
+    if (r.transcricao) tr.textContent = '“' + r.transcricao + '”'; else tr.remove();
+    trata(r, true);
+  } catch (e) { tr.remove(); falhou(e); }
+  st.ocupado = false; atualizaEnviar();
 }
 
 /* ---------- ouvir as respostas (voz do aparelho) ---------- */
@@ -492,12 +636,18 @@ $('voz').onclick = () => {
 };
 
 /* ---------- o compositor ---------- */
-if (window.innerWidth < 560) texto.placeholder = 'Escreva ou fale…';
+if (window.innerWidth < 560) texto.placeholder = 'Escreva ou grave um áudio…';
 function ajusta() { texto.style.height = 'auto'; texto.style.height = Math.min(140, texto.scrollHeight) + 'px'; }
-function atualizaEnviar() { enviarBt.disabled = st.ocupado || (!texto.value.trim() && !st.fotos.length); }
+function atualizaEnviar() {
+  const vazio = !texto.value.trim() && !st.fotos.length;
+  enviarBt.disabled = st.ocupado || vazio;
+  if (!PODE_GRAVAR) return;
+  if (gr && gr.travada) return;
+  mic.hidden = !vazio; enviarBt.hidden = !vazio ? false : true;
+}
 texto.addEventListener('input', () => { ajusta(); atualizaEnviar(); });
 texto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 640) { e.preventDefault(); $('form').requestSubmit(); } });
-$('form').onsubmit = (e) => { e.preventDefault(); const f = gravando; if (f) { para(false); } manda(texto.value, { falado: f || st.falado }); st.falado = false; };
+$('form').onsubmit = (e) => { e.preventDefault(); manda(texto.value); };
 $('quero').onclick = () => st.cadastrado ? toast('Seus dados já estão com a equipe Perazzo') : mostraCadastro();
 
 /* ---------- ?demo: a tela sem o cofre ---------- */
@@ -508,12 +658,14 @@ async function demo(c) {
   if (c.acao === 'msg') {
     if (demoN >= 3) return { pedeCadastro: true, texto: 'Para eu montar o Resumo Perazzo e a equipe enviar a proposta, deixe seus dados aqui embaixo. Leva 20 segundos.', restam: 0 };
     demoN++;
+    if (c.audio) return { transcricao: 'Meu cliente quer ir à Disney saindo de Paris, são dois adultos e duas crianças.', texto: 'Com duas crianças, o **traslado privativo** é o mais tranquilo: porta a porta, sem baldeação e com cadeirinhas. Vão passar o dia ou dormir lá?', restam: 3 - demoN, pedeCadastro: demoN >= 3 };
     const t = c.fotos && c.fotos.length ? 'Que foto linda! Pelo que vejo, é um jantar à beira do Sena. Para um pedido de casamento, a equipe Perazzo pode reservar uma mesa com vista e cuidar do traslado privativo de ida e volta. Quer que eu anote para a proposta?' : 'Pode ir de trem: o RER A sai do centro e há TGV direto do aeroporto CDG. Com criança ou muita mala, o **traslado privativo** da Perazzo leva porta a porta, sem baldeação. Quantas pessoas são?';
     return { texto: t, restam: 3 - demoN, pedeCadastro: demoN >= 3 };
   }
   if (c.acao === 'cadastro') return { ok: true, resumo: { demanda: 'Família de 4 indo à Disney a partir de Paris', recomendacao: 'Traslado privativo porta a porta, ida e volta', servicos: ['Traslado privativo'], argumentos: ['Sem baldeação com criança e malas', 'Motorista que fala português'], confirmar: ['Datas e horários', 'Hotel em Paris'], proximo: 'A equipe envia a cotação no WhatsApp', etiquetas: ['familia', 'transfer'], oportunidade: null } };
 }
 
+atualizaEnviar();
 comeca();
 </script>
 </body>
