@@ -375,7 +375,7 @@ function digitando(on) {
 function cota() {
   const el = $('cota');
   if (st.cadastrado) { el.hidden = false; el.textContent = 'Ficha criada ✓'; return; }
-  if (st.restam == null) { el.hidden = true; return; }
+  if (st.restam == null || st.restam > 3) { el.hidden = true; return; }   /* fluido: o contador só aparece quando faltam 3 */
   el.hidden = false; el.textContent = st.restam > 0 ? `${st.restam} ${st.restam === 1 ? 'resposta livre' : 'respostas livres'}` : 'Deixe seus dados';
 }
 
