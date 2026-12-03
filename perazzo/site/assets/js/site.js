@@ -26,7 +26,7 @@
   var lenis = null;
   if (!RM && w.Lenis) {
     try {
-      lenis = new w.Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: 1 });
+      lenis = new w.Lenis({ lerp: .085, smoothWheel: true, wheelMultiplier: 1, prevent: () => false });
       lenis.on('scroll', ST.update);
       G.ticker.add(function (t) { lenis.raf(t * 1000); });
       G.ticker.lagSmoothing(0);
