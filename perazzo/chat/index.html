@@ -509,7 +509,8 @@ function mostraResumo(r, nome) {
       ${r.proximo ? `<div><dt>Próximo passo</dt><dd>${esc(r.proximo)}</dd></div>` : ''}
     </dl>
     <div class="tags">${r.oportunidade ? `<span class="tag op">${esc(r.oportunidade.tipo)}</span>` : ''}${(r.etiquetas || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
-    <div class="acoes"><button class="botao" type="button" data-a="copiar">Copiar o Resumo</button><button class="botao claro" type="button" data-a="whats">Mandar no WhatsApp</button></div>`;
+    <div class="acoes"><button class="botao" type="button" data-a="copiar">Copiar o Resumo</button><button class="botao claro" type="button" data-a="whats">Mandar no WhatsApp</button></div>
+    <p class="leve" style="margin-top:12px">Fica guardado na sua <a href="../agente/" style="color:var(--gold)">Área do agente</a>: entre com o seu e-mail para ver as conversas, os Resumos e a situação de cada pedido.</p>`;
   d.querySelector('[data-a=copiar]').onclick = () => { navigator.clipboard.writeText(resumoTexto(r)).then(() => toast('Resumo copiado'), () => toast('Selecione e copie à mão')); };
   d.querySelector('[data-a=whats]').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(resumoTexto(r)), '_blank', 'noopener');
   fluxo.appendChild(d); rola();
