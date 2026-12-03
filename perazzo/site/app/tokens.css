@@ -1,0 +1,151 @@
+/* =========================================================
+   PERAZZO PARIS — Design tokens
+   Contrastes medidos (WCAG AA). Não usar hex solto no código.
+   ========================================================= */
+
+:root{
+  /* ---------- MARCA (Manual da marca Perazzo v1.0, 26/11/2026) ----------
+     Marinho = presença institucional. Preto = texto. Branco = respiro.
+     Cinza papel e off-white = superfícies. Taupe = detalhe não essencial
+     (fios, ícones), NUNCA texto pequeno sobre branco. Champagne = só
+     acabamento opcional: não é cor de destaque nem de texto. Sem degradê. */
+  --brand-primaria:   #091746;   /* MARINHO */
+  --brand-assinatura: #091746;
+  --brand-oro:        #FFFFFF;   /* sobre o marinho, o detalhe é branco */
+  --brand-destaque:   #B7ADA1;   /* TAUPE (detalhe) */
+  --brand-neutro:     #B7ADA1;
+  --brand-preto:      #080A0D;   /* PRETO */
+  --brand-offwhite:   #F5F1EB;   /* OFF-WHITE */
+  --brand-sand:       #E2E2E2;   /* CINZA PAPEL */
+  --brand-champagne:  #A68A5B;   /* acabamento opcional — não usar em texto */
+  /* nomes antigos do app-guia: o código ainda chama por eles */
+  --brand-verde:   var(--brand-primaria);
+  --brand-amarelo: var(--brand-primaria);
+
+  /* ---------- FUNDOS (padrão claro) ---------- */
+  --paper:     #FFFFFF;
+  --surface:   #FFFFFF;
+  --surface-2: #F5F1EB;
+  --surface-3: #E2E2E2;
+  --line:      #E2E2E2;
+  --line-2:    #CFCFCF;
+  --rail:      #F5F1EB;
+
+  /* ---------- TEXTO ---------- */
+  --ink:    #080A0D;   /* preto · 19,8:1 sobre o branco */
+  --ink-2:  #2B2F36;
+  --ink-3:  #565C66;   /* legendas · 6,6:1 */
+
+  /* ---------- AÇÃO ---------- */
+  --accent:       #091746;          /* botão marinho · 17,2:1 com o branco */
+  --accent-ink:   #FFFFFF;
+  --accent-wash:  #EBEDF3;
+  --accent-line:  #B9BED0;
+
+  /* "destaque" = o marinho (a marca é monocromática) */
+  --highlight:      #091746;
+  --highlight-ink:  #FFFFFF;
+  --highlight-wash: #F5F1EB;
+  --highlight-text: #091746;
+
+  /* ---------- ESTADOS (só no painel; separados da paleta da marca) ---------- */
+  --ok:        #2E6B4F;  --ok-wash:    #E3EDE6;
+  --warn:      #7e6308;  --warn-wash:  #f6edd3;
+  --danger:    #a3053f;  --danger-wash:#f2e0e1;
+  --neutral:   #4A4F5C;  --neutral-wash:#e7e8ec;
+
+  /* ---------- TIPOGRAFIA ----------
+     Cormorant Garamond (Medium/Semibold) nos títulos; Manrope (Regular/
+     Medium, corpo de 16 px ou mais) no texto, nos dados e nas legendas.
+     Nenhuma das duas substitui o desenho do logo (que é sempre o arquivo). */
+  --f-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --f-ui:      Manrope, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --f-serif:   "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --f-mono:    Manrope, ui-monospace, "SF Mono", Menlo, monospace;
+
+  --t-display: 600;
+  --t-strong:  600;
+  --t-body:    400;
+
+  /* escala (1.25) */
+  --fs-9:  48px;  --lh-9: 1.05;
+  --fs-8:  38px;  --lh-8: 1.08;
+  --fs-7:  30px;  --lh-7: 1.14;
+  --fs-6:  24px;  --lh-6: 1.22;
+  --fs-5:  18px;  --lh-5: 1.4;
+  --fs-4:  16px;  --lh-4: 1.6;    /* corpo: 16 px ou mais (manual) */
+  --fs-3:  14px;  --lh-3: 1.5;
+  --fs-2:  13px;  --lh-2: 1.45;
+  --fs-1:  12px;  --lh-1: 1.4;    /* etiquetas curtas */
+
+  --track-display: -0.01em;
+  --track-label:    0.08em;
+
+  /* ---------- ESPAÇO ----------
+     Escala de passo 2 até 16px (a interface é densa), depois passo 8.
+     Regra: use o token mais próximo; não invente valores intermediários. */
+  --s-0:2px;  --s-1:4px;  --s-2:6px;  --s-3:8px;   --s-4:10px;
+  --s-5:12px; --s-6:14px; --s-7:16px; --s-8:20px;  --s-9:24px;
+  --s-10:32px; --s-11:40px; --s-12:48px; --s-14:64px;
+
+  /* ---------- FORMA ---------- */
+  --r-sm:4px; --r:6px; --r-lg:10px; --r-xl:14px; --r-pill:999px;
+
+  /* ---------- ELEVAÇÃO ---------- */
+  /* sóbrio: linhas finas no lugar de sombras pesadas */
+  --sh-1: 0 1px 2px rgba(8,10,13,.05);
+  --sh-2: 0 2px 10px -4px rgba(8,10,13,.14);
+  --sh-3: 0 18px 40px -24px rgba(8,10,13,.30);
+
+  /* ---------- MOVIMENTO ---------- */
+  --ease:   cubic-bezier(.22,1,.36,1);
+  --spring: cubic-bezier(.34,1.4,.5,1);
+  --d-fast: 180ms; --d-base: 260ms; --d-slow: 480ms;
+}
+
+/* O site é claro (branco/off-white + marinho). O tema escuro é o marinho
+   da marca com texto branco — sem champanhe nem dourado. */
+:root[data-theme="light"]{
+  --paper:#FFFFFF; --surface:#FFFFFF; --surface-2:#F5F1EB; --surface-3:#E2E2E2;
+  --line:#E2E2E2; --line-2:#CFCFCF; --rail:#F5F1EB;
+  --ink:#080A0D; --ink-2:#2B2F36; --ink-3:#565C66;
+  --accent:#091746; --accent-ink:#FFFFFF; --accent-wash:#EBEDF3; --accent-line:#B9BED0;
+  --highlight:#091746; --highlight-ink:#FFFFFF; --highlight-wash:#F5F1EB; --highlight-text:#091746;
+  --ok:#2E6B4F; --ok-wash:#E3EDE6;
+  --warn:#7e6308; --warn-wash:#f6edd3;
+  --danger:#a3053f; --danger-wash:#f2e0e1;
+  --neutral:#4A4F5C; --neutral-wash:#e7e8ec;
+  --sh-1:0 1px 2px rgba(8,10,13,.05);
+  --sh-2:0 2px 10px -4px rgba(8,10,13,.14);
+  --sh-3:0 18px 40px -24px rgba(8,10,13,.30);
+}
+
+/* Tema escuro — o marinho da marca, texto branco */
+:root[data-theme="dark"]{
+  --paper:#091746; --surface:#0E1D52; --surface-2:#13245C; --surface-3:#1A2C66;
+  --line:#263873; --line-2:#34468A; --rail:#071238;
+  --ink:#FFFFFF; --ink-2:#E2E2E2; --ink-3:#B7ADA1;
+  --accent:#FFFFFF; --accent-ink:#091746; --accent-wash:#16275F; --accent-line:#4A5A90;
+  --highlight:#FFFFFF; --highlight-ink:#091746; --highlight-wash:#13245C; --highlight-text:#FFFFFF;
+  --ok:#7FC8A9;  --ok-wash:#12291F;
+  --warn:#E7CF7A; --warn-wash:#2E2818;
+  --danger:#E8836F; --danger-wash:#301A16;
+  --neutral:#B7ADA1; --neutral-wash:#13245C;
+  --sh-1:0 1px 2px rgba(0,0,0,.3);
+  --sh-2:0 2px 10px -4px rgba(0,0,0,.5);
+  --sh-3:0 18px 40px -24px rgba(0,0,0,.7);
+}
+
+/* =========================================================
+   REGRAS QUE NÃO SE QUEBRAM
+   1. Amarelo nunca é texto sobre fundo claro. Use --highlight-text.
+   2. Verde é a ação principal. Um botão verde por tela.
+   3. Vinho é urgência (vencido, últimas vagas). Não decora.
+   4. Cinza é legenda, nunca título.
+   5. Números sempre em --f-mono com font-variant-numeric: tabular-nums.
+   6. Toda cor sai daqui. Hex solto no componente = bug.
+      Exceção única: #fff sobre preenchimento de marca (verde/vinho).
+   7. Espaçamento sai de --s-*. Valor cru em px = dívida a pagar.
+   8. Todo controle clicável precisa de :focus-visible próprio ou herdado.
+   9. Botão só com ícone precisa de aria-label; ícone decorativo, aria-hidden.
+   ========================================================= */
