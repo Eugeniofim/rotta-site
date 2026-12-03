@@ -10,7 +10,7 @@ const STR = {
   whatsapp:    { pt: 'Falar comigo no WhatsApp', en: 'Message me on WhatsApp' },
   reviews:     { pt: 'O que dizem quem já veio', en: 'What past guests say' },
   saveContact: { pt: 'Salvar meu contato', en: 'Save my contact' },
-  admEntry:    { pt: 'Área de {guia}', en: "{guia}'s area" },
+  admEntry:    { pt: 'Painel da Perazzo Paris', en: 'Perazzo Paris panel' },
   myBooking:   { pt: 'Minha reserva', en: 'My booking' },
 
   /* quem sou eu */
@@ -812,8 +812,8 @@ const STR = {
   badEmail:    { pt: 'Confira o e-mail — parece que falta alguma coisa.', en: 'Check the email — something looks off.' },
 
   /* conta de {guia} */
-  loginTitle:  { pt: 'Área de {guia}', en: "{guia}'s area" },
-  loginSub:    { pt: 'Entre para ver suas reservas e gerir seus passeios.', en: 'Sign in to see your bookings and manage your tours.' },
+  loginTitle:  { pt: 'Painel da Perazzo Paris', en: 'Perazzo Paris panel' },
+  loginSub:    { pt: 'Entre para ver os pedidos, as reservas e o catálogo.', en: 'Sign in to see requests, bookings and the catalogue.' },
   loginEmail:  { pt: 'Seu e-mail', en: 'Your email' },
   loginPass:   { pt: 'Sua senha', en: 'Your password' },
   loginBtn:    { pt: 'Entrar', en: 'Sign in' },
