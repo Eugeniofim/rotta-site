@@ -86,7 +86,13 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 /* o monograma da Perazzo: o P da marca num círculo fino de latão */
 const SIMBOLO = (cls = '') => `<svg class="simbolo ${cls}" viewBox="0 0 64 64" aria-hidden="true"><circle class="aro" cx="32" cy="32" r="30"/><circle class="aro2" cx="32" cy="32" r="26.5"/><text x="32" y="43.5" text-anchor="middle">P</text></svg>`;
 /* a marca escrita: PERAZZO espaçada e, embaixo, Chauffeur & Concierge entre dois fios */
-const LOGO = `<span class="logo-pz"><b>PERAZZO</b><small><i aria-hidden="true"></i>Chauffeur &amp; Concierge<i aria-hidden="true"></i></small></span>`;
+/* a marca pelo vetor do pacote (Manual da marca Perazzo v1, 03/12/2026): nunca o nome digitado numa fonte.
+   Cada lugar com a versão e o tamanho mínimo do manual: barra lateral (sempre marinho) = 04 horizontal reduzido branco
+   (≥ 220 px de desenho; 02 vertical reduzido quando a barra estreita); porta = 01 vertical com assinatura (≥ 260 px);
+   faixa do celular = 07 monograma (cápsula ≥ 32 px). Marinho no claro, branco no escuro. */
+const LOGO = `<span class="logo-pz"><img class="lg-h" src="arte/marca/perazzo_04_horizontal_reduzido_branco.svg" alt="Perazzo" width="249" height="83"><img class="lg-v" src="arte/marca/perazzo_02_vertical_reduzido_branco.svg" alt="Perazzo" width="184" height="142"></span>`;
+const LOGO_PORTA = `<span class="logo-porta"><img class="lg-claro" src="arte/marca/perazzo_01_vertical_assinatura_marinho.svg" alt="Perazzo · L’excellence en mouvement" width="297" height="246"><img class="lg-escuro" src="arte/marca/perazzo_01_vertical_assinatura_branco.svg" alt="Perazzo · L’excellence en mouvement" width="297" height="246"></span>`;
+const LOGO_CEL = `<span class="logo-mono"><img class="lg-claro" src="arte/marca/perazzo_07_monograma_marinho.svg" alt="Perazzo" width="48" height="64"><img class="lg-escuro" src="arte/marca/perazzo_07_monograma_branco.svg" alt="Perazzo" width="48" height="64"></span>`;
 
 /* ---------- rota ---------- */
 function rota() {
@@ -107,8 +113,8 @@ const DONO = () => REAL() ? (WZ.papel === 'admin' || WZ.papel === 'dono') : demo
    Quem entra no app continua só com o dono. */
 const VE_CONTA = () => DONO() || (REAL() && WZ.gere === true);
 /* a moldura das telas de entrar: o fundo marinho, a marca grande e o pé discreto do estúdio */
-const entrarMarca = (olho, titulo, sub) => `<div class="entrar-marca">${LOGO}<span class="entrar-fio" aria-hidden="true"></span>${olho ? `<span class="olho">${olho}</span>` : ''}<h1>${titulo}</h1>${sub ? `<div class="sm">${sub}</div>` : ''}</div>`;
-const ENTRAR_PE = '<div class="entrar-pe">Paris · desde 1997<span aria-hidden="true">·</span>painel por studio Ti Artes</div>';
+const entrarMarca = (olho, titulo, sub) => `<div class="entrar-marca">${LOGO_PORTA}<span class="entrar-fio" aria-hidden="true"></span>${olho ? `<span class="olho">${olho}</span>` : ''}<h1>${titulo}</h1>${sub ? `<div class="sm">${sub}</div>` : ''}</div>`;
+const ENTRAR_PE = '<div class="entrar-pe">Perazzo Paris<span aria-hidden="true">·</span>painel por studio Ti Artes</div>';
 function vEntrar() {
   return `<div class="entrar-fundo"><form class="entrar-caixa" id="entrar-form" aria-label="Entrar no painel da ${esc(MARCA)}">
     ${entrarMarca('Painel da equipe', 'Entrar', 'Cada pessoa da equipe entra com o próprio e-mail e a própria senha.')}
@@ -232,7 +238,7 @@ function renderLado() {
   $('barra-cel').innerHTML = menuVisivel().map(([id, l, c]) => `<a href="#/${id}" class="${menuOn(id, r.tela) ? 'on' : ''}" ${menuOn(id, r.tela) ? 'aria-current="page"' : ''}>${svg(ICO[id])}<span>${c || l}</span>${n[id] ? `<span class="n-cel">${n[id]}</span>` : ''}</a>`).join('');
 }
 function faixaCel() {
-  return `<div class="demo-faixa"><a href="#/inicio" class="faixa-marca" aria-label="${esc(MARCA)}, início">${LOGO}</a><span class="faixa-acoes">${temaBotao('so-icone')}${REAL() && LOGADO() ? '<button type="button" class="btn btn-line btn-p" data-act="sair">Sair</button>' : (REAL() ? '' : `<button type="button" class="btn btn-line btn-p" data-act="demo-sair" aria-label="Trocar de pessoa (agora: ${esc(demoPessoa().nome)})">${esc(demoPessoa().nome.split(' ')[0])} · trocar</button>`)}</span></div>`;
+  return `<div class="demo-faixa"><a href="#/inicio" class="faixa-marca" aria-label="${esc(MARCA)}, início">${LOGO_CEL}</a><span class="faixa-acoes">${temaBotao('so-icone')}${REAL() && LOGADO() ? '<button type="button" class="btn btn-line btn-p" data-act="sair">Sair</button>' : (REAL() ? '' : `<button type="button" class="btn btn-line btn-p" data-act="demo-sair" aria-label="Trocar de pessoa (agora: ${esc(demoPessoa().nome)})">${esc(demoPessoa().nome.split(' ')[0])} · trocar</button>`)}</span></div>`;
 }
 
 /* ---------- o lead B2B: o que o chat do site, o WhatsApp e o Instagram anotam na tabela pedidos ----------
