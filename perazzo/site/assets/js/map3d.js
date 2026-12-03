@@ -1,6 +1,6 @@
 // Perazzo Paris — a estrada em 3D (Three.js r170).
 // Mapa noturno da França, Bélgica e Países Baixos: placas em marinho com bordas de champanhe,
-// luzes das cidades, Torre Eiffel em filigrana em Paris e um carro que percorre a rota conforme a rolagem.
+// luzes das cidades e um carro que percorre a rota conforme a rolagem.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -8,7 +8,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-const C = { bg: 0x030817, ground: 0x02061A, grid: 0x13225A, plate: 0x13307F, side: 0x081440, edge: 0xE6CFA2, light: 0xF4DDB0, road: 0xF2C98C, ghost: 0xDDC7A1 };
+const C = { bg: 0x091746, ground: 0x071237, grid: 0x1A2B6B, plate: 0x14266A, side: 0x0E1D52, edge: 0xE2E2E2, light: 0xF5F1EB, road: 0xF5F1EB, ghost: 0xB7ADA1 }; /* paleta do Manual da Marca Perazzo */
 const LON0 = 2.35, LAT0 = 48.86, S = 10, CL = Math.cos(LAT0 * Math.PI / 180);
 const X = (lon) => (lon - LON0) * CL * S;
 const Z = (lat) => -(lat - LAT0) * S;
@@ -41,9 +41,9 @@ function dotTexture() {
 }
 function textPlane(text, size, opacity) {
   const c = document.createElement('canvas'); const g = c.getContext('2d');
-  const font = 'italic 500 120px "Bodoni Moda", Didot, Georgia, serif';
+  const font = 'italic 500 120px "Cormorant Garamond", Georgia, serif';
   g.font = font; const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 170;
-  g.font = font; g.fillStyle = '#DDC7A1'; g.textBaseline = 'middle'; g.fillText(text, 20, 88);
+  g.font = font; g.fillStyle = '#F5F1EB'; g.textBaseline = 'middle'; g.fillText(text, 20, 88);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size * w / 170, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; return m;
@@ -65,7 +65,7 @@ export function mount(o) {
   const camera = new THREE.PerspectiveCamera(mobile ? 58 : 42, 1, 0.1, 600);
 
   scene.add(new THREE.HemisphereLight(0x6F86D9, 0x04060F, 0.55));
-  const sun = new THREE.DirectionalLight(0xFFE0B0, 0.9); sun.position.set(-40, 50, 35); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xFFFFFF, 0.9); sun.position.set(-40, 50, 35); scene.add(sun);
 
   // chão e grade de navegação (meridianos e paralelos)
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: C.ground, roughness: 1, metalness: 0 }));
@@ -143,48 +143,22 @@ export function mount(o) {
   // marcadores das paradas: anel + feixe de luz
   const beamMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { col: { value: new THREE.Color(0xF2D7A6) } },
+    uniforms: { col: { value: new THREE.Color(0xF5F1EB) } },
     vertexShader: 'varying float vY; void main(){ vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'precision mediump float; varying float vY; uniform vec3 col; void main(){ gl_FragColor = vec4(col, pow(1.0 - vY, 2.2) * 0.85); }'
   });
   const markers = stops.map((p, k) => {
     const g = new THREE.Group(); g.position.copy(p);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40), new THREE.MeshBasicMaterial({ color: 0xF4DDB0, transparent: true, opacity: 0.9, side: THREE.DoubleSide, toneMapped: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40), new THREE.MeshBasicMaterial({ color: 0xF5F1EB, transparent: true, opacity: 0.9, side: THREE.DoubleSide, toneMapped: false }));
     ring.rotation.x = -Math.PI / 2; g.add(ring);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0xF4DDB0, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.38, 48), new THREE.MeshBasicMaterial({ color: 0xF5F1EB, transparent: true, opacity: 0, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; g.add(halo);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 12, 1, true), beamMat.clone());
     beam.geometry.translate(0, 0.5, 0); beam.scale.y = 1.2; g.add(beam);
     scene.add(g); return { g, ring, halo, beam, k };
   });
 
-  // Torre Eiffel em filigrana, em Paris
-  (function eiffel() {
-    const H = 2.3, seg = [], P = (sx, sz, h) => { const w = 0.5 * Math.pow(1 - h, 2.4) + 0.025; return [sx * w, h * H, sz * w]; };
-    const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
-    const lv = [0, .06, .13, .2, .3, .4, .5, .62, .74, .86, .95];
-    corners.forEach(([sx, sz]) => { for (let i = 0; i < lv.length - 1; i++) seg.push(...P(sx, sz, lv[i]), ...P(sx, sz, lv[i + 1])); });
-    lv.forEach((h, li) => {
-      for (let c = 0; c < 4; c++) {
-        const a = corners[c], b = corners[(c + 1) % 4];
-        seg.push(...P(a[0], a[1], h), ...P(b[0], b[1], h));
-        if (li < lv.length - 1) { const h2 = lv[li + 1]; seg.push(...P(a[0], a[1], h), ...P(b[0], b[1], h2), ...P(b[0], b[1], h), ...P(a[0], a[1], h2)); }
-      }
-    });
-    for (let c = 0; c < 4; c++) { // arcos da base
-      const a = corners[c], b = corners[(c + 1) % 4];
-      for (let i = 0; i < 10; i++) {
-        const t1 = i / 10, t2 = (i + 1) / 10, f = (t) => { const pa = P(a[0], a[1], 0), pb = P(b[0], b[1], 0); return [pa[0] + (pb[0] - pa[0]) * t, Math.sin(t * Math.PI) * 0.2 * H * 0.5, pa[2] + (pb[2] - pa[2]) * t]; };
-        seg.push(...f(t1), ...f(t2));
-      }
-    }
-    seg.push(0, .95 * H, 0, 0, 1.08 * H, 0);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
-    const t = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xF6E2BA, transparent: true, opacity: 0.95, toneMapped: false }));
-    t.position.set(X(2.294), TOP + 0.02, Z(48.858)); scene.add(t);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xFFE7B8, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
-    glow.scale.set(0.28, 0.28, 1); glow.material.opacity = 0.7; glow.position.set(X(2.294), TOP + 1.08 * H, Z(48.858)); scene.add(glow);
-  })();
+  // (sem desenho da Torre Eiffel: o Manual da Marca não usa a torre como grafismo; Paris aparece nas fotos reais)
 
   // o carro: sedã executivo estilizado, laca preta, faróis acesos
   const car = new THREE.Group();
@@ -202,7 +176,7 @@ export function mount(o) {
     fragmentShader: 'precision mediump float; varying vec2 vU; void main(){ float w = abs(vU.x - 0.5) * 2.0; float spread = mix(0.25, 1.0, vU.y); float a = (1.0 - smoothstep(spread * 0.5, spread, w)) * (1.0 - vU.y) * 0.22; gl_FragColor = vec4(1.0, 0.92, 0.75, a); }'
   }));
   beamCone.rotation.x = -Math.PI / 2; beamCone.position.set(0, 0.04, 1.6); car.add(beamCone);
-  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xF2C98C, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const pool = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xE2E2E2, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   pool.scale.set(1.3, 1.3, 1); pool.material.opacity = 0.22; pool.position.y = 0.05; car.add(pool);
   car.scale.setScalar(mobile ? 1.25 : 1); scene.add(car);
 
@@ -236,7 +210,7 @@ export function mount(o) {
     const tc = Math.min(0.9999, Math.max(0.0001, stopParam(state.s)));
     const p = curve.getPointAt(tc), tan = curve.getTangentAt(Math.min(0.999, tc + 0.002)).setY(0).normalize();
     const side = tmp.crossVectors(tan, up).normalize().clone();
-    const close = 1 - sstep(0, 1.1, state.s); // começo bem perto da Torre Eiffel
+    const close = 1 - sstep(0, 1.1, state.s); // começo bem perto de Paris
     const D = (mobile ? 9 : 7.2) - close * (mobile ? 4.2 : 3.4), H = (mobile ? 9.5 : 6.4) - close * (mobile ? 6.4 : 4.1), Sx = (mobile ? 1.5 : 2.6) + close * 1.4;
     tPos.copy(p).addScaledVector(tan, -D).addScaledVector(up, H).addScaledVector(side, Sx);
     tLook.copy(p).addScaledVector(tan, 1.6).addScaledVector(up, close * 1.1);
@@ -267,7 +241,7 @@ export function mount(o) {
       const pulse = (time * 0.8 + m.k * 0.13) % 1;
       m.halo.scale.setScalar(on ? 1 + pulse * 2.2 : 1); m.halo.material.opacity = on ? (1 - pulse) * 0.8 : 0;
       const bh = on ? 4.2 : passed ? 1.6 : 0.9; m.beam.scale.y += (bh - m.beam.scale.y) * 0.08;
-      m.beam.material.uniforms.col.value.setHex(on ? 0xFFE6B5 : 0xC9AF82);
+      m.beam.material.uniforms.col.value.setHex(on ? 0xFFFFFF : 0xB7ADA1);
     });
     // rótulos
     const w = host.clientWidth, h = host.clientHeight;
