@@ -5,74 +5,73 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Perazzo Paris · Assistente para agentes</title>
-<meta name="description" content="Converse com o assistente da Perazzo Paris: traslados, passeios privativos e experiências em Paris, França, Bélgica e Holanda para o seu cliente.">
-<meta name="theme-color" content="#0b0f17">
+<meta name="description" content="Converse com o assistente da Perazzo Paris: transfers privativos, chauffeur, concierge e experiências personalizadas em Paris, na França, na Bélgica e na Holanda para o seu cliente.">
+<meta name="theme-color" content="#091746">
+<link rel="icon" type="image/png" href="../marca/favicon-96.png">
+<link rel="apple-touch-icon" href="../marca/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Perazzo Paris">
 <meta property="og:title" content="Perazzo Paris · Assistente para agentes de viagem">
-<meta property="og:description" content="Traslados, passeios privativos e concierge em Paris, França e Bélgica. Cote na hora, com valores NET: escreva, mande foto ou fale por áudio.">
+<meta property="og:description" content="Transfers privativos, chauffeur, concierge e experiências personalizadas em Paris, na França e na Bélgica. Valores NET na conversa: escreva, mande foto ou fale por áudio.">
 <meta property="og:url" content="https://rottaguide.com/perazzo/chat/">
-<meta property="og:image" content="https://rottaguide.com/perazzo/chat/compartilhar.jpg?v=20261201b">
+<meta property="og:image" content="https://rottaguide.com/perazzo/chat/compartilhar.jpg?v=20261203m">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://rottaguide.com/perazzo/chat/compartilhar.jpg?v=20261201b">
+<meta name="twitter:image" content="https://rottaguide.com/perazzo/chat/compartilhar.jpg?v=20261203m">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#0b0f17; --ink2:#111827; --panel:rgba(17,22,33,.72); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
-  --ivory:#f4efe6; --mute:#9aa3b2; --mute2:#6b7384;
-  --gold:#d4b483; --gold2:#b8955e; --goldsoft:rgba(212,180,131,.14);
-  --me:#d4b483; --meText:#1a1408; --bot:rgba(255,255,255,.055);
-  --ok:#7fd1a8; --rec:#ff5d5d;
-  --r:22px; --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,-apple-system,sans-serif;
+  /* Manual da marca Perazzo v1 (26/11/2026): marinho #091746, preto #080A0D, branco, cinza papel #E2E2E2,
+     off-white #F5F1EB, taupe #B7ADA1 só em detalhe. Champagne é acabamento opcional: fora da tela. */
+  --ink:#091746; --ink2:#0c1d55; --panel:rgba(255,255,255,.045); --line:rgba(245,241,235,.10); --line2:rgba(245,241,235,.20);
+  --ivory:#F5F1EB; --mute:#C9C2B8; --mute2:rgba(245,241,235,.58);
+  --gold:#F5F1EB; --gold2:#E2E2E2; --goldsoft:rgba(245,241,235,.10);
+  --me:#F5F1EB; --meText:#091746; --bot:rgba(255,255,255,.06);
+  --ok:#7fd1a8; --rec:#ff6b6b;
+  --r:22px; --serif:'Cormorant Garamond',Georgia,serif; --sans:'Manrope',system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--ink);color:var(--ivory);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+body{background:var(--ink);color:var(--ivory);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px}
 
 /* fundo: luz de fim de tarde sobre o Sena */
 .ceu{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.ceu::before{content:"";position:absolute;inset:-20%;background:
-  radial-gradient(42% 38% at 18% 22%,rgba(212,180,131,.20),transparent 70%),
-  radial-gradient(36% 40% at 85% 12%,rgba(88,110,170,.22),transparent 70%),
-  radial-gradient(50% 45% at 70% 95%,rgba(160,96,70,.16),transparent 70%);
-  animation:deriva 28s ease-in-out infinite alternate}
-.ceu::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,rgba(11,15,23,.55) 70%,var(--ink))}
+.ceu::before{content:"";position:absolute;inset:-20%;background:radial-gradient(45% 40% at 20% 15%,rgba(245,241,235,.07),transparent 70%)}
+.ceu::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 0,rgba(9,23,70,.55) 70%,var(--ink))}
 @keyframes deriva{to{transform:translate3d(3%,-2%,0) scale(1.06)}}
-.torre{position:absolute;left:7%;bottom:-2%;width:min(30vw,380px);opacity:.10;stroke:var(--gold);fill:none;stroke-width:1}
 
 .palco{position:relative;z-index:1;height:100%;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,560px);gap:clamp(24px,4vw,72px);padding:clamp(20px,3.2vw,48px);max-width:1360px;margin:0 auto}
 
 /* lado da marca */
 .marca{display:flex;flex-direction:column;justify-content:space-between;padding:8px 0;min-width:0}
-.logo{display:flex;align-items:center;gap:12px;font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.logo{display:block;line-height:0}.logo img{width:405px;max-width:100%;height:auto;margin-left:-22px}
 .mono{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);color:var(--gold);font-family:var(--serif);font-style:italic;font-size:20px}
 .logo small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
-.titulo{font-family:var(--serif);font-weight:300;font-size:clamp(40px,5.2vw,76px);line-height:1.02;letter-spacing:-.02em;max-width:12ch}
-.titulo em{font-style:italic;color:var(--gold);font-weight:300}
+.titulo{font-family:var(--serif);font-weight:500;font-size:clamp(40px,5.2vw,76px);line-height:1.02;letter-spacing:-.02em;max-width:12ch}
+.titulo em{font-style:italic;color:var(--ivory);font-weight:500}
 .sub{margin-top:22px;color:var(--mute);font-size:17px;max-width:44ch}
 .provas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--line);padding-top:22px;max-width:620px}
-.provas b{display:block;font-family:var(--serif);font-weight:400;font-size:26px;color:var(--ivory)}
+.provas b{display:block;font-family:var(--serif);font-weight:500;font-size:28px;color:var(--ivory)}
 .provas span{font-size:12.5px;color:var(--mute);line-height:1.4;display:block}
 
 /* o chat */
 .chat{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);box-shadow:0 40px 120px -40px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
 .topo{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
-.av{position:relative;width:42px;height:42px;border-radius:50%;background:linear-gradient(140deg,#2a2f3b,#151a24);border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--serif);font-style:italic;color:var(--gold);font-size:19px;flex:none}
-.av::after{content:"";position:absolute;right:1px;bottom:1px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid #131824}
+.av{position:relative;width:48px;height:64px;flex:none;margin:-8px -4px -8px -6px}.av img{width:48px;height:64px;display:block}
+.av::after{content:"";position:absolute;right:6px;bottom:10px;width:10px;height:10px;border-radius:50%;background:var(--ok);border:2px solid var(--ink)}
 .quem{flex:1;min-width:0}
 .quem b{display:block;font-weight:600;font-size:15px}
 .quem span{font-size:12.5px;color:var(--mute)}
 .quem b,.quem span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:420px){.topo{gap:8px}.quem span{font-size:12px}}
-.pilula{font-size:12px;color:var(--gold);background:var(--goldsoft);border:1px solid rgba(212,180,131,.25);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.pilula{font-size:12px;color:var(--gold);background:var(--goldsoft);border:1px solid rgba(245,241,235,.25);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .icone{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mute);transition:.2s}
 .icone:hover{background:rgba(255,255,255,.06);color:var(--ivory)}
 .icone[aria-pressed="true"]{color:var(--gold);background:var(--goldsoft)}
@@ -81,11 +80,11 @@ input,textarea{font:inherit;color:inherit}
 .fluxo{flex:1;overflow-y:auto;padding:22px 18px 10px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;overscroll-behavior:contain}
 .fluxo>*{flex-shrink:0}
 .fluxo::-webkit-scrollbar{width:6px}.fluxo::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
-.b{max-width:86%;padding:11px 15px;border-radius:20px;font-size:15px;line-height:1.55;animation:entra .35s cubic-bezier(.2,.8,.2,1) both;overflow-wrap:anywhere}
+.b{max-width:86%;padding:11px 15px;border-radius:20px;font-size:16px;line-height:1.55;animation:entra .35s cubic-bezier(.2,.8,.2,1) both;overflow-wrap:anywhere}
 .b.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:6px}
 .b.eu{align-self:flex-end;background:var(--me);color:var(--meText);border-bottom-right-radius:6px;font-weight:500}
 .b a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
-.b.eu a{color:#3b2c0f}
+.b.eu a{color:#091746}
 .b .fotos{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
 .b .fotos img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
 .b .falou{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;opacity:.7;margin-bottom:3px}
@@ -94,15 +93,15 @@ input,textarea{font:inherit;color:inherit}
 .rodape .ouvir{margin-top:0}
 .nota{width:28px;height:26px;border-radius:999px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);transition:.15s}
 .nota svg{width:14px;height:14px}
-.nota:hover{color:var(--gold);border-color:rgba(212,180,131,.35)}
-.nota[aria-pressed="true"]{color:#1a1408;background:var(--gold);border-color:var(--gold)}
+.nota:hover{color:var(--gold);border-color:rgba(245,241,235,.35)}
+.nota[aria-pressed="true"]{color:#091746;background:var(--gold);border-color:var(--gold)}
 .correcao{display:flex;gap:6px;margin-top:8px;width:100%}
 .correcao input{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:13.5px;outline:none}
 .correcao input:focus{border-color:var(--gold)}
-.correcao button{padding:8px 12px;border-radius:10px;background:var(--gold);color:#1a1408;font-size:13px;font-weight:600}
+.correcao button{padding:8px 12px;border-radius:10px;background:var(--gold);color:#091746;font-size:13px;font-weight:600}
 .agradece{font-size:12px;color:var(--mute);margin-top:6px}
 .ouvir{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mute);padding:4px 9px;border-radius:999px;border:1px solid var(--line)}
-.ouvir:hover{color:var(--gold);border-color:rgba(212,180,131,.35)}
+.ouvir:hover{color:var(--gold);border-color:rgba(245,241,235,.35)}
 .ouvir svg{width:13px;height:13px}
 @keyframes entra{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .digitando{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--bot);border:1px solid var(--line);border-radius:20px;border-bottom-left-radius:6px}
@@ -115,8 +114,8 @@ input,textarea{font:inherit;color:inherit}
 .chip:hover{border-color:var(--gold);color:var(--gold);background:var(--goldsoft)}
 
 /* cartões dentro do chat: cadastro e resumo */
-.cartao{align-self:stretch;border:1px solid rgba(212,180,131,.28);background:linear-gradient(180deg,rgba(212,180,131,.08),rgba(212,180,131,.02));border-radius:20px;padding:18px;animation:entra .4s both}
-.cartao h3{font-family:var(--serif);font-weight:400;font-size:21px;margin-bottom:4px}
+.cartao{align-self:stretch;border:1px solid rgba(245,241,235,.28);background:linear-gradient(180deg,rgba(245,241,235,.08),rgba(245,241,235,.02));border-radius:20px;padding:18px;animation:entra .4s both}
+.cartao h3{font-family:var(--serif);font-weight:600;font-size:24px;margin-bottom:4px}
 .cartao p.leve{color:var(--mute);font-size:13.5px;margin-bottom:14px}
 .campos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .campo{display:flex;flex-direction:column;gap:5px}
@@ -126,8 +125,8 @@ input,textarea{font:inherit;color:inherit}
 .campo input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldsoft)}
 .campo input[aria-invalid="true"]{border-color:#e07a6a}
 .aceite{font-size:12px;color:var(--mute2);margin-top:12px;line-height:1.45}
-.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;width:100%;padding:13px 18px;border-radius:14px;background:var(--gold);color:#1a1408;font-weight:600;transition:.2s}
-.botao:hover{background:#e0c394}
+.botao{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;width:100%;padding:13px 18px;border-radius:14px;background:var(--gold);color:#091746;font-weight:600;transition:.2s}
+.botao:hover{background:#FFFFFF}
 .botao:disabled{opacity:.6;cursor:wait}
 .erro{color:#f0a090;font-size:13px;margin-top:10px;min-height:1em}
 .resumo dl{display:grid;gap:12px;margin-top:10px}
@@ -149,21 +148,21 @@ input,textarea{font:inherit;color:inherit}
 .previa img{width:100%;height:100%;object-fit:cover}
 .previa button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;font-size:13px;line-height:1}
 .linha{display:flex;align-items:flex-end;gap:6px;background:rgba(0,0,0,.28);border:1px solid var(--line2);border-radius:20px;padding:6px;transition:.2s}
-.linha:focus-within{border-color:rgba(212,180,131,.5)}
-.linha textarea{flex:1;resize:none;background:none;border:0;outline:none;padding:9px 6px;max-height:140px;min-height:40px;line-height:1.45;font-size:15.5px}
+.linha:focus-within{border-color:rgba(245,241,235,.5)}
+.linha textarea{flex:1;resize:none;background:none;border:0;outline:none;padding:9px 6px;max-height:140px;min-height:40px;line-height:1.45;font-size:16px}
 .linha textarea::placeholder{color:var(--mute2)}
 .acao{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:var(--mute);flex:none;transition:.2s}
 .acao:hover{color:var(--ivory);background:rgba(255,255,255,.06)}
 .acao svg{width:21px;height:21px}
-.enviar{background:var(--gold);color:#1a1408}
-.enviar:hover{background:#e0c394;color:#1a1408}
+.enviar{background:var(--gold);color:#091746}
+.enviar:hover{background:#FFFFFF;color:#091746}
 .enviar:disabled{opacity:.35;cursor:default}
 .mic{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;z-index:3}
 .mic.gravando{background:var(--rec);color:#fff;transform:scale(1.35);box-shadow:0 0 0 0 rgba(255,93,93,.5);animation:pulsa 1.4s infinite}
 .linha [hidden]{display:none!important}
 /* a gravação, como no WhatsApp: segura e fala; solta e vai; arrasta para a esquerda cancela; para cima trava */
 .base{position:relative}
-.gravacao{position:absolute;left:12px;right:64px;top:10px;height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#151a25;border:1px solid var(--line2);border-radius:20px;z-index:2}
+.gravacao{position:absolute;left:12px;right:64px;top:10px;height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#0e2062;border:1px solid var(--line2);border-radius:20px;z-index:2}
 .gravacao[hidden]{display:none}
 .gravacao .ponto{width:10px;height:10px;border-radius:50%;background:var(--rec);animation:pisca 1s infinite;flex:none}
 @keyframes pisca{50%{opacity:.25}}
@@ -173,12 +172,12 @@ input,textarea{font:inherit;color:inherit}
 .gravacao .cancelar{font-size:13px;color:var(--mute);white-space:nowrap;transition:opacity .15s}
 .gravacao .lixo,.gravacao .manda{display:none;width:38px;height:38px;border-radius:12px;place-items:center;flex:none}
 .gravacao .lixo{color:var(--mute)}.gravacao .lixo:hover{color:var(--rec)}
-.gravacao .manda{background:var(--gold);color:#1a1408}
+.gravacao .manda{background:var(--gold);color:#091746}
 .gravacao .lixo svg,.gravacao .manda svg{width:20px;height:20px}
 .gravacao.travada{right:12px}
 .gravacao.travada .lixo,.gravacao.travada .manda{display:grid}
 .gravacao.travada .cancelar{display:none}
-.trava{position:absolute;right:16px;bottom:78px;width:40px;padding:10px 0 8px;border-radius:20px;background:#1d2331;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute);z-index:2;animation:entra .25s both}
+.trava{position:absolute;right:16px;bottom:78px;width:40px;padding:10px 0 8px;border-radius:20px;background:#12266e;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute);z-index:2;animation:entra .25s both}
 .trava[hidden]{display:none}
 .trava svg{width:18px;height:18px}
 .trava .seta{animation:sobe 1.2s infinite}
@@ -186,11 +185,11 @@ input,textarea{font:inherit;color:inherit}
 /* o balão do áudio */
 .b.audio{min-width:230px}
 .tocador{display:flex;align-items:center;gap:10px}
-.tocador .play{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(26,20,8,.14);flex:none}
+.tocador .play{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(9,23,70,.14);flex:none}
 .tocador .play svg{width:16px;height:16px}
 .tocador .barras{flex:1;display:flex;align-items:center;gap:2px;height:28px}
-.tocador .barras i{flex:1;max-width:4px;border-radius:2px;background:rgba(26,20,8,.35);min-height:3px}
-.tocador .barras i.on{background:#1a1408}
+.tocador .barras i{flex:1;max-width:4px;border-radius:2px;background:rgba(9,23,70,.35);min-height:3px}
+.tocador .barras i.on{background:#091746}
 .tocador .dur{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75}
 .transcricao{margin-top:7px;font-size:13px;line-height:1.45;opacity:.8;font-style:italic;font-weight:400}
 /* conheça o site */
@@ -205,13 +204,13 @@ input,textarea{font:inherit;color:inherit}
 .abas svg{width:14px;height:14px}
 .painelBt{display:none}
 @media (max-width:980px){.painelBt{display:grid}}
-.conheca{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:13px 20px;border-radius:999px;border:1px solid rgba(212,180,131,.45);color:var(--gold);text-decoration:none;font-size:14.5px;transition:.25s}
+.conheca{display:inline-flex;align-items:center;gap:10px;margin-top:28px;padding:13px 20px;border-radius:999px;border:1px solid rgba(245,241,235,.45);color:var(--gold);text-decoration:none;font-size:14.5px;transition:.25s}
 .conheca:hover{background:var(--goldsoft);gap:14px}
 @keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(255,93,93,.5)}70%{box-shadow:0 0 0 12px rgba(255,93,93,0)}100%{box-shadow:0 0 0 0 rgba(255,93,93,0)}}
 .dica{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--mute2);padding:8px 6px 0}
 .dica button{color:var(--gold);font-size:11.5px;white-space:nowrap}
 .gravandoTxt{color:var(--rec)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2331;border:1px solid var(--line2);padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:9;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#12266e;border:1px solid var(--line2);padding:10px 16px;border-radius:12px;font-size:13.5px;z-index:9;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .toast[hidden]{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
@@ -230,30 +229,29 @@ input,textarea{font:inherit;color:inherit}
 </head>
 <body>
 <div class="ceu" aria-hidden="true">
-  <svg class="torre" viewBox="0 0 200 400"><path d="M100 10 L100 40 M96 40h8 M92 40 L82 150 M108 40 L118 150 M76 150h48 M82 150 L56 260 M118 150 L144 260 M48 260h104 M56 260 C70 300 76 330 70 395 M144 260 C130 300 124 330 130 395 M70 395 C85 340 115 340 130 395 M88 150 L112 260 M112 150 L88 260 M92 60 L108 120 M108 60 L92 120"/></svg>
 </div>
 
 <main class="palco">
   <section class="marca" aria-label="Perazzo Paris">
     <div class="topoMarca">
-      <div class="logo"><div class="mono">P</div><div>Perazzo Paris<small>Chauffeur &amp; concierge · desde 1997</small></div></div>
+      <div class="logo"><img src="../marca/perazzo_03_horizontal_assinatura_branco.svg" alt="Perazzo · L’excellence en mouvement" width="405" height="147"></div>
       <nav class="abas" aria-label="Chat ou painel"><span aria-current="page">Chat do agente</span><a href="https://rottaguide.com/perazzo/painel/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Painel Perazzo</a></nav>
     </div>
     <div>
       <h1 class="titulo">Seu cliente em Paris, <em>pensado junto</em> com você.</h1>
-      <p class="sub">Assistente para agentes de viagem. Traslados, passeios privativos e experiências em Paris, na França, na Bélgica e na Holanda, com motorista que fala português.</p>
+      <p class="sub">Assistente para agentes de viagem. Transfers privativos, chauffeur, concierge e experiências personalizadas em Paris, na França, na Bélgica e na Holanda, com atendimento em português.</p>
       <a class="conheca" href="https://rottaguide.com/perazzo/site/" target="_blank" rel="noopener">Conheça a Perazzo <span aria-hidden="true">→</span></a>
     </div>
     <div class="provas">
-      <div><b>1997</b><span>franco-brasileira, em Paris</span></div>
-      <div><b>Privativo</b><span>porta a porta, no horário do seu cliente</span></div>
-      <div><b>Em português</b><span>do aeroporto ao último jantar</span></div>
+      <div><b>Família</b><span>trajetória familiar iniciada em 1997</span></div>
+      <div><b>Privativo</b><span>no ritmo e no horário do seu cliente</span></div>
+      <div><b>Em português</b><span>da chegada à partida</span></div>
     </div>
   </section>
 
   <section class="chat" aria-label="Conversa com o assistente">
     <header class="topo">
-      <div class="av" aria-hidden="true">P</div>
+      <div class="av" aria-hidden="true"><img src="../marca/perazzo_07_monograma_branco.svg" alt=""></div>
       <div class="quem"><b>Assistente Perazzo</b><span id="estado">online · responde na hora</span></div>
       <span class="pilula" id="cota" hidden></span>
       <a class="site" href="https://rottaguide.com/perazzo/site/" target="_blank" rel="noopener" title="Conheça o site da Perazzo Paris"><span class="longo">Conheça o</span> site <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
@@ -289,7 +287,7 @@ input,textarea{font:inherit;color:inherit}
         <button class="manda" type="button" id="g-manda" aria-label="Enviar o áudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </div>
       <div class="trava" id="trava" hidden aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 14 5-5 5 5"/></svg></div>
-      <div class="dica"><span id="dica">Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.</span><button type="button" id="quero">Quero a proposta</button></div>
+      <div class="dica"><span id="dica">Respostas na hora. Para a proposta completa, a equipe Perazzo fala com você.</span><button type="button" id="quero">Solicite uma proposta</button></div>
     </div>
   </section>
 </main>

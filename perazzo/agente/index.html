@@ -5,32 +5,34 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Perazzo Paris · Área do agente</title>
-<meta name="theme-color" content="#0b0f17">
+<meta name="theme-color" content="#091746">
+<link rel="icon" type="image/png" href="../marca/favicon-96.png">
+<link rel="apple-touch-icon" href="../marca/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --ink:#0b0f17; --panel:rgba(17,22,33,.72); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
-  --ivory:#f4efe6; --mute:#9aa3b2; --mute2:#6b7384; --gold:#d4b483; --gold2:#b8955e; --goldsoft:rgba(212,180,131,.14);
-  --ok:#7fd1a8; --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,-apple-system,sans-serif;
+  /* Manual da marca Perazzo v1: marinho #091746, off-white #F5F1EB, cinza papel #E2E2E2, taupe só em detalhe; sem dourado */
+  --ink:#091746; --panel:rgba(255,255,255,.045); --line:rgba(245,241,235,.10); --line2:rgba(245,241,235,.20);
+  --ivory:#F5F1EB; --mute:#C9C2B8; --mute2:rgba(245,241,235,.58); --gold:#F5F1EB; --gold2:#E2E2E2; --goldsoft:rgba(245,241,235,.10);
+  --ok:#7fd1a8; --serif:'Cormorant Garamond',Georgia,serif; --sans:'Manrope',system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--ink) radial-gradient(70% 50% at 85% -10%,rgba(212,180,131,.10),transparent 70%) no-repeat;color:var(--ivory);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+body{background:var(--ink);color:var(--ivory);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
 a{color:var(--gold)}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 20px 16px;border-bottom:1px solid var(--line);max-width:860px;margin:0 auto}
-.marca{font-family:var(--serif);font-size:20px;letter-spacing:.01em}
-.marca small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.marca{display:block;line-height:0}.marca img{width:250px;height:auto;display:block;margin-left:-14px}.marca small{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);line-height:1;margin:4px 0 0 0}
 .topo nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .bt{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;padding:9px 16px;font-size:14px;text-decoration:none;color:var(--ivory);transition:border-color .2s,background .2s}
 .bt:hover{border-color:var(--gold)}
-.bt.ouro{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
-.bt.ouro:hover{background:#e0c497}
+.bt.ouro{background:var(--gold);border-color:var(--gold);color:#091746;font-weight:600}
+.bt.ouro:hover{background:#FFFFFF}
 main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
 .entrar{max-width:420px;margin:7vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 26px;backdrop-filter:blur(12px)}
-h1{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.15;letter-spacing:-.01em}
+h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.1;letter-spacing:-.01em}
 h1 em{color:var(--gold);font-style:italic}
 .sub{color:var(--mute);margin-top:10px;font-size:14.5px}
 label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
@@ -47,9 +49,9 @@ input.codigo{letter-spacing:.5em;font-size:24px;text-align:center}
 .lead{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:14px}
 .lead .cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lead .quando{font-size:13px;color:var(--mute)}
-.selo{font-size:12px;letter-spacing:.06em;border-radius:999px;padding:5px 12px;background:var(--goldsoft);color:var(--gold);border:1px solid rgba(212,180,131,.3)}
+.selo{font-size:12px;letter-spacing:.06em;border-radius:999px;padding:5px 12px;background:var(--goldsoft);color:var(--gold);border:1px solid rgba(245,241,235,.3)}
 .selo.fechado{background:rgba(127,209,168,.12);color:var(--ok);border-color:rgba(127,209,168,.3)}
-.resumo{margin-top:14px;white-space:pre-line;font-size:14.5px;color:#e6dfd2;line-height:1.6}
+.resumo{margin-top:14px;white-space:pre-line;font-size:14.5px;color:#F5F1EB;line-height:1.6}
 .resumo b{color:var(--gold);font-weight:600}
 details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;color:var(--gold);font-size:14px;list-style:none}
@@ -58,18 +60,18 @@ summary::before{content:'＋ '}
 details[open] summary::before{content:'－ '}
 .msgs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:14px;white-space:pre-line;line-height:1.5}
-.msg.agente{align-self:flex-end;background:var(--gold);color:#1a1408;border-bottom-right-radius:6px}
+.msg.agente{align-self:flex-end;background:var(--gold);color:#091746;border-bottom-right-radius:6px}
 .msg.perazzo{align-self:flex-start;background:rgba(255,255,255,.055);border-bottom-left-radius:6px}
 .rodape{text-align:center;color:var(--mute2);font-size:12px;margin-top:30px}
 [hidden]{display:none!important}
-@media (max-width:560px){h1{font-size:25px}.topo nav .bt span{display:none}}
+@media (max-width:560px){h1{font-size:32px}.marca img{width:249px}.topo .bt{padding:8px 12px;font-size:13.5px}.topo{padding-left:14px;padding-right:14px}.topo nav .bt span{display:none}}
 </style>
 </head>
 <body>
 <header class="topo">
-  <div class="marca"><small>Área do agente</small>Perazzo Paris</div>
+  <div class="marca"><img src="../marca/perazzo_04_horizontal_reduzido_branco.svg" alt="Perazzo" width="250" height="83"><small>Área do agente</small></div>
   <nav>
-    <a class="bt" href="../chat/">Falar com o assistente</a>
+    <a class="bt" href="../chat/">Assistente</a>
     <button class="bt" id="sair" hidden>Sair</button>
   </nav>
 </header>
@@ -104,11 +106,11 @@ details[open] summary::before{content:'－ '}
   <section id="area" hidden>
     <div class="ola">
       <div><h1 id="ola">Olá!</h1><p id="ola-sub"></p></div>
-      <a class="bt ouro" href="../chat/">Novo pedido no chat</a>
+      <a class="bt ouro" href="../chat/">Solicite uma proposta</a>
     </div>
     <div id="lista"></div>
   </section>
-  <p class="rodape">Perazzo Paris · traslados, passeios privativos e concierge em Paris, França, Bélgica e Holanda</p>
+  <p class="rodape">Perazzo Paris · transfers privativos, chauffeur, concierge e experiências personalizadas</p>
 </main>
 
 <script>
