@@ -128,3 +128,7 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 ## v18 (manual, 04/12)
 - **Manual do app em PDF** (15 páginas): `manual.pdf` (o `como-usar.pdf` antigo agora é o mesmo arquivo). Visão geral, alunos (inscrição com QR Code, entrar, pagar), instrutores (PIN, chamada, avulsa), administração (inscrições, alunos, mensalidades e regras, grade, casas, férias e Agenda do Google, feriados, equipe e PINs, balanço, lojinha, avisos) e perguntas rápidas. Fotos dos painéis com dados de exemplo. Link "Manual do app (PDF)" na entrada e na conta de cada pessoa. Para refazer: `fonte/manual/` (telas.js → montar.py → pdf.js).
 - Correções: a faixa "Protótipo" não aparece mais no app de verdade; o cartão "Ligue os avisos" não fica espremido no celular.
+
+## v19 (urgente, 04/12)
+- **Celular novo não abria Horários, o painel do instrutor nem o do aluno.** O período de férias criado no computador chegava ao celular como "uma coisa só" (em vez de lista) e as telas quebravam. Agora as listas conhecidas sempre chegam como lista, coleção nova tem o tipo descoberto pelas próprias linhas, e o aparelho que já tinha guardado errado se conserta sozinho ao abrir (refaz a lista a partir do banco). Nada errado foi para o banco.
+- Teste: `fonte/teste-celular-ferias.js` (8).

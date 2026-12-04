@@ -12,6 +12,8 @@ const COL_LOCAL = new Set(['v', 'seq', 'pinAdmin', 'vou']);                     
 const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste']);
 const COL_UNICO = new Set(['regras', 'config', 'feriados', 'cats']);
 const COL_CONTEUDO = new Set(['presencas', 'backups', 'enviados', 'turmasFora', 'sessoes']);   /* listas sem id: a linha é o conteúdo */
+const COL_LISTA = new Set(['pacotes', 'alunos', 'pagamentos', 'vendas', 'repLoja', 'fiado', 'lanc', 'repEquipe', 'subs', 'formandos', 'trocas', 'produtos',
+  'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas']);
 const COL_NOVOS_NO_TOPO = new Set(['avisosLivres', 'eventos']);
 /* o que cada papel grava (o banco confere de novo) */
 const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas'])};
@@ -23,12 +25,27 @@ let SOMBRA = lerJ(NK.sombra, {});
 let FILA = lerJ(NK.fila, {});
 let MARCA = lerJ(NK.marca, null);
 let EM_DIA = lerJ(NK.emdia, false);
+function modoDasLinhas(c, ls){
+  if (COL_LISTA.has(c) || COL_MAPA.has(c) || COL_UNICO.has(c) || COL_CONTEUDO.has(c)) return modoCol(c, undefined);
+  const vivas = ls.filter(l => !l.x);
+  if (vivas.length && vivas.every(l => l.i === '_')) return 'unico';
+  if (vivas.every(l => l.d && typeof l.d === 'object' && !Array.isArray(l.d) && l.d.id === l.i)) return 'lista';
+  if (vivas.every(l => /^h[0-9a-z]{6,}$/.test(l.i))) return 'conteudo';
+  return 'mapa';
+}
+/* conserto: aparelho que guardou uma lista do jeito errado (ex.: os períodos de férias) refaz essa lista a partir do banco */
+(function consertarListas(){
+  let quebrou = false;
+  for (const c of COL_LISTA) if (S && S[c] !== undefined && !Array.isArray(S[c])){ S[c] = []; delete SOMBRA[c]; quebrou = true; }
+  if (quebrou){ MARCA = null; gravarNuvem(); try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch(e){} }
+})();
 const NUVEM = {estado:'', erro:'', enviando:false, puxando:false, puxarDeNovo:false, ultima:null, timer:null, orelha:null};
 function gravarNuvem(){ gravarJ(NK.sombra, SOMBRA); gravarJ(NK.fila, FILA); gravarJ(NK.marca, MARCA); gravarJ(NK.emdia, EM_DIA); }
 
 /* hash curto e estável para as listas sem id */
 function hashTxt(s){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return 'h' + (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
 function modoCol(k, v){
+  if (COL_LISTA.has(k)) return 'lista';
   if (COL_MAPA.has(k)) return 'mapa';
   if (COL_UNICO.has(k)) return 'unico';
   if (COL_CONTEUDO.has(k)) return 'conteudo';
@@ -121,7 +138,7 @@ function aplicarLinhas(linhas, primeira){
     const vivas = ls.filter(l => !FILA[c + '\u0001' + l.i]);        /* o que este aparelho ainda vai mandar vale mais */
     const muda = vivas.filter(l => l.x ? (l.i in sb) || primeira : sb[l.i] !== JSON.stringify(l.d));
     if (!muda.length) continue;
-    const modo = modoCol(c, S[c] !== undefined ? S[c] : (muda.find(l => !l.x) || {}).d);
+    const modo = S[c] !== undefined ? modoCol(c, S[c]) : modoDasLinhas(c, ls);
     if (modo === 'unico'){ const l = muda[muda.length - 1]; if (!l.x){ S[c] = l.d; sb._ = JSON.stringify(l.d); } mudou++; continue; }
     if (modo === 'mapa'){ const M = S[c] = (S[c] && typeof S[c] === 'object' && !Array.isArray(S[c])) ? S[c] : {}; muda.forEach(l => { if (l.x){ delete M[l.i]; delete sb[l.i]; } else { M[l.i] = l.d; sb[l.i] = JSON.stringify(l.d); } }); mudou += muda.length; continue; }
     const A = Array.isArray(S[c]) ? S[c] : (S[c] = []);

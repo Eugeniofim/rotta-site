@@ -68,7 +68,7 @@ const TERAPIAS_INICIAIS = () => [
 function semearVazio(){
   const S = {v:VERSAO, regras:regrasIniciais(), config:{pontos:false, linkCartao:'', chavePix:'', drive:null}, feriados:{extra:[], comAula:[]},
     pacotes:[], cats:{novas:[], fora:[]}, alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:{}, seq:1000,
-    formandos:[], consent:{}, pontosAcoes:{}, trocas:[], avisos:{}, caixa:{}, produtos:[], avisosPag:[], backups:[], enviados:[], inscricoes:[], eventos:[], descontos:[], avisosLivres:[],
+    formandos:[], consent:{}, pontosAcoes:{}, trocas:[], avisos:{}, caixa:{}, produtos:[], avisosPag:[], backups:[], enviados:[], inscricoes:[], eventos:[], descontos:[], avisosLivres:[], periodos:[],
     terapias:TERAPIAS_INICIAIS()};
   /* PIN de 6 números de cada instrutor: sorteado, um diferente do outro (a administração manda para cada um) */
   const usados = new Set(), sorteia = () => { let c; do { c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); } while (usados.has(c)); usados.add(c); return c; };

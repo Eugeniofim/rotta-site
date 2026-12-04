@@ -49,13 +49,13 @@ function gravarCasas(){
 /* ---------- quando um horário vale ---------- */
 function pausadaNoPeriodo(t, di){
   if (t.periodo) return false;
-  return (S.periodos || []).some(p => p.de <= di && di <= p.ate && (p.para === 'todas' || (Array.isArray(p.para) && p.para.includes(t.id))));
+  return (Array.isArray(S.periodos) ? S.periodos : []).some(p => p.de <= di && di <= p.ate && (p.para === 'todas' || (Array.isArray(p.para) && p.para.includes(t.id))));
 }
 /* o horário acontece nesse dia? (começou, não acabou e não está parado por um período especial) */
 const vale = (t, di) => !(t.desde && t.desde > di) && !(t.ate && t.ate < di) && !pausadaNoPeriodo(t, di);
 
 /* ---------- períodos ---------- */
-const periodosLista = () => (S.periodos || []).slice().sort((a, b) => a.de < b.de ? -1 : 1);
+const periodosLista = () => (Array.isArray(S.periodos) ? S.periodos : []).slice().sort((a, b) => a.de < b.de ? -1 : 1);
 const especiaisDo = pid => TURMAS.filter(t => t.periodo === pid).sort((a, b) => (a.desde || '').localeCompare(b.desde || '') || a.dia - b.dia || a.h.localeCompare(b.h));
 const textoPara = p => p.para === 'todas' ? 'as aulas normais param' : Array.isArray(p.para) && p.para.length ? `${p.para.length} ${p.para.length === 1 ? 'aula normal para' : 'aulas normais param'}` : 'as aulas normais continuam';
 const todaDia = d => `${[0, 6].includes(d) ? 'todo' : 'toda'} ${DIAS_L[d].toLowerCase()}`;
