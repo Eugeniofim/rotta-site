@@ -44,6 +44,8 @@ function ligarEquipe(){
   Object.values(TURMA).forEach(t => { t.instr = (S.turmaInstr || {})[t.id] || fab[t.id] || t.instr; });
 }
 /* atividades e horários: as de fábrica + as que a administração cadastra (e as que tira) */
+/* segunda primeiro, domingo por último; dentro do dia, pela hora */
+const ordemTurma = t => ((+t.dia + 6) % 7) * 1440 + (parseInt(String(t.h || '').slice(0, 2), 10) || 0) * 60 + (parseInt(String(t.h || '').slice(3, 5), 10) || 0);
 function ligarAtividades(){
   S.atividades = S.atividades || {}; S.turmasNovas = S.turmasNovas || []; S.turmasFora = S.turmasFora || [];
   Object.keys(ATIV).forEach(k => delete ATIV[k]); Object.assign(ATIV, JSON.parse(JSON.stringify(BASE.ativ)));
@@ -54,7 +56,7 @@ function ligarAtividades(){
   const aj = S.turmaAjuste || {};
   const todas = [...BASE.turmasLista.map(t => ({...t})), ...S.turmasNovas.map(t => ({...t}))].map(t => aj[t.id] ? {...t, ...aj[t.id]} : t);
   Object.keys(TURMA).forEach(k => delete TURMA[k]); todas.forEach(t => { TURMA[t.id] = t; });
-  TURMAS.splice(0, TURMAS.length, ...todas.filter(t => !S.turmasFora.includes(t.id) && ATIV[t.atv]));
+  TURMAS.splice(0, TURMAS.length, ...todas.filter(t => !S.turmasFora.includes(t.id) && ATIV[t.atv]).sort((a, b) => ordemTurma(a) - ordemTurma(b)));
 }
 ligarCats();
 ligarAtividades();

@@ -140,3 +140,8 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - **Editar formulários:** Inscrições → "Editar formulários" (e atalho na inscrição no balcão). Para Yoga, Aquarela e violão, e Musicalização: mudar o texto das perguntas, marcar obrigatória, esconder (nome, nascimento, celular, responsável, imagem e termos sempre aparecem), adicionar pergunta (curta, longa ou escolha), trocar o termo, a mensagem final e a política de privacidade, e "Voltar ao original". Fica em `formsAjuste` (só o que mudou); instrutoras e alunos também recebem.
 - **Mais de uma atividade:** é uma inscrição por atividade (cada uma tem a sua ficha). A tela final tem "Inscrever em outra atividade", com os dados pessoais já preenchidos; de adulto para musicalização, quem se inscreveu vira o responsável.
 - Testes: `fonte/teste-inscricao-v20.js` (38; precisa de um `catalogo.json` ao lado, tirado de `anirvana.catalogo()`), `fonte/teste-novidades.js` e `fonte/teste-v8-pedidos-dessa.js` atualizados.
+
+## v21 (horários, 04/12)
+- **Horários em ordem em todo o app:** segunda a sábado (domingo por último) e, dentro do dia, pela hora. Vale para o cartão de cada atividade do aluno, a inscrição, "Outros horários de yoga" e as demais listas.
+- **Grade da semana para o aluno (celular e computador):** Início → aba "Horários" (e botão "Grade da semana" em Aulas). Mostra todas as aulas de horário fixo com hora, casa e quem dá; as aulas da própria pessoa em destaque; no celular, um dia embaixo do outro. Se houver férias nos próximos 45 dias, aparece o aviso com as aulas especiais (toque para abrir a lista).
+- Teste: `fonte/teste-horarios-aluno-v21.js` (17; usa o mesmo `catalogo.json`).
