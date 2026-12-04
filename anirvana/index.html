@@ -1365,6 +1365,13 @@ function valorMat(S, m){
 const somaMes = (mes, n) => { const d = pd(mes + '-01'); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 /* os últimos n meses até o mês de hoje (no app valendo); na demonstração, os meses da planilha + ago–out */
 const mesesRecentes = (n, demo) => VALENDO ? Array.from({length:n}, (_, i) => somaMes(MES_ATUAL, i - n + 1)) : demo;
+/* aula avulsa ou experimental: yoga e particular têm o seu; as outras, o que a administração pôs em Regras */
+function valorAvulsa(atv){
+  if (atv === 'particular') return (S.regras.planosPart || {}).avulsa ?? PLANOS_PART.avulsa.preco;
+  const v = atv && atv !== 'yoga' ? (S.regras.avulsaAtv || {})[atv] : null;
+  return v > 0 ? +v : S.regras.planos.avulsa;
+}
+const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => cobre(p, mes) ? [(p.meses || 1) > 1 ? {...p, mes, valor:r2(p.valor / p.meses)} : p] : []); }
@@ -2173,7 +2180,7 @@ function vMensAlunos(){
     <div class="stat"><span class="k">${ic('badge-check','sm')}Wellhub e GoGood</span><span class="v">${brl0(platTot)}</span><span class="d">${plat.map(x => `${x.nome}: ${x.n} ${x.n === 1 ? 'aula' : 'aulas'} × ${brl(S.regras.planos[x.k])}`).join(' · ')}</span></div>
   </div>
   ${(() => { const av_ = S.presencas.filter(p => !p.a && p.t === 'avulsa' && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === MES_ATUAL && p.nome !== 'Visitante'), deve = av_.filter(p => !p.pago || p.pago === 'depois');
-    return av_.length ? `<div class="card"><div class="card-h"><div><h3>Aulas avulsas de ${nomeMes(MES_ATUAL).toLowerCase()}</h3><span class="sub">${av_.length} ${av_.length === 1 ? 'aula' : 'aulas'} · ${brl(S.regras.planos.avulsa)} cada${deve.length ? ` · <b style="color:var(--warn)">${deve.length} para receber</b>` : ''}</span></div></div>
+    return av_.length ? `<div class="card"><div class="card-h"><div><h3>Aulas avulsas de ${nomeMes(MES_ATUAL).toLowerCase()}</h3><span class="sub">${av_.length} ${av_.length === 1 ? 'aula' : 'aulas'} · cada uma pelo valor avulso da atividade${deve.length ? ` · <b style="color:var(--warn)">${deve.length} para receber</b>` : ''}</span></div></div>
       <div class="list">${av_.slice().sort((x, y) => (x.pago && x.pago !== 'depois') - (y.pago && y.pago !== 'depois')).map(p => { const au = S.aulas[p.s], t = TURMA[au.turma]; return `<div class="li">${av(p.nome)}<div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${dataBR(au.d)} · ${t ? nomeTurma(t) + ' ' + t.h : ''}${p.tel ? ' · ' + escapeH(p.tel) : ''}</span></div><div class="end">${p.pago && p.pago !== 'depois' ? `<span class="pill ok">${ic('check')}${p.pago}</span>` : `<button class="btn sec sm" data-act="avulsaReceber" data-v="${escapeH(p.s + '|' + p.nome)}" data-x="pix">Recebi</button>`}</div></div>`; }).join('')}</div></div>` : ''; })()}
   <div class="card">
     <div class="chips" style="margin-bottom:10px">${[['todos','Todos'],['analise','Para confirmar'],['atrasado','Atrasados'],['avencer','A vencer'],['pago','Pagos'],['plataforma','Wellhub e GoGood']].map(([k,l]) => `<button class="chip ${UI.mensSt===k?'on':''}" data-act="mensSt" data-v="${k}">${l} <span class="n">${cont(k)}</span></button>`).join('')}</div>
@@ -2231,18 +2238,22 @@ function vFechamento(){
   <div class="card"><div class="card-h"><div><h3>Repasses da equipe · ${nomeMes(mes)}</h3><span class="sub">Quanto pagar a cada pessoa, já somando tudo o que ela dá no Espaço</span></div></div>
     <div class="list">${reps.map(r => `<div class="li">${av(r.nome)}<div class="main-c"><span class="t">${r.nome}</span><span class="s">${r.itens.map(i => `${i.lab} ${brl(i.v)}`).join(' · ')}</span><span class="s">Pix ${PESSOA[r.id].pix}</span></div><div class="end"><b class="num" style="font-size:16px">${brl(r.total)}</b>${r.pago ? `<span class="pill ok">${ic('check')}Pago ${dataBR(r.pago.d)}</span>` : fy.fonte==='planilha' ? '<span class="pill neu">fechado na planilha</span>' : `<button class="btn ok sm" data-act="pagarEquipe" data-v="${r.id}" data-mes="${mes}">Marcar pago</button>`}</div></div>`).join('')}</div></div>`;
 }
+const linhaAvulsa = (k, a) => { const v = (S.regras.avulsaAtv || {})[k]; return `<div class="li"><span class="ico-b" style="color:${a.hex}">${ic('ticket')}</span><div class="main-c"><span class="t">${escapeH(a.curto)} · aula avulsa ou experimental</span><span class="s">por aula</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" placeholder="a definir" aria-label="Aula avulsa de ${escapeH(a.curto)}" data-act-in="precoAvulsa" data-atv="${k}" value="${v > 0 ? (+v).toFixed(2).replace('.',',') : ''}"></div></div>`; };
 function vRegras(){
   const t = taxasYoga(S.regras.planos, S.regras.pct.yoga);
   return `
   <div class="grid g2">
     <div class="card"><div class="card-h"><div><h3>Planos de yoga</h3><span class="sub">Mudou o preço, o valor de cada presença se ajusta sozinho</span></div></div>
-      <div class="list">${Object.entries(PLANOS_YOGA).map(([k,p]) => `<div class="li"><div class="main-c"><span class="t">${p.nome}</span><span class="s">Cada presença vale <b class="num">${brl(t[k])}</b> para a instrutora${p.sem?` · ${Math.round(S.regras.pct.yoga*100)}% ÷ ${p.sem*4} aulas`:''}</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" id="pl-${k}" data-act-in="preco" data-v="${k}" value="${S.regras.planos[k].toFixed(2).replace('.',',')}" aria-label="Preço ${p.nome}"></div></div>`).join('')}</div></div>
+      <div class="list">${Object.entries(PLANOS_YOGA).map(([k,p]) => `<div class="li"><div class="main-c"><span class="t">${p.nome}</span><span class="s">Cada presença vale <b class="num">${brl(t[k])}</b> para a instrutora${p.sem?` · ${Math.round(S.regras.pct.yoga*100)}% ÷ ${p.sem*4} aulas`:''}</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" id="pl-${k}" data-act-in="preco" data-v="${k}" value="${S.regras.planos[k].toFixed(2).replace('.',',')}" aria-label="Preço ${p.nome}"></div></div>`).join('')}</div>
+      <div class="eyebrow" style="margin:16px 0 4px">Aula vazia do yoga</div><p class="small muted" style="margin:0 0 8px">Quanto a instrutora recebe quando ninguém vem.</p>
+      <div class="grid g2"><div class="field"><label for="rgVazia">Mês normal</label><input class="inp num" id="rgVazia" data-act-in="vazia" data-v="aulaVazia" value="${S.regras.aulaVazia.toFixed(2).replace('.',',')}"></div>
+      <div class="field"><label for="rgVaziaF">Férias e feriadões</label><input class="inp num" id="rgVaziaF" data-act-in="vazia" data-v="aulaVaziaFerias" value="${S.regras.aulaVaziaFerias.toFixed(2).replace('.',',')}"></div></div></div>
     <div class="card"><div class="card-h"><div><h3>Yoga particular</h3><span class="sub">Valores 2026 · presencial ou online</span></div></div>
       <div class="list">${Object.entries(PLANOS_PART).map(([k,p]) => `<div class="li"><div class="main-c"><span class="t">${p.nome}</span><span class="s">${k === 'avulsa' ? 'por aula' : 'por mês'} · a professora recebe ${Math.round((S.regras.pct.particular ?? .7)*100)}%</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" aria-label="Valor ${p.nome}" data-act-in="precoPart" data-v="${k}" value="${((S.regras.planosPart || {})[k] ?? p.preco).toFixed(2).replace('.',',')}"></div></div>`).join('')}</div></div>
     <div class="card"><div class="card-h"><div><h3>Mensalidade das outras atividades</h3><span class="sub">Mudou aqui, muda na inscrição e na cobrança de quem paga o valor normal</span></div></div>
-      <div class="list">${Object.entries(ATIV).filter(([k]) => !['yoga','particular'].includes(k)).map(([k, a]) => PLANOS_ATV[k]
+      <div class="list">${Object.entries(ATIV).filter(([k]) => !['yoga','particular'].includes(k)).map(([k, a]) => (PLANOS_ATV[k]
         ? Object.entries(PLANOS_ATV[k]).map(([pk, p]) => `<div class="li"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div class="main-c"><span class="t">${escapeH(a.curto)} · ${p.nome}</span><span class="s">por mês</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" placeholder="a definir" aria-label="Valor ${escapeH(a.curto)} ${p.nome}" data-act-in="precoAtv" data-atv="${k}" data-k="${pk}" value="${(((S.regras.planosAtv || {})[k] || {})[pk] ?? '') === '' ? '' : (+S.regras.planosAtv[k][pk]).toFixed(2).replace('.',',')}"></div></div>`).join('')
-        : `<div class="li"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">por mês</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" placeholder="a definir" aria-label="Valor ${escapeH(a.nome)}" data-act-in="precoAtv" data-atv="${k}" value="${a.valor ? (+a.valor).toFixed(2).replace('.',',') : ''}"></div></div>`).join('')}</div></div>
+        : `<div class="li"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">por mês</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" placeholder="a definir" aria-label="Valor ${escapeH(a.nome)}" data-act-in="precoAtv" data-atv="${k}" value="${a.valor ? (+a.valor).toFixed(2).replace('.',',') : ''}"></div></div>`) + linhaAvulsa(k, a)).join('')}</div></div>
     <div class="card"><div class="card-h"><div><h3>Pacotes</h3><span class="sub">Vários meses pagos de uma vez (ex.: 3 meses de yoga)</span></div><button class="btn sec sm" data-act="pacote">${ic('plus','sm')}Novo pacote</button></div>
       <div class="list">${(S.pacotes || []).map(p => `<div class="li tap" data-act="pacote" data-v="${p.id}" role="button" tabindex="0"><span class="ico-b" style="color:${ATIV[p.atv]?.hex || 'var(--pri)'}">${ic('package')}</span><div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${ATIV[p.atv]?.curto || p.atv}${p.plano ? ' ' + p.plano : ''} · ${p.meses} meses · ${brl(p.valor)} (${brl(p.valor / p.meses)} por mês)</span></div>${ic('pencil','sm')}</div>`).join('') || '<p class="small muted">Nenhum pacote ainda. Crie um e ele aparece na hora de receber e para o aluno pagar.</p>'}</div></div>
     <div class="card"><div class="card-h"><div><h3>Formas de pagamento</h3><span class="sub">Pix sem taxa · cartão pelo link, com acréscimo</span></div></div>
@@ -2252,11 +2263,9 @@ function vRegras(){
       <p class="small muted">O comprovante chega pelo WhatsApp do Espaço (${ESPACO.tel}). Quem dá baixa é sempre a administração.</p></div>
     <div class="card"><div class="card-h"><div><h3>Parte da equipe por atividade</h3><span class="sub">O resto fica com o Espaço</span></div></div>
       <div class="list">${Object.entries(ATIV).map(([k,a]) => `<div class="li"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div class="main-c"><span class="t">${a.nome}</span><span class="s">Espaço fica com ${Math.round((1-S.regras.pct[k])*100)}%</span></div><div style="width:96px" class="row"><input class="inp num" style="height:42px;text-align:right" inputmode="numeric" id="pct-${k}" data-act-in="pct" data-v="${k}" value="${Math.round(S.regras.pct[k]*100)}" aria-label="Porcentagem da equipe em ${a.nome}"><span class="muted">%</span></div></div>`).join('')}</div></div>
-    <div class="card"><div class="card-h"><div><h3>Aula vazia</h3><span class="sub">Quanto a instrutora recebe quando ninguém vem</span></div></div>
-      <div class="grid g2"><div class="field"><label for="rgVazia">Mês normal</label><input class="inp num" id="rgVazia" data-act-in="vazia" data-v="aulaVazia" value="${S.regras.aulaVazia.toFixed(2).replace('.',',')}"></div>
-      <div class="field"><label for="rgVaziaF">Férias e feriadões</label><input class="inp num" id="rgVaziaF" data-act-in="vazia" data-v="aulaVaziaFerias" value="${S.regras.aulaVaziaFerias.toFixed(2).replace('.',',')}"></div></div>
+    <div class="card"><div class="card-h"><div><h3>Mensalidade atrasada</h3></div></div>
       <p class="small muted" style="margin-top:10px">Mensalidade atrasada: multa de 2% e juros de 1% ao mês, no máximo. O banco de dados recusa valores acima disso.</p>
-      <p class="small muted" style="margin-top:6px">Os meses que vieram da planilha (jan–mar) continuam com as regras da época. As novas regras valem do mês aberto em diante.</p></div>
+      ${VALENDO ? '' : '<p class="small muted" style="margin-top:6px">Os meses que vieram da planilha (jan–mar) continuam com as regras da época. As novas regras valem do mês aberto em diante.</p>'}</div>
     ${cardBackup()}
   </div>`;
 }
@@ -2281,7 +2290,7 @@ function vEscolaAlunos(){
 function vGrade(meu){
   const dias = [1,2,3,4,5,6];
   return `<div class="card"><div class="card-h"><div><h3>Grade da semana</h3><span class="sub">${meu ? 'Suas aulas em destaque. Toque numa delas para ver a chamada ou pedir troca.' : 'Toque no lápis para mudar dia, hora, casa ou quem dá'}</span></div>${meu ? '' : `<div class="row wrap" style="gap:6px"><button class="btn ghost sm" data-act="casas">${ic('house','sm')}Casas</button><button class="btn sec sm" data-act="editarTurma" data-v="">${ic('plus','sm')}Novo horário</button></div>`}</div>
-    <div class="week">${dias.map(d => `<div class="day"><h4 class="${HOJE.getDay()===d?'today':''}"><span>${DIAS[d]}</span></h4><div>${TURMAS.filter(t => t.dia === d && !t.periodo).sort((a,b)=>a.h.localeCompare(b.h)).map(t => { const mine = meu && t.instr === meu; const n = t.aluno ? 1 : matriculadosNaTurma(S,t.id).length;
+    <div class="week">${dias.map(d => `<div class="day"><h4 class="${HOJE.getDay()===d?'today':''}"><span>${DIAS[d]}</span></h4><div>${TURMAS.filter(t => t.dia === d && !t.periodo && (meu || !t.aluno)).sort((a,b)=>a.h.localeCompare(b.h)).map(t => { const mine = meu && t.instr === meu; const n = t.aluno ? 1 : matriculadosNaTurma(S,t.id).length;
       const slot = `<button class="slot ${meu ? (mine?'mine':'dim') : ''}" style="--c:${ATIV[t.atv].hex}" ${(!meu||mine)?`data-act="${meu?'minhaTurma':'verTurma'}" data-v="${t.id}"`:'tabindex="-1"'}><span class="tiny muted">${t.h} · ${escapeH(t.sala)}</span><b>${escapeH(nomeTurma(t))}</b><span class="tiny">${escapeH((PESSOA[t.instr] || {nome:'—'}).nome)} · ${n} ${n===1?'aluno':'alunos'}</span></button>`;
       return meu ? slot : `<div class="slot-w">${slot}<button class="slot-ed" data-act="editarTurma" data-v="${t.id}" aria-label="Editar ${escapeH(nomeTurma(t))} de ${DIAS[t.dia]} ${t.h}">${ic('pencil','sm')}</button></div>`; }).join('')}</div></div>`).join('')}</div>
     <p class="small muted" style="margin-top:6px">Inglês, massagem terapêutica e terapias integrais não entram na grade: são lançados à mão no balanço.</p></div>
@@ -4239,7 +4248,7 @@ function vAtividadesAdmin(){
     return `<div class="card" style="border-top:4px solid ${a.hex}"><div class="card-h"><div class="row" style="gap:12px;min-width:0"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div style="min-width:0"><h3>${escapeH(a.nome)}</h3><span class="sub">${FORMULARIOS[formDe(k)].crianca ? 'ficha de criança' : 'ficha do yoga'} · equipe ${Math.round((S.regras.pct[k] ?? .7) * 100)}% · ${a.vis === 'escolhido' ? 'só a professora escolhida vê' : 'todas da atividade veem'}</span></div></div><button class="iconbtn" data-act="editarAtividade" data-v="${k}" aria-label="Editar ${escapeH(a.nome)}">${ic('pencil','sm')}</button></div>
       <p class="small muted">${escapeH(a.desc || '')}</p>
       <div class="row wrap small" style="gap:8px;margin:8px 0"><span class="pill neu">${ic('users')}${nAl(k)} alunos</span><span class="pill neu">${ic('wallet')}${k === 'yoga' ? 'planos de 1x a 4x' : a.valor ? brl(a.valor) + '/mês' : 'valor a definir'}</span><span class="pill neu">${ic('hand-heart')}${prof.map(p => p.nome).join(', ') || 'sem professora'}</span></div>
-      ${a.vis !== 'escolhido' ? `<div class="eyebrow" style="margin:6px 0">Horários</div><div class="row wrap" style="gap:6px">${ts.map(t => `<span class="chip" style="height:34px">${DIAS[t.dia]} ${t.h} · ${escapeH(PESSOA[t.instr]?.nome || '—')}<button class="x-mini" data-act="tirarHorario" data-v="${t.id}" aria-label="Tirar o horário ${DIAS[t.dia]} ${t.h}">${ic('x','sm')}</button></span>`).join('') || '<span class="small muted">Nenhum horário ainda.</span>'}<button class="btn ghost sm" data-act="novoHorario" data-v="${k}">${ic('plus','sm')}Horário</button></div>` : '<p class="small muted">Aula particular: o horário é combinado com a professora.</p>'}
+      ${a.vis !== 'escolhido' && !combinado(k) ? `<div class="eyebrow" style="margin:6px 0">Horários</div><div class="row wrap" style="gap:6px">${ts.map(t => `<span class="chip" style="height:34px">${DIAS[t.dia]} ${t.h} · ${escapeH(PESSOA[t.instr]?.nome || '—')}<button class="x-mini" data-act="tirarHorario" data-v="${t.id}" aria-label="Tirar o horário ${DIAS[t.dia]} ${t.h}">${ic('x','sm')}</button></span>`).join('') || '<span class="small muted">Nenhum horário ainda.</span>'}<button class="btn ghost sm" data-act="novoHorario" data-v="${k}">${ic('plus','sm')}Horário</button></div>` : `<p class="small muted">Horário combinado com ${prof.length === 1 ? escapeH(prof[0].nome) : 'quem dá a aula'}: marque o dia e a hora na ficha de cada aluno (toque no aluno → Editar). Aparece na agenda de quem dá a aula, não na grade da Escola.</p>`}
     </div>`; }).join('')}</div>
   <div class="card" style="border-top:4px solid var(--folha)"><div class="card-h"><div><h3>Terapias com hora marcada</h3><span class="sub">Aparecem na aba Terapias do aluno, com o botão do WhatsApp de quem atende. O valor é lançado à mão no balanço.</span></div><button class="btn sec sm" data-act="terapia">${ic('plus','sm')}Nova terapia</button></div>
     <div class="list">${(S.terapias || []).map(t => `<div class="li tap" data-act="terapia" data-v="${t.id}" role="button" tabindex="0"><span class="ico-b">${ic(t.icon || 'heart')}</span><div class="main-c"><span class="t">${escapeH(t.nome)}</span><span class="s">${t.quem ? 'com ' + escapeH(t.quem) : 'terapeuta a definir'} · WhatsApp ${escapeH(mascCel(soDig(t.whats || ESPACO.whats).replace(/^55(?=\d{10,11}$)/, '')))}</span></div>${ic('pencil','sm')}</div>`).join('') || '<p class="small muted">Nenhuma terapia cadastrada.</p>'}</div></div>`;
@@ -4338,7 +4347,7 @@ function folhaHorario(atv){
   abrirFolha(`${folhaCab(`Horário de ${escapeH(ATIV[atv].curto)}`, 'Entra na grade, na chamada da professora e na inscrição.')}
   <form class="stack" id="fHorario" data-atv="${atv}">
     <div class="field"><label>Dia</label><div class="optgrid">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="opt ${d === 1 ? 'on' : ''}" data-act="opt" data-grp="hrDia" data-v="${d}"><span>${DIAS_L[d]}</span></button>`).join('')}</div><input type="hidden" id="hrDia" value="1"></div>
-    <div class="grid g2"><div class="field"><label for="hrHora">Hora</label><input class="inp" type="time" id="hrHora" value="18:30"></div><div class="field"><label for="hrSala">Sala</label><input class="inp" id="hrSala" value="Sala Sol" maxlength="30"></div></div>
+    <div class="grid g2"><div class="field"><label for="hrHora">Hora</label><input class="inp" type="time" id="hrHora" value="18:30"></div><div class="field"><label for="hrSala">Casa</label><input class="inp" id="hrSala" list="hrSalas" value="${escapeH(salaPadrao(atv))}" maxlength="30"><datalist id="hrSalas">${salasLista().map(s => `<option value="${escapeH(s)}">`).join('')}</datalist></div></div>
     <div class="field"><label>Quem dá</label><div class="optgrid">${todos.map((p, i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="hrInstr" data-v="${p.id}"><span>${escapeH(p.nome)}</span></button>`).join('')}</div><input type="hidden" id="hrInstr" value="${todos[0]?.id || ''}">${quem.length ? '' : `<span class="help">Ninguém da equipe dá ${escapeH(ATIV[atv].curto.toLowerCase())} ainda: quem você escolher passa a dar.</span>`}</div>
     <div class="sheet-foot"><button type="button" class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" type="submit">${ic('check')}Pôr na grade</button></div>
   </form>`);
@@ -4511,6 +4520,8 @@ function gravarEdAluno(f){
   salvar(); reRender(); folhaAluno(a.id); avisar(`Cadastro de ${nome.split(' ')[0]} salvo`, 'check');
 }
 /* opções de plano de cada atividade */
+/* horário combinado com o professor (aquarela, particular, violão…): marcado na ficha de cada aluno */
+const combinado = k => !!(ATIV[k] && (k === 'particular' || ATIV[k].combinar || ATIV[k].turma === false));
 function planosDe(atv){
   if (atv === 'yoga') return Object.entries(PLANOS_YOGA).map(([k, p]) => ({k, campo:'plano', nome:p.nome, v:S.regras.planos[k]}));
   if (atv === 'particular') return Object.entries(PLANOS_PART).map(([k, p]) => ({k, campo:'planoPart', nome:p.nome, v:(S.regras.planosPart || {})[k] ?? p.preco}));
@@ -4524,14 +4535,16 @@ function folhaMat(aid, mid, atvNova){
     abrirFolha(`${folhaCab('Outra atividade', escapeH(a.nome))}<div class="optgrid">${Object.entries(ATIV).map(([k, x]) => `<button type="button" class="opt" data-act="matNova" data-v="${a.id}" data-x="${k}">${ic(x.icon)}<span>${escapeH(x.curto)}</span></button>`).join('')}</div>`); return;
   }
   const ps = planosDe(atv), atual = m ? (m.plano || m.planoPart || m.planoAtv || '') : (ps[0] || {}).k || '';
-  const turmas = TURMAS.filter(t => t.atv === atv && !t.aluno && !t.periodo), sel = new Set(m ? m.turmas : []);
-  const quem = EQUIPE.filter(p => p.ativo !== false && p.atvs.includes(atv)), escolhe = atv === 'particular' || ATIV[atv].vis === 'escolhido';
+  const comb = combinado(atv), slots = comb ? (m ? m.turmas : []).map(id => TURMA[id]).filter(t => t && t.aluno === a.id) : [];
+  const turmas = comb ? [] : TURMAS.filter(t => t.atv === atv && !t.aluno && !t.periodo), sel = new Set(m ? m.turmas : []);
+  const quem = EQUIPE.filter(p => p.ativo !== false && p.atvs.includes(atv)), escolhe = comb || atv === 'particular' || ATIV[atv].vis === 'escolhido';
   const stM = m ? m.status || 'ativo' : 'ativo';
   abrirFolha(`${folhaCab(m ? `${escapeH(ATIV[atv].curto)} · ${escapeH(a.nome.split(' ')[0])}` : `Nova: ${escapeH(ATIV[atv].curto)}`, 'Plano, horários, vencimento e forma de pagar')}
   <form class="stack" id="fMat" data-a="${a.id}" data-id="${m ? m.id : ''}" data-atv="${atv}">
     ${ps.length ? `<div class="field"><label>Plano</label><div class="optgrid">${ps.map(p => `<button type="button" class="opt ${p.k === atual ? 'on' : ''}" data-act="opt" data-grp="mtPlano" data-v="${p.k}"><span>${escapeH(p.nome)}${p.v ? `<br><b class="num">${brl(p.v)}</b>` : ''}</span></button>`).join('')}</div><input type="hidden" id="mtPlano" value="${escapeH(atual)}"></div>`
       : `<div class="field"><label>Mensalidade</label><p class="small"><b class="num">${(v => v > 0 ? brl(v) : 'a definir')(m && m.valor > 0 ? m.valor : precoAtv(atv))}</b> <span class="muted">· o valor vem de Mensalidades → Regras. Desconto só para este aluno: "Ajustar valor" na ficha.</span></p></div>`}
     ${turmas.length ? `<div class="field"><label>Horários</label><div class="optgrid">${turmas.map(t => `<button type="button" class="opt ${sel.has(t.id) ? 'on' : ''}" data-act="optMulti" data-grp="mtTur" data-v="${t.id}"><span>${DIAS[t.dia]} ${t.h}<br><span class="tiny muted">${escapeH((PESSOA[t.instr] || {nome:''}).nome)} · ${escapeH(t.sala)}</span></span></button>`).join('')}</div><input type="hidden" id="mtTur" value="${[...sel].join(',')}"></div>` : ''}
+    ${comb ? `<div class="field"><label>Horário combinado</label>${[0, 1, 2].map(i => { const t = slots[i]; return `<div class="row" style="gap:8px;margin-top:${i ? 6 : 0}px"><select class="inp" id="cbDia${i}" aria-label="Dia ${i + 1}"><option value="">—</option>${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}" ${t && t.dia === d ? 'selected' : ''}>${DIAS_L[d]}</option>`).join('')}</select><input class="inp" type="time" id="cbHora${i}" value="${t ? t.h : ''}" aria-label="Hora ${i + 1}" style="max-width:150px"></div>`; }).join('')}<span class="help">Aparece na agenda de quem dá a aula e nas próximas aulas do aluno. Não entra na grade da Escola. Deixe em branco se ainda não combinaram.</span></div>` : ''}
     ${escolhe && quem.length ? `<div class="field"><label>Com quem</label><div class="optgrid">${quem.map(p => `<button type="button" class="opt ${m && m.instr === p.id ? 'on' : ''}" data-act="opt" data-grp="mtInstr" data-v="${p.id}"><span>${escapeH(p.nome)}</span></button>`).join('')}</div><input type="hidden" id="mtInstr" value="${m && m.instr ? m.instr : ''}"></div>` : ''}
     <div class="grid g2">
       <div class="field"><label for="mtVenc">Vence no dia</label><input class="inp num" id="mtVenc" inputmode="numeric" maxlength="2" value="${m ? m.venc : Math.min(28, HOJE.getDate())}"></div>
@@ -4547,9 +4560,24 @@ function gravarMat(f){
   const turmas = ($('#mtTur')?.value || '').split(',').filter(Boolean), venc = Math.max(1, Math.min(28, +$('#mtVenc').value || 10));
   const instr = $('#mtInstr') ? $('#mtInstr').value || null : null;
   if ((atv === 'particular' || ATIV[atv].vis === 'escolhido') && $('#mtInstr') && !instr){ avisar('Escolha com quem', 'circle-alert'); return; }
+  const m0 = f.dataset.id && a.mats.find(x => x.id === f.dataset.id), mid = m0 ? m0.id : `${a.id}-${novoId().slice(-5)}`;
+  if (combinado(atv)){
+    const slots = [0, 1, 2].map(i => ({dia:$('#cbDia' + i)?.value ?? '', h:$('#cbHora' + i)?.value || ''})).filter(x => x.dia !== '' && /^\d{2}:\d{2}$/.test(x.h));
+    if (slots.length && !instr){ avisar('Escolha com quem é a aula', 'circle-alert'); return; }
+    S.turmasNovas = S.turmasNovas || [];
+    const antes = (m0 ? m0.turmas : []).filter(id => (TURMA[id] || {}).aluno === a.id);
+    const ids = slots.map(x => {
+      const id = `cb-${mid}-${x.dia}${x.h.replace(':', '')}`, dt = {id, atv, dia:+x.dia, h:x.h, instr, sala:salaPadrao(atv), aluno:a.id, nome:`${ATIV[atv].curto} · ${a.nome.split(' ')[0]}`};
+      const ex = S.turmasNovas.find(t => t.id === id); if (ex) Object.assign(ex, dt); else S.turmasNovas.push(dt);
+      S.turmasFora = (S.turmasFora || []).filter(z => z !== id); return id;
+    });
+    const sai = antes.filter(id => !ids.includes(id)); if (sai.length) S.turmasFora = [...new Set([...(S.turmasFora || []), ...sai])];
+    turmas.splice(0, turmas.length, ...ids);
+    ligarAtividades(); ligarEquipe();
+  }
   const dados = {plano:null, planoPart:null, planoAtv:null, valor:null, turmas, venc, metodo:$('#mtMet').value, instr, ...(p ? {[p.campo]:k} : {valor: (f.dataset.id && (a.mats.find(x => x.id === f.dataset.id) || {}).valor > 0) ? a.mats.find(x => x.id === f.dataset.id).valor : (precoAtv(atv) || null)}), ...($('#mtSt') ? {status:$('#mtSt').value} : {})};
-  let m = f.dataset.id && a.mats.find(x => x.id === f.dataset.id);
-  if (m) Object.assign(m, dados); else { m = {id:`${a.id}-${novoId().slice(-5)}`, atv, status:'ativo', cartaoFim:null, ...dados}; a.mats.push(m); }
+  let m = m0;
+  if (m) Object.assign(m, dados); else { m = {id:mid, atv, status:'ativo', cartaoFim:null, ...dados}; a.mats.push(m); }
   salvar(); reRender(); folhaAluno(a.id); avisar(`${ATIV[atv].curto} de ${a.nome.split(' ')[0]} salvo`, 'check');
 }
 function folhaPag(id){
@@ -5557,7 +5585,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:S.regras.planos.avulsa, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(S.regras.planos.avulsa)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorAvulsa(atvDoSid(sid)); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -5708,7 +5736,7 @@ const ACT = {
     CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */
     S.pagamentos = S.pagamentos.filter(p => !(p.avulsa && p.s === sid));
-    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:S.regras.planos.avulsa, d:dia, metodo:v.pago}));
+    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorAvulsa(atvDoSid(sid)), d:dia, metodo:v.pago}));
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr:UI.who.instrutor, sub:false});
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
     au.feita = true; au.vazia = d.v === 'vazia' || n === 0;
@@ -5923,6 +5951,7 @@ document.addEventListener('change', e => {
     importarArquivo(arq, atv).then(rel => { salvar(); reRender(); if (!rel.n && !rel.repetidos.length){ fecharFolha(); avisar('Não achei respostas nesse arquivo', 'circle-alert'); return; } folhaRelatorioImport(rel, atv); })
       .catch(err => avisar('Não consegui ler essa planilha: ' + err.message, 'circle-alert')); return; }
   const el = e.target, k = el.dataset.actIn; if (!k) return;
+  if (k === 'precoAvulsa'){ const v = num(el.value), atv = el.dataset.atv; S.regras.avulsaAtv = S.regras.avulsaAtv || {}; S.regras.avulsaAtv[atv] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto}: aula avulsa ou experimental ${brl(v)}` : `${ATIV[atv].curto}: aula avulsa a definir`); }
   if (k === 'precoAtv'){ const v = num(el.value), atv = el.dataset.atv, pk = el.dataset.k;
     if (pk){ const R = S.regras.planosAtv = S.regras.planosAtv || {}; (R[atv] = R[atv] || {})[pk] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto} ${pk}: ${brl(v)} por mês` : `${ATIV[atv].curto} ${pk}: valor a definir`); }
     else if (v > 0){ const antigo = +ATIV[atv].valor || null; S.atividades[atv] = {...(S.atividades[atv] || {}), valor:v}; let n = 0;
@@ -6069,7 +6098,7 @@ document.addEventListener('submit', e => {
     const id = f.dataset.id, dia = +$('#tuDia').value, h = $('#tuHora').value, sala = ($('#tuSala').value || '').trim() || SALAS[0], instr = $('#tuInstr').value, nome = ($('#tuNome').value || '').trim();
     if (!/^\d{2}:\d{2}$/.test(h)){ $('#tuHora').focus(); avisar('Escolha a hora', 'circle-alert'); return; }
     if (!instr){ avisar('Escolha quem dá a aula', 'circle-alert'); return; }
-    const choque = TURMAS.find(t => t.id !== id && t.dia === dia && t.h === h && t.instr === instr);
+    const choque = TURMAS.find(t => t.id !== id && !t.periodo && t.dia === dia && t.h === h && t.instr === instr);   /* aula de férias não conta: só vale nas datas dela */
     if (choque){ avisar(`${PESSOA[instr].nome} já tem ${nomeTurma(choque)} ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
     if (id){
       const nova = (S.turmasNovas || []).find(t => t.id === id);
@@ -6085,13 +6114,14 @@ document.addEventListener('submit', e => {
     return;
   }
   if (f.id === 'fHorario'){
-    const atv = f.dataset.atv, dia = +$('#hrDia').value, h = $('#hrHora').value, instr = $('#hrInstr').value, sala = $('#hrSala').value.trim() || SALAS[0];
+    const atv = f.dataset.atv, dia = +$('#hrDia').value, h = $('#hrHora').value, instr = $('#hrInstr').value, sala = $('#hrSala').value.trim() || salaPadrao(f.dataset.atv);
     if (!h || !instr){ avisar('Escolha a hora e quem dá', 'circle-alert'); return; }
-    if (TURMAS.some(t => t.dia === dia && t.h === h && t.instr === instr)){ avisar(`${PESSOA[instr].nome} já tem aula ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
-    const id = `${atv}-${['dom','seg','ter','qua','qui','sex','sab'][dia]}${h.replace(':', '')}`;
-    S.turmasNovas.push({id, atv, dia, h, instr, sala}); S.turmasFora = S.turmasFora.filter(x => x !== id);
+    const choque = TURMAS.find(t => !t.periodo && t.dia === dia && t.h === h && t.instr === instr);
+    if (choque){ avisar(`${PESSOA[instr].nome} já tem ${nomeTurma(choque)} ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
+    const id = `${atv}-${['dom','seg','ter','qua','qui','sex','sab'][dia]}${h.replace(':', '')}-${novoId().slice(-4)}`;
+    S.turmasNovas.push({id, atv, dia, h, instr, sala});
     const p = PESSOA[instr]; if (!p.atvs.includes(atv)) p.atvs = [...p.atvs, atv];
-    ligarAtividades(); ligarEquipe(); salvar(); fecharFolha(); reRender(); avisar(`${ATIV[atv].curto} ${DIAS_L[dia].toLowerCase()} ${h} com ${p.nome} na grade`, 'calendar-days');
+    ligarAtividades(); ligarEquipe(); salvar(); fecharFolha(); reRender(); avisar(`${ATIV[atv].curto} ${DIAS_L[dia].toLowerCase()} ${h} com ${p.nome} na grade · ${sala}`, 'calendar-days');
     return;
   }
   if (f.id === 'fEquipe'){

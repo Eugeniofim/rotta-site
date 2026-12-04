@@ -117,3 +117,10 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - **Histórico:** Divulgar → Avisos mostra "O que o app mandou" (canal, para quem, se chegou) e quantos aparelhos ligaram os avisos.
 - Correções: tela de avisos não quebra mais depois de um aviso escrito; meses de verdade no Meu mês, no fechamento e na lojinha (antes ago–out de 2026).
 - Testes: `fonte/teste-carteiro.mjs` (26, `node --experimental-strip-types`), `fonte/teste-avisos-celular.js` (11). SQL: `fonte/backend/sala-anirvana-avisos.sql`.
+
+## v16 e v17 (pedidos da Dessa, 03/12)
+- **Aula de férias não bloqueia mais a grade:** a aula especial de musicalização (sáb 9:30, Bruno S., 26/12 a 02/01) impedia pôr o horário normal de sábado 9:30. Conflito agora só conta aula normal com aula normal, e a mensagem diz qual aula está no caminho. "+ Horário" das atividades vem com a casa certa (não mais "Sala Sol").
+- **Aula avulsa ou experimental em todas as atividades:** Mensalidades → Regras → "Mensalidade das outras atividades" tem um valor por aula para gestantes, meditação, aquarela, musicalização, violão (yoga e particular já tinham). A chamada cobra a avulsa pelo valor da atividade da turma.
+- **Aula vazia junto do yoga:** os dois valores (mês normal e férias) ficam dentro do cartão "Planos de yoga".
+- **Horário combinado (aquarela, yoga particular, violão):** sem "+ Horário" na atividade e fora da grade da Escola. Na ficha do aluno → Editar a atividade → "Horário combinado" (até 3 dias e horas) e "Com quem". Aparece na agenda e na chamada de quem dá a aula, nas próximas aulas do aluno e no lembrete automático.
+- Testes: `fonte/teste-ferias-nao-bloqueia-grade.js` (7), `fonte/teste-avulsa-vazia-combinado.js` (18).

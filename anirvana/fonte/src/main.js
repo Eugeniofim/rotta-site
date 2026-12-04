@@ -320,7 +320,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:S.regras.planos.avulsa, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(S.regras.planos.avulsa)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorAvulsa(atvDoSid(sid)); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -471,7 +471,7 @@ const ACT = {
     CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */
     S.pagamentos = S.pagamentos.filter(p => !(p.avulsa && p.s === sid));
-    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:S.regras.planos.avulsa, d:dia, metodo:v.pago}));
+    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorAvulsa(atvDoSid(sid)), d:dia, metodo:v.pago}));
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr:UI.who.instrutor, sub:false});
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
     au.feita = true; au.vazia = d.v === 'vazia' || n === 0;
@@ -686,6 +686,7 @@ document.addEventListener('change', e => {
     importarArquivo(arq, atv).then(rel => { salvar(); reRender(); if (!rel.n && !rel.repetidos.length){ fecharFolha(); avisar('Não achei respostas nesse arquivo', 'circle-alert'); return; } folhaRelatorioImport(rel, atv); })
       .catch(err => avisar('Não consegui ler essa planilha: ' + err.message, 'circle-alert')); return; }
   const el = e.target, k = el.dataset.actIn; if (!k) return;
+  if (k === 'precoAvulsa'){ const v = num(el.value), atv = el.dataset.atv; S.regras.avulsaAtv = S.regras.avulsaAtv || {}; S.regras.avulsaAtv[atv] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto}: aula avulsa ou experimental ${brl(v)}` : `${ATIV[atv].curto}: aula avulsa a definir`); }
   if (k === 'precoAtv'){ const v = num(el.value), atv = el.dataset.atv, pk = el.dataset.k;
     if (pk){ const R = S.regras.planosAtv = S.regras.planosAtv || {}; (R[atv] = R[atv] || {})[pk] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto} ${pk}: ${brl(v)} por mês` : `${ATIV[atv].curto} ${pk}: valor a definir`); }
     else if (v > 0){ const antigo = +ATIV[atv].valor || null; S.atividades[atv] = {...(S.atividades[atv] || {}), valor:v}; let n = 0;
@@ -832,7 +833,7 @@ document.addEventListener('submit', e => {
     const id = f.dataset.id, dia = +$('#tuDia').value, h = $('#tuHora').value, sala = ($('#tuSala').value || '').trim() || SALAS[0], instr = $('#tuInstr').value, nome = ($('#tuNome').value || '').trim();
     if (!/^\d{2}:\d{2}$/.test(h)){ $('#tuHora').focus(); avisar('Escolha a hora', 'circle-alert'); return; }
     if (!instr){ avisar('Escolha quem dá a aula', 'circle-alert'); return; }
-    const choque = TURMAS.find(t => t.id !== id && t.dia === dia && t.h === h && t.instr === instr);
+    const choque = TURMAS.find(t => t.id !== id && !t.periodo && t.dia === dia && t.h === h && t.instr === instr);   /* aula de férias não conta: só vale nas datas dela */
     if (choque){ avisar(`${PESSOA[instr].nome} já tem ${nomeTurma(choque)} ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
     if (id){
       const nova = (S.turmasNovas || []).find(t => t.id === id);
@@ -848,13 +849,14 @@ document.addEventListener('submit', e => {
     return;
   }
   if (f.id === 'fHorario'){
-    const atv = f.dataset.atv, dia = +$('#hrDia').value, h = $('#hrHora').value, instr = $('#hrInstr').value, sala = $('#hrSala').value.trim() || SALAS[0];
+    const atv = f.dataset.atv, dia = +$('#hrDia').value, h = $('#hrHora').value, instr = $('#hrInstr').value, sala = $('#hrSala').value.trim() || salaPadrao(f.dataset.atv);
     if (!h || !instr){ avisar('Escolha a hora e quem dá', 'circle-alert'); return; }
-    if (TURMAS.some(t => t.dia === dia && t.h === h && t.instr === instr)){ avisar(`${PESSOA[instr].nome} já tem aula ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
-    const id = `${atv}-${['dom','seg','ter','qua','qui','sex','sab'][dia]}${h.replace(':', '')}`;
-    S.turmasNovas.push({id, atv, dia, h, instr, sala}); S.turmasFora = S.turmasFora.filter(x => x !== id);
+    const choque = TURMAS.find(t => !t.periodo && t.dia === dia && t.h === h && t.instr === instr);
+    if (choque){ avisar(`${PESSOA[instr].nome} já tem ${nomeTurma(choque)} ${DIAS[dia]} ${h}`, 'circle-alert'); return; }
+    const id = `${atv}-${['dom','seg','ter','qua','qui','sex','sab'][dia]}${h.replace(':', '')}-${novoId().slice(-4)}`;
+    S.turmasNovas.push({id, atv, dia, h, instr, sala});
     const p = PESSOA[instr]; if (!p.atvs.includes(atv)) p.atvs = [...p.atvs, atv];
-    ligarAtividades(); ligarEquipe(); salvar(); fecharFolha(); reRender(); avisar(`${ATIV[atv].curto} ${DIAS_L[dia].toLowerCase()} ${h} com ${p.nome} na grade`, 'calendar-days');
+    ligarAtividades(); ligarEquipe(); salvar(); fecharFolha(); reRender(); avisar(`${ATIV[atv].curto} ${DIAS_L[dia].toLowerCase()} ${h} com ${p.nome} na grade · ${sala}`, 'calendar-days');
     return;
   }
   if (f.id === 'fEquipe'){

@@ -553,7 +553,7 @@ function vAtividadesAdmin(){
     return `<div class="card" style="border-top:4px solid ${a.hex}"><div class="card-h"><div class="row" style="gap:12px;min-width:0"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div style="min-width:0"><h3>${escapeH(a.nome)}</h3><span class="sub">${FORMULARIOS[formDe(k)].crianca ? 'ficha de criança' : 'ficha do yoga'} · equipe ${Math.round((S.regras.pct[k] ?? .7) * 100)}% · ${a.vis === 'escolhido' ? 'só a professora escolhida vê' : 'todas da atividade veem'}</span></div></div><button class="iconbtn" data-act="editarAtividade" data-v="${k}" aria-label="Editar ${escapeH(a.nome)}">${ic('pencil','sm')}</button></div>
       <p class="small muted">${escapeH(a.desc || '')}</p>
       <div class="row wrap small" style="gap:8px;margin:8px 0"><span class="pill neu">${ic('users')}${nAl(k)} alunos</span><span class="pill neu">${ic('wallet')}${k === 'yoga' ? 'planos de 1x a 4x' : a.valor ? brl(a.valor) + '/mês' : 'valor a definir'}</span><span class="pill neu">${ic('hand-heart')}${prof.map(p => p.nome).join(', ') || 'sem professora'}</span></div>
-      ${a.vis !== 'escolhido' ? `<div class="eyebrow" style="margin:6px 0">Horários</div><div class="row wrap" style="gap:6px">${ts.map(t => `<span class="chip" style="height:34px">${DIAS[t.dia]} ${t.h} · ${escapeH(PESSOA[t.instr]?.nome || '—')}<button class="x-mini" data-act="tirarHorario" data-v="${t.id}" aria-label="Tirar o horário ${DIAS[t.dia]} ${t.h}">${ic('x','sm')}</button></span>`).join('') || '<span class="small muted">Nenhum horário ainda.</span>'}<button class="btn ghost sm" data-act="novoHorario" data-v="${k}">${ic('plus','sm')}Horário</button></div>` : '<p class="small muted">Aula particular: o horário é combinado com a professora.</p>'}
+      ${a.vis !== 'escolhido' && !combinado(k) ? `<div class="eyebrow" style="margin:6px 0">Horários</div><div class="row wrap" style="gap:6px">${ts.map(t => `<span class="chip" style="height:34px">${DIAS[t.dia]} ${t.h} · ${escapeH(PESSOA[t.instr]?.nome || '—')}<button class="x-mini" data-act="tirarHorario" data-v="${t.id}" aria-label="Tirar o horário ${DIAS[t.dia]} ${t.h}">${ic('x','sm')}</button></span>`).join('') || '<span class="small muted">Nenhum horário ainda.</span>'}<button class="btn ghost sm" data-act="novoHorario" data-v="${k}">${ic('plus','sm')}Horário</button></div>` : `<p class="small muted">Horário combinado com ${prof.length === 1 ? escapeH(prof[0].nome) : 'quem dá a aula'}: marque o dia e a hora na ficha de cada aluno (toque no aluno → Editar). Aparece na agenda de quem dá a aula, não na grade da Escola.</p>`}
     </div>`; }).join('')}</div>
   <div class="card" style="border-top:4px solid var(--folha)"><div class="card-h"><div><h3>Terapias com hora marcada</h3><span class="sub">Aparecem na aba Terapias do aluno, com o botão do WhatsApp de quem atende. O valor é lançado à mão no balanço.</span></div><button class="btn sec sm" data-act="terapia">${ic('plus','sm')}Nova terapia</button></div>
     <div class="list">${(S.terapias || []).map(t => `<div class="li tap" data-act="terapia" data-v="${t.id}" role="button" tabindex="0"><span class="ico-b">${ic(t.icon || 'heart')}</span><div class="main-c"><span class="t">${escapeH(t.nome)}</span><span class="s">${t.quem ? 'com ' + escapeH(t.quem) : 'terapeuta a definir'} · WhatsApp ${escapeH(mascCel(soDig(t.whats || ESPACO.whats).replace(/^55(?=\d{10,11}$)/, '')))}</span></div>${ic('pencil','sm')}</div>`).join('') || '<p class="small muted">Nenhuma terapia cadastrada.</p>'}</div></div>`;
@@ -652,7 +652,7 @@ function folhaHorario(atv){
   abrirFolha(`${folhaCab(`Horário de ${escapeH(ATIV[atv].curto)}`, 'Entra na grade, na chamada da professora e na inscrição.')}
   <form class="stack" id="fHorario" data-atv="${atv}">
     <div class="field"><label>Dia</label><div class="optgrid">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="opt ${d === 1 ? 'on' : ''}" data-act="opt" data-grp="hrDia" data-v="${d}"><span>${DIAS_L[d]}</span></button>`).join('')}</div><input type="hidden" id="hrDia" value="1"></div>
-    <div class="grid g2"><div class="field"><label for="hrHora">Hora</label><input class="inp" type="time" id="hrHora" value="18:30"></div><div class="field"><label for="hrSala">Sala</label><input class="inp" id="hrSala" value="Sala Sol" maxlength="30"></div></div>
+    <div class="grid g2"><div class="field"><label for="hrHora">Hora</label><input class="inp" type="time" id="hrHora" value="18:30"></div><div class="field"><label for="hrSala">Casa</label><input class="inp" id="hrSala" list="hrSalas" value="${escapeH(salaPadrao(atv))}" maxlength="30"><datalist id="hrSalas">${salasLista().map(s => `<option value="${escapeH(s)}">`).join('')}</datalist></div></div>
     <div class="field"><label>Quem dá</label><div class="optgrid">${todos.map((p, i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="hrInstr" data-v="${p.id}"><span>${escapeH(p.nome)}</span></button>`).join('')}</div><input type="hidden" id="hrInstr" value="${todos[0]?.id || ''}">${quem.length ? '' : `<span class="help">Ninguém da equipe dá ${escapeH(ATIV[atv].curto.toLowerCase())} ainda: quem você escolher passa a dar.</span>`}</div>
     <div class="sheet-foot"><button type="button" class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" type="submit">${ic('check')}Pôr na grade</button></div>
   </form>`);
@@ -825,6 +825,8 @@ function gravarEdAluno(f){
   salvar(); reRender(); folhaAluno(a.id); avisar(`Cadastro de ${nome.split(' ')[0]} salvo`, 'check');
 }
 /* opções de plano de cada atividade */
+/* horário combinado com o professor (aquarela, particular, violão…): marcado na ficha de cada aluno */
+const combinado = k => !!(ATIV[k] && (k === 'particular' || ATIV[k].combinar || ATIV[k].turma === false));
 function planosDe(atv){
   if (atv === 'yoga') return Object.entries(PLANOS_YOGA).map(([k, p]) => ({k, campo:'plano', nome:p.nome, v:S.regras.planos[k]}));
   if (atv === 'particular') return Object.entries(PLANOS_PART).map(([k, p]) => ({k, campo:'planoPart', nome:p.nome, v:(S.regras.planosPart || {})[k] ?? p.preco}));
@@ -838,14 +840,16 @@ function folhaMat(aid, mid, atvNova){
     abrirFolha(`${folhaCab('Outra atividade', escapeH(a.nome))}<div class="optgrid">${Object.entries(ATIV).map(([k, x]) => `<button type="button" class="opt" data-act="matNova" data-v="${a.id}" data-x="${k}">${ic(x.icon)}<span>${escapeH(x.curto)}</span></button>`).join('')}</div>`); return;
   }
   const ps = planosDe(atv), atual = m ? (m.plano || m.planoPart || m.planoAtv || '') : (ps[0] || {}).k || '';
-  const turmas = TURMAS.filter(t => t.atv === atv && !t.aluno && !t.periodo), sel = new Set(m ? m.turmas : []);
-  const quem = EQUIPE.filter(p => p.ativo !== false && p.atvs.includes(atv)), escolhe = atv === 'particular' || ATIV[atv].vis === 'escolhido';
+  const comb = combinado(atv), slots = comb ? (m ? m.turmas : []).map(id => TURMA[id]).filter(t => t && t.aluno === a.id) : [];
+  const turmas = comb ? [] : TURMAS.filter(t => t.atv === atv && !t.aluno && !t.periodo), sel = new Set(m ? m.turmas : []);
+  const quem = EQUIPE.filter(p => p.ativo !== false && p.atvs.includes(atv)), escolhe = comb || atv === 'particular' || ATIV[atv].vis === 'escolhido';
   const stM = m ? m.status || 'ativo' : 'ativo';
   abrirFolha(`${folhaCab(m ? `${escapeH(ATIV[atv].curto)} · ${escapeH(a.nome.split(' ')[0])}` : `Nova: ${escapeH(ATIV[atv].curto)}`, 'Plano, horários, vencimento e forma de pagar')}
   <form class="stack" id="fMat" data-a="${a.id}" data-id="${m ? m.id : ''}" data-atv="${atv}">
     ${ps.length ? `<div class="field"><label>Plano</label><div class="optgrid">${ps.map(p => `<button type="button" class="opt ${p.k === atual ? 'on' : ''}" data-act="opt" data-grp="mtPlano" data-v="${p.k}"><span>${escapeH(p.nome)}${p.v ? `<br><b class="num">${brl(p.v)}</b>` : ''}</span></button>`).join('')}</div><input type="hidden" id="mtPlano" value="${escapeH(atual)}"></div>`
       : `<div class="field"><label>Mensalidade</label><p class="small"><b class="num">${(v => v > 0 ? brl(v) : 'a definir')(m && m.valor > 0 ? m.valor : precoAtv(atv))}</b> <span class="muted">· o valor vem de Mensalidades → Regras. Desconto só para este aluno: "Ajustar valor" na ficha.</span></p></div>`}
     ${turmas.length ? `<div class="field"><label>Horários</label><div class="optgrid">${turmas.map(t => `<button type="button" class="opt ${sel.has(t.id) ? 'on' : ''}" data-act="optMulti" data-grp="mtTur" data-v="${t.id}"><span>${DIAS[t.dia]} ${t.h}<br><span class="tiny muted">${escapeH((PESSOA[t.instr] || {nome:''}).nome)} · ${escapeH(t.sala)}</span></span></button>`).join('')}</div><input type="hidden" id="mtTur" value="${[...sel].join(',')}"></div>` : ''}
+    ${comb ? `<div class="field"><label>Horário combinado</label>${[0, 1, 2].map(i => { const t = slots[i]; return `<div class="row" style="gap:8px;margin-top:${i ? 6 : 0}px"><select class="inp" id="cbDia${i}" aria-label="Dia ${i + 1}"><option value="">—</option>${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}" ${t && t.dia === d ? 'selected' : ''}>${DIAS_L[d]}</option>`).join('')}</select><input class="inp" type="time" id="cbHora${i}" value="${t ? t.h : ''}" aria-label="Hora ${i + 1}" style="max-width:150px"></div>`; }).join('')}<span class="help">Aparece na agenda de quem dá a aula e nas próximas aulas do aluno. Não entra na grade da Escola. Deixe em branco se ainda não combinaram.</span></div>` : ''}
     ${escolhe && quem.length ? `<div class="field"><label>Com quem</label><div class="optgrid">${quem.map(p => `<button type="button" class="opt ${m && m.instr === p.id ? 'on' : ''}" data-act="opt" data-grp="mtInstr" data-v="${p.id}"><span>${escapeH(p.nome)}</span></button>`).join('')}</div><input type="hidden" id="mtInstr" value="${m && m.instr ? m.instr : ''}"></div>` : ''}
     <div class="grid g2">
       <div class="field"><label for="mtVenc">Vence no dia</label><input class="inp num" id="mtVenc" inputmode="numeric" maxlength="2" value="${m ? m.venc : Math.min(28, HOJE.getDate())}"></div>
@@ -861,9 +865,24 @@ function gravarMat(f){
   const turmas = ($('#mtTur')?.value || '').split(',').filter(Boolean), venc = Math.max(1, Math.min(28, +$('#mtVenc').value || 10));
   const instr = $('#mtInstr') ? $('#mtInstr').value || null : null;
   if ((atv === 'particular' || ATIV[atv].vis === 'escolhido') && $('#mtInstr') && !instr){ avisar('Escolha com quem', 'circle-alert'); return; }
+  const m0 = f.dataset.id && a.mats.find(x => x.id === f.dataset.id), mid = m0 ? m0.id : `${a.id}-${novoId().slice(-5)}`;
+  if (combinado(atv)){
+    const slots = [0, 1, 2].map(i => ({dia:$('#cbDia' + i)?.value ?? '', h:$('#cbHora' + i)?.value || ''})).filter(x => x.dia !== '' && /^\d{2}:\d{2}$/.test(x.h));
+    if (slots.length && !instr){ avisar('Escolha com quem é a aula', 'circle-alert'); return; }
+    S.turmasNovas = S.turmasNovas || [];
+    const antes = (m0 ? m0.turmas : []).filter(id => (TURMA[id] || {}).aluno === a.id);
+    const ids = slots.map(x => {
+      const id = `cb-${mid}-${x.dia}${x.h.replace(':', '')}`, dt = {id, atv, dia:+x.dia, h:x.h, instr, sala:salaPadrao(atv), aluno:a.id, nome:`${ATIV[atv].curto} · ${a.nome.split(' ')[0]}`};
+      const ex = S.turmasNovas.find(t => t.id === id); if (ex) Object.assign(ex, dt); else S.turmasNovas.push(dt);
+      S.turmasFora = (S.turmasFora || []).filter(z => z !== id); return id;
+    });
+    const sai = antes.filter(id => !ids.includes(id)); if (sai.length) S.turmasFora = [...new Set([...(S.turmasFora || []), ...sai])];
+    turmas.splice(0, turmas.length, ...ids);
+    ligarAtividades(); ligarEquipe();
+  }
   const dados = {plano:null, planoPart:null, planoAtv:null, valor:null, turmas, venc, metodo:$('#mtMet').value, instr, ...(p ? {[p.campo]:k} : {valor: (f.dataset.id && (a.mats.find(x => x.id === f.dataset.id) || {}).valor > 0) ? a.mats.find(x => x.id === f.dataset.id).valor : (precoAtv(atv) || null)}), ...($('#mtSt') ? {status:$('#mtSt').value} : {})};
-  let m = f.dataset.id && a.mats.find(x => x.id === f.dataset.id);
-  if (m) Object.assign(m, dados); else { m = {id:`${a.id}-${novoId().slice(-5)}`, atv, status:'ativo', cartaoFim:null, ...dados}; a.mats.push(m); }
+  let m = m0;
+  if (m) Object.assign(m, dados); else { m = {id:mid, atv, status:'ativo', cartaoFim:null, ...dados}; a.mats.push(m); }
   salvar(); reRender(); folhaAluno(a.id); avisar(`${ATIV[atv].curto} de ${a.nome.split(' ')[0]} salvo`, 'check');
 }
 function folhaPag(id){

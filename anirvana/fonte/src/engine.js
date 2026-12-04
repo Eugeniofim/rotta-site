@@ -322,6 +322,13 @@ function valorMat(S, m){
 const somaMes = (mes, n) => { const d = pd(mes + '-01'); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 /* os últimos n meses até o mês de hoje (no app valendo); na demonstração, os meses da planilha + ago–out */
 const mesesRecentes = (n, demo) => VALENDO ? Array.from({length:n}, (_, i) => somaMes(MES_ATUAL, i - n + 1)) : demo;
+/* aula avulsa ou experimental: yoga e particular têm o seu; as outras, o que a administração pôs em Regras */
+function valorAvulsa(atv){
+  if (atv === 'particular') return (S.regras.planosPart || {}).avulsa ?? PLANOS_PART.avulsa.preco;
+  const v = atv && atv !== 'yoga' ? (S.regras.avulsaAtv || {})[atv] : null;
+  return v > 0 ? +v : S.regras.planos.avulsa;
+}
+const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => cobre(p, mes) ? [(p.meses || 1) > 1 ? {...p, mes, valor:r2(p.valor / p.meses)} : p] : []); }
