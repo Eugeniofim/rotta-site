@@ -31,7 +31,7 @@ function campoHTML(c, d){
     return `<div class="field" data-campo="${c.k}"><label>${escapeH(c.l)}${obr}</label>${c.texto ? `<div class="termo-txt">${escapeH(c.texto)}</div>` : ''}${c.ajuda ? `<span class="help">${escapeH(c.ajuda)}</span>` : ''}
       <div class="optgrid">${ops.map(([k, l]) => `<button type="button" class="opt ${sel.includes(k) ? 'on' : ''}" data-act="${multi ? 'optMulti' : 'opt'}" data-grp="${id}" data-v="${escapeH(k)}"><span>${escapeH(l)}</span></button>`).join('')}</div><input type="hidden" id="${id}" value="${escapeH(v)}"></div>`;
   }
-  if (c.tipo === 'aceite') return `<div class="field aceite"><p class="termo">${escapeH(c.l)}${obr}</p>
+  if (c.tipo === 'aceite') return `<div class="field aceite" data-campo="${c.k}"><p class="termo">${escapeH(c.l)}${obr}</p>${c.texto ? `<div class="termo-txt termo-longo" tabindex="0">${escapeH(c.texto)}</div>` : ''}
     <label class="aceite-op"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span>${escapeH(c.op)}</span></label></div>`;
   if (c.tipo === 'check') return `<label class="insc-check"><input type="checkbox" id="${id}" ${(v === '' ? c.padrao : v) ? 'checked' : ''}><span>${escapeH(c.l)}${obr}</span></label>`;
   const attrs = {data:'type="date" data-act-in="inscNasc"', tel:'type="tel" inputmode="tel" placeholder="(41) 9 0000-0000" autocomplete="tel"', email:'type="email" autocomplete="email"', cpf:'inputmode="numeric" placeholder="000.000.000-00" data-act-in="cpf"'}[c.tipo] || `type="text"${c.auto ? ` autocomplete="${c.auto}"` : ''}`;
@@ -43,7 +43,15 @@ const ehMenor = d => { if (d.menor === 'sim') return true; if (d.menor === 'nao'
 /* passo do responsável só aparece para menor de idade */
 function passoPula(p){ const F = formAtual(); return !!(F && p >= 1 && F.passos[p - 1] && F.passos[p - 1].soMenor && !ehMenor(UI.insc.d)); }
 function formAtual(){ const d = UI.insc.d; return d.atv ? FORMULARIOS[formDe(d.atv)] : null; }
-function camposDoPasso(p){ const F = formAtual(); if (!F || p < 1) return []; return [...F.passos[p - 1].campos, ...(p === F.passos.length ? CAMPOS_APP : [])]; }
+function camposDoPasso(p){ const F = formAtual(); if (!F || p < 1) return []; return [...F.passos[p - 1].campos.filter(c => !c.fora), ...(p === F.passos.length ? CAMPOS_APP : [])]; }
+/* quantas vezes por semana: o plano tem que ser escolhido (não vem marcado) */
+const precisaPlano = atv => atv === 'yoga' || atv === 'particular' || !!PLANOS_ATV[atv];
+function planoValido(d){
+  if (d.atv === 'yoga') return PLANOS_MENSAIS.includes(d.plano) || ehPlataforma(d.plano);
+  if (d.atv === 'particular') return !!PLANOS_PART[d.plano];
+  if (PLANOS_ATV[d.atv]) return !!PLANOS_ATV[d.atv][d.plano];
+  return true;
+}
 
 function inscSalvar(){
   const d = UI.insc.d, val = id => { const el = $('#' + id); if (!el) return undefined; return el.type === 'checkbox' ? el.checked : el.value.trim(); };
@@ -52,7 +60,7 @@ function inscSalvar(){
 }
 function inscValida(p){
   const d = UI.insc.d, falta = [];
-  if (p === 0){ if (!d.atv) falta.push('escolher a atividade'); return falta; }
+  if (p === 0){ if (!d.atv) falta.push('escolher a atividade'); else if (precisaPlano(d.atv) && !planoValido(d)) falta.push('escolher quantas vezes por semana'); return falta; }
   if (passoPula(p)) return falta;
   camposDoPasso(p).forEach(c => {
     if (!c.k || !c.obr || (c.menor && !ehMenor(d))) return;
@@ -73,15 +81,15 @@ function passoAtividade(d){
   return `${gruposAtv().map(([g, ks]) => ks.filter(k => ATIV[k]).length ? `<div class="insc-grupo"><div class="eyebrow">${g}</div><div class="atv-cards">${ks.filter(k => ATIV[k]).map(k => `<button type="button" class="atv-card ${d.atv === k ? 'on' : ''}" style="--c:${ATIV[k].hex}" data-act="opt" data-grp="iAtv" data-v="${k}"><span class="ico-b">${ic(ATIV[k].icon)}</span><span class="tx"><b>${ATIV[k].nome}</b><small>${resumoAtv(k)}</small></span>${d.atv === k ? `<span class="ok">${ic('check','sm')}</span>` : ''}</button>`).join('')}</div></div>` : '').join('')}
     <input type="hidden" id="iAtv" value="${escapeH(d.atv || '')}">
     ${a ? `<div class="insc-escolhas">
-      ${d.atv === 'yoga' ? `<div class="field"><label>Plano</label>${opts('iPlano', PLANOS_MENSAIS.map(k => [k, `${PLANOS_YOGA[k].nome}<br><b class="num">${brl(S.regras.planos[k])}</b>`]), PLANOS_MENSAIS.includes(d.plano) ? d.plano : '2x')}${cartao}</div>` : ''}
-      ${d.atv === 'particular' ? `<div class="field"><label>Plano do particular</label>${opts('iPlano', Object.keys(PLANOS_PART).map(k => [k, `${PLANOS_PART[k].nome}<br><b class="num">${brl((S.regras.planosPart || {})[k] ?? PLANOS_PART[k].preco)}</b>${k === 'avulsa' ? '' : '<span class="tiny muted"> /mês</span>'}`]), PLANOS_PART[d.plano] ? d.plano : '1x')}${cartao}</div>
+      ${d.atv === 'yoga' ? `<div class="field" data-campo="iPlano"><label>Quantas vezes por semana?<span class="obr" aria-hidden="true">*</span></label><span class="help">Toque no plano que você quer. O valor é por mês.</span>${opts('iPlano', [...PLANOS_MENSAIS.map(k => [k, `${PLANOS_YOGA[k].nome}<br><b class="num">${brl(S.regras.planos[k])}</b><span class="tiny muted"> /mês</span>`]), ['wellhub', 'Tenho Wellhub<br><span class="tiny muted">pelo plano da empresa</span>'], ['gogood', 'Tenho GoGood<br><span class="tiny muted">pelo plano da empresa</span>']], planoValido(d) ? d.plano : '')}${cartao}</div>` : ''}
+      ${d.atv === 'particular' ? `<div class="field" data-campo="iPlano"><label>Quantas vezes por semana?<span class="obr" aria-hidden="true">*</span></label><span class="help">Toque no plano que você quer.</span>${opts('iPlano', Object.keys(PLANOS_PART).map(k => [k, `${PLANOS_PART[k].nome}<br><b class="num">${brl((S.regras.planosPart || {})[k] ?? PLANOS_PART[k].preco)}</b>${k === 'avulsa' ? '' : '<span class="tiny muted"> /mês</span>'}`]), PLANOS_PART[d.plano] ? d.plano : '')}${cartao}</div>
         <div class="field"><label>Como você prefere</label>${opts('iModo', [['presencial', `${ic('house','sm')} Presencial, no Espaço`], ['online', `${ic('monitor','sm')} Online`]], d.modo || 'presencial')}</div>
         <p class="small muted">O dia e o horário a equipe combina com você pelo WhatsApp.</p>` : ''}
-      ${PLANOS_ATV[d.atv] ? `<div class="field"><label>Plano</label>${opts('iPlano', Object.entries(PLANOS_ATV[d.atv]).map(([k, p]) => { const pv = ((S.regras.planosAtv || {})[d.atv] || {})[k]; return [k, `${p.nome}<br>${pv ? `<b class="num">${brl(pv)}</b>` : '<span class="tiny muted">valor pelo WhatsApp</span>'}`]; }), PLANOS_ATV[d.atv][d.plano] ? d.plano : Object.keys(PLANOS_ATV[d.atv])[0])}${cartao}</div>` : ''}
+      ${PLANOS_ATV[d.atv] ? `<div class="field" data-campo="iPlano"><label>Quantas vezes por semana?<span class="obr" aria-hidden="true">*</span></label><span class="help">Toque no plano que você quer. O valor é por mês.</span>${opts('iPlano', Object.entries(PLANOS_ATV[d.atv]).map(([k, p]) => { const pv = ((S.regras.planosAtv || {})[d.atv] || {})[k]; return [k, `${p.nome}<br>${pv ? `<b class="num">${brl(pv)}</b>` : '<span class="tiny muted">valor pelo WhatsApp</span>'}`]; }), PLANOS_ATV[d.atv][d.plano] ? d.plano : '')}${cartao}</div>` : ''}
       ${!['yoga','particular'].includes(d.atv) && !PLANOS_ATV[d.atv] ? `<div class="li" style="padding:10px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)"><span class="ico-b">${ic('wallet')}</span><div class="main-c"><span class="t">${v ? `${brl(v)} por mês` : 'Valor: a equipe passa pelo WhatsApp'}</span><span class="s">${v ? `no cartão, + ${brl(S.regras.taxaCartao ?? TAXA_CARTAO)}` : 'junto com a confirmação da matrícula'}</span></div></div>` : ''}
       ${turmas.length ? `<div class="field"><label>Horários que você prefere</label>${opts('iTur', turmas.map(t => [t.id, `${DIAS_L[t.dia]} ${t.h}${t.nome ? `<br><span class="tiny muted">${escapeH(t.nome)}</span>` : ''}`]), d.turmas, true)}</div>`
         : a.combinar ? `<p class="small muted">${ic('calendar','sm')} O horário você combina com o professor depois da inscrição.</p>` : a.vis !== 'escolhido' ? '<p class="small muted">Os horários desta atividade a equipe combina com você pelo WhatsApp.</p>' : ''}
-      ${d.atv === 'particular' ? '' : `<label class="insc-check"><input type="checkbox" id="iExpm" ${d.experimental ? 'checked' : ''}><span>Quero fazer uma aula experimental antes</span></label>`}
+      ${d.atv === 'particular' ? '' : `<label class="insc-check"><input type="checkbox" id="iExpm" ${d.experimental ? 'checked' : ''}><span>Quero fazer uma aula experimental antes${valorAvulsa(d.atv) > 0 ? ` <span class="muted">(${brl(valorAvulsa(d.atv))})</span>` : ''}</span></label>`}
     </div>` : ''}`;
 }
 function folhaInscricao(){
@@ -93,7 +101,8 @@ function folhaInscricao(){
       <div class="sheet-foot"><button class="btn sec" data-act="fechar">Depois</button><button class="btn pri" data-act="salvarMinhaFicha">${ic('check')}Salvar ficha</button></div></div>`, {wide:true});
     return;
   }
-  const corpo = passo === 0 ? passoAtividade(d) : camposDoPasso(passo).map(c => campoHTML(c, d)).join('');
+  const editar = UI.role === 'admin' && passo === 0 ? `<button type="button" class="btn ghost sm" data-act="formsEditar" style="justify-self:start">${ic('pencil','sm')}Editar perguntas e textos dos formulários</button>` : '';
+  const corpo = editar + (passo === 0 ? passoAtividade(d) : camposDoPasso(passo).map(c => campoHTML(c, d)).join(''));
   abrirFolha(`${folhaCab(F && passo > 0 ? tituloForm(F, d.atv) : 'Inscrição no Espaço Anirvana', `${F && passo > 0 ? F.sub + ' · ' : ''}Passo ${passo + 1} de 4 · ${titulos[passo]}`)}
   <div class="passos-insc">${titulos.map((t, i) => `<span class="${i < passo ? 'feito' : i === passo ? 'agora' : ''}"></span>`).join('')}</div>
   <div class="stack insc" id="inscCorpo">${corpo}
@@ -103,7 +112,7 @@ function folhaInscricao(){
 }
 function folhaTermos(){
   abrirFolha(`${folhaCab('Termos de responsabilidade', 'Espaço Anirvana')}
-  <div class="stack"><div class="termo-txt" style="max-height:none">Aqui entra o texto dos termos de responsabilidade que o Espaço já envia hoje para quem se inscreve no yoga (regras da prática, cuidados com a saúde, pagamento e cancelamento). No app de verdade cada aceite fica guardado com data, hora e a versão do texto.</div>
+  <div class="stack"><div class="termo-txt" style="max-height:none">${escapeH((camposTodos(FORMULARIOS.yoga).find(c => c.k === 'termos') || {}).texto || TERMO_YOGA)}</div>
   <button class="btn pri" data-act="fecharTermos">Voltar para a inscrição</button></div>`);
 }
 
@@ -112,7 +121,7 @@ function fichaDe(a){ return a.ficha || {}; }
 function blocoFicha(a, modo){
   const f = fichaDe(a), F = FORMULARIOS[f.form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)], r = f.respostas || {};
   const verSaude = modo === 'admin' || f.saudeOk;
-  const campos = [...camposForm(F), CAMPOS_APP.find(c => c.k === 'indicou')];
+  const campos = [...camposTodos(F), CAMPOS_APP.find(c => c.k === 'indicou')];
   const fora = ['nome', 'termos', 'ciente', 'imagem', 'saudeOk', 'priv', 'whats'];
   const fmt = (c, v) => c.tipo === 'data' ? `${dataBR(v)}/${String(v).slice(0, 4)} · ${idade(v)} anos` : c.tipo === 'cpf' && modo !== 'admin' ? '•••.•••.•••-' + String(v).slice(-2) : v;
   const dados = campos.filter(c => !fora.includes(c.k) && !c.saude && (!c.adm || modo === 'admin') && r[c.k]);
@@ -132,7 +141,7 @@ function blocoFicha(a, modo){
 function cardInscricoes(){
   const novas = (S.inscricoes || []).filter(i => i.estado === 'nova');
   return `<div class="card" style="border-top:4px solid var(--sol)"><div class="card-h"><div><h3>Novas inscrições</h3><span class="sub">${novas.length ? `${novas.length} esperando confirmação` : 'Nenhuma esperando'}</span></div>
-    <div class="row wrap"><button class="btn sec sm" data-act="linkInscricao">${ic('copy','sm')}Link da inscrição</button><button class="btn ghost sm" data-act="importarForms">${ic('layers','sm')}Importar do Google Forms</button></div></div>
+    <div class="row wrap"><button class="btn sec sm" data-act="linkInscricao">${ic('copy','sm')}Link da inscrição</button><button class="btn ghost sm" data-act="importarForms">${ic('layers','sm')}Importar do Google Forms</button><button class="btn ghost sm" data-act="formsEditar">${ic('pencil','sm')}Editar formulários</button></div></div>
     <div class="list">${novas.map(i => { const x = i.dados; return `<div class="li">${av(x.nome)}<div class="main-c"><span class="t">${escapeH(x.nome)}${i.origem === 'forms' ? ' <span class="tag">Google Forms</span>' : ''}${(x.conferir || []).length ? ' <span class="tag warn">conferir</span>' : ''}</span><span class="s">${ATIV[x.atv]?.nome || x.atv}${x.plano && x.atv === 'yoga' ? ' · ' + x.plano : ''} · ${dataBR(i.d)}${x.respNome && FORMULARIOS[formDe(x.atv)].crianca ? ' · resp. ' + escapeH(x.respNome) : ''}${x.experimental ? ' · quer aula experimental' : ''}</span></div><div class="end"><button class="btn ghost sm" data-act="verInscricao" data-v="${i.id}">Ver ficha</button><button class="btn pri sm" data-act="confirmarInscricao" data-v="${i.id}">Confirmar</button></div></div>`; }).join('') || '<p class="small muted">Quando alguém se inscrever pelo link, aparece aqui com a ficha completa.</p>'}</div></div>`;
 }
 function folhaImportar(){
@@ -226,7 +235,7 @@ function importarLinhas(L, atv){
   /* liga cada coluna à pergunta: pelo começo do texto, na ordem */
   const mapa = L[0].map(h => {
     const n = semAcento(h); if (!n || n.startsWith('carimbo') || n === 'pontuacao') return null;
-    const c = campos.find(c => !usado.has(c.k) && (semAcento(c.l).startsWith(n.slice(0, 18)) || n.startsWith(semAcento(c.l).slice(0, 18)) || (c.k === 'imagem' && n.includes('autoriz')) || (c.k === 'email' && /\be ?mail\b/.test(n))));
+    const c = campos.find(c => !usado.has(c.k) && (semAcento(c.l).startsWith(n.slice(0, 18)) || n.startsWith(semAcento(c.l).slice(0, 18)) || (c.imp && n.startsWith(semAcento(c.imp))) || (c.k === 'imagem' && n.includes('autoriz')) || (c.k === 'email' && /\be ?mail\b/.test(n))));
     if (c) usado.add(c.k); return c || null;
   });
   const dataISO = s => { s = String(s || '').trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); if (/^\d{4,6}(\.\d+)?$/.test(s)) return serialISO(+s); const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ''; };
@@ -302,14 +311,143 @@ function vInscricoes(){
   const ok = (S.inscricoes || []).filter(i => i.estado === 'confirmada').slice(-8).reverse();
   return `<div class="pagehead"><div><h1>Inscrições</h1><p>Quem quer começar no Espaço. Confirme a matrícula e a ficha vai direto para a professora.</p></div>
     <button class="btn sol" data-act="inscricaoBalcao">${ic('user-plus')}Nova inscrição</button></div>
-  <div class="grid g3">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))">
     <button class="card insc-atalho" data-act="linkInscricao"><span class="ico-b">${ic('copy')}</span><b>Copiar o link</b><span class="small muted">Para mandar no WhatsApp ou pôr na bio do Instagram</span></button>
     <button class="card insc-atalho" data-act="inscricaoBalcao"><span class="ico-b">${ic('clipboard-check')}</span><b>Inscrever no balcão</b><span class="small muted">A pessoa está aí? Preencha com ela, é o mesmo formulário</span></button>
     <button class="card insc-atalho" data-act="importarForms"><span class="ico-b">${ic('layers')}</span><b>Trazer do Google Forms</b><span class="small muted">Quem já respondeu os formulários antigos</span></button>
+    <button class="card insc-atalho" data-act="formsEditar"><span class="ico-b">${ic('pencil')}</span><b>Editar formulários</b><span class="small muted">Perguntas e textos do yoga, da aquarela e violão e da musicalização</span></button>
   </div>
   ${cardInscricoes()}
   <div class="split">
     <div class="card"><div class="card-h"><h3>Confirmadas por último</h3></div><div class="list">${ok.map(i => `<div class="li tap" data-act="verAluno" data-v="${i.aluno}" role="button" tabindex="0">${av(i.dados.nome)}<div class="main-c"><span class="t">${escapeH(i.dados.nome)}</span><span class="s">${ATIV[i.dados.atv]?.nome || ''} · ${dataBR(i.d)}</span></div>${ic('chevron-right','sm')}</div>`).join('') || '<p class="small muted">Nenhuma ainda.</p>'}</div></div>
     <div class="card"><div class="card-h"><div><h3>Cartaz da inscrição</h3><span class="sub">Aponte a câmera e faça a inscrição</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:130px;flex:none">${qrSVG(4242)}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Yoga, gestantes, meditação, movimento consciente, aquarela, musicalização e violão.</div></div></div>
   </div>`;
+}
+
+/* ---------- formulários editáveis pela administração ----------
+   S.formsAjuste = {yoga:{rot, obr, fora, texto, extra, final}, arte:{…}, criancas:{…}, geral:{priv}}
+   Só guarda o que mudou; o original continua em FORMS_BASE (dá para voltar). */
+const FORM_FIXOS = ['nome', 'nasc', 'tel', 'menor', 'respNome', 'respTel', 'imagem', 'termos', 'ciente'];
+const FINAL_PADRAO = 'A administração do Espaço já recebeu sua inscrição e a sua ficha. A confirmação do horário chega pelo WhatsApp.';
+const NOME_FORM = {yoga:'Yoga', arte:'Aquarela e violão', criancas:'Musicalização'};
+function ligarForms(){
+  const AJ = S && S.formsAjuste && typeof S.formsAjuste === 'object' && !Array.isArray(S.formsAjuste) ? S.formsAjuste : {};
+  for (const id of Object.keys(FORMS_BASE.forms)){
+    const F = FORMULARIOS[id], B = JSON.parse(JSON.stringify(FORMS_BASE.forms[id])), aj = AJ[id] && typeof AJ[id] === 'object' ? AJ[id] : {};
+    const rot = aj.rot || {}, obr = aj.obr || {}, fora = new Set(aj.fora || []), txt = aj.texto || {};
+    B.passos.forEach((p, i) => {
+      p.campos.forEach(c => {
+        if (!c.k) return;
+        if (rot[c.k]) c.l = rot[c.k];
+        if (txt[c.k] && c.texto !== undefined) c.texto = txt[c.k];
+        if (FORM_FIXOS.includes(c.k)) return;
+        if (c.k in obr) c.obr = obr[c.k] ? 1 : 0;
+        if (fora.has(c.k)) c.fora = 1;
+      });
+      (Array.isArray(aj.extra) ? aj.extra : []).filter(x => x && x.passo === i && x.k && x.l).forEach(x => {
+        const c = {k:x.k, l:x.l, c:x.l.length > 34 ? x.l.slice(0, 32) + '…' : x.l, obr:x.obr ? 1 : 0, extra:1};
+        if (x.tipo === 'area') c.area = 1;
+        if (x.tipo === 'escolha' && (x.ops || []).length){ c.tipo = 'escolha'; c.ops = x.ops.map(o => [o, o]); }
+        p.campos.push(c);
+      });
+    });
+    F.passos = B.passos; F.sub = aj.sub || B.sub; F.final = aj.final || B.final;
+  }
+  const priv = CAMPOS_APP.find(c => c.k === 'priv');
+  if (priv) priv.texto = (AJ.geral && AJ.geral.priv) || FORMS_BASE.priv;
+}
+ligarForms();
+
+function folhaForms(qual){
+  if (!UI.formEd){ const AJ = S.formsAjuste || {}; UI.formEd = {qual:'yoga', forms:{}, priv:(AJ.geral && AJ.geral.priv) || ''}; }
+  const ed = UI.formEd; if (qual && FORMS_BASE.forms[qual]) ed.qual = qual;
+  Object.keys(FORMS_BASE.forms).forEach(k => { if (!ed.forms[k]) ed.forms[k] = JSON.parse(JSON.stringify((S.formsAjuste || {})[k] || {})); });
+  const id = ed.qual, B = FORMS_BASE.forms[id], aj = ed.forms[id], rot = aj.rot || {}, obr = aj.obr || {}, txt = aj.texto || {}, fora = new Set(aj.fora || []);
+  const vale = (FORMULARIOS[id].atvs || []).map(k => ATIV[k] ? ATIV[k].curto : k).join(', ');
+  const campo = c => {
+    if (c.sec) return `<div class="insc-sec">${escapeH(c.sec)}</div>`;
+    const fixo = FORM_FIXOS.includes(c.k), ob = c.k in obr ? !!obr[c.k] : !!c.obr;
+    return `<div class="fe-campo ${fora.has(c.k) && !fixo ? 'fe-fora' : ''}">
+      <input class="inp" id="fe_l_${c.k}" value="${escapeH(rot[c.k] || c.l)}" aria-label="Pergunta">
+      ${c.texto !== undefined ? `<textarea class="inp" id="fe_t_${c.k}" rows="6" aria-label="Texto">${escapeH(txt[c.k] || c.texto)}</textarea>` : ''}
+      <div class="row wrap small" style="gap:14px">${fixo ? `<span class="tag">${ic('lock','sm')}sempre aparece</span>` : `<label class="fe-op"><input type="checkbox" id="fe_v_${c.k}" ${fora.has(c.k) ? '' : 'checked'}>Mostrar</label>`}
+        ${fixo || c.tipo === 'aceite' ? '' : `<label class="fe-op"><input type="checkbox" id="fe_o_${c.k}" ${ob ? 'checked' : ''}>Obrigatória</label>`}</div></div>`;
+  };
+  const extra = x => `<div class="fe-campo fe-nova"><input class="inp" id="fe_xl_${x.k}" value="${escapeH(x.l || '')}" placeholder="Escreva a pergunta nova" aria-label="Pergunta nova">
+      <div class="row wrap small" style="gap:10px"><select class="inp" id="fe_xt_${x.k}" style="width:auto">${[['texto','Resposta curta'],['area','Resposta longa'],['escolha','Escolher uma opção']].map(([k, l]) => `<option value="${k}" ${x.tipo === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="fe-op"><input type="checkbox" id="fe_xr_${x.k}" ${x.obr ? 'checked' : ''}>Obrigatória</label>
+      <button type="button" class="btn ghost sm" data-act="formTirar" data-v="${x.k}">${ic('trash-2','sm')}Tirar</button></div>
+      <input class="inp" id="fe_xo_${x.k}" value="${escapeH((x.ops || []).join(', '))}" placeholder="Só para escolher uma opção: as opções separadas por vírgula"></div>`;
+  abrirFolha(`${folhaCab('Editar formulários de inscrição', 'Mude as perguntas e os textos. Vale na hora para quem abrir a inscrição.')}
+  <div class="stack" id="feCorpo">
+    <div class="optgrid">${Object.keys(FORMS_BASE.forms).map(k => `<button type="button" class="opt ${k === id ? 'on' : ''}" data-act="formQual" data-v="${k}"><span>${NOME_FORM[k] || k}</span></button>`).join('')}</div>
+    <p class="small muted">Este formulário vale para: <b>${escapeH(vale)}</b>. O passo 1 (a atividade, quantas vezes por semana e os horários) vem das Regras e da grade de horários.</p>
+    ${B.passos.map((p, i) => `<div class="card fe-passo"><div class="card-h"><div><h3>Passo ${i + 2} · ${escapeH(p.t)}</h3>${p.soMenor ? '<span class="sub">Só aparece para menor de idade</span>' : ''}</div></div>
+      <div class="stack" style="gap:10px">${p.campos.map(campo).join('')}${(aj.extra || []).filter(x => x.passo === i).map(extra).join('')}
+      <button type="button" class="btn sec sm" data-act="formAdd" data-v="${i}" style="justify-self:start">${ic('plus','sm')}Adicionar pergunta</button></div></div>`).join('')}
+    <div class="card fe-passo"><div class="card-h"><div><h3>Mensagem depois de enviar</h3><span class="sub">Em branco: usa a mensagem padrão</span></div></div><textarea class="inp" id="fe_final" rows="3" placeholder="${escapeH(FINAL_PADRAO)}">${escapeH(aj.final || B.final || '')}</textarea></div>
+    <div class="card fe-passo"><div class="card-h"><div><h3>Política de privacidade</h3><span class="sub">A mesma em todos os formulários</span></div></div><textarea class="inp" id="fe_priv" rows="9">${escapeH(ed.priv || FORMS_BASE.priv)}</textarea></div>
+    <div class="sheet-foot"><button class="btn ghost" data-act="formOriginal">${ic('rotate-ccw','sm')}Voltar ao original</button><button class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" data-act="formSalvar">${ic('check')}Salvar</button></div>
+  </div>`, {wide:true});
+}
+/* lê a tela para o rascunho (antes de trocar de formulário, adicionar pergunta ou salvar) */
+function feColetar(){
+  const ed = UI.formEd; if (!ed || !$('#feCorpo')) return;
+  const B = FORMS_BASE.forms[ed.qual], aj = ed.forms[ed.qual];
+  const v = s => { const el = $('#' + s); return el ? (el.type === 'checkbox' ? el.checked : el.value) : undefined; };
+  const rot = {}, obr = {}, texto = {}, fora = [];
+  B.passos.forEach(p => p.campos.forEach(c => {
+    if (!c.k) return;
+    const l = (v('fe_l_' + c.k) || '').trim(); if (l && l !== c.l) rot[c.k] = l;
+    const t = v('fe_t_' + c.k); if (t !== undefined && t.trim() && t.trim() !== String(c.texto).trim()) texto[c.k] = t.trim();
+    const o = v('fe_o_' + c.k); if (o !== undefined && o !== !!c.obr) obr[c.k] = o;
+    if (v('fe_v_' + c.k) === false) fora.push(c.k);
+  }));
+  aj.rot = rot; aj.obr = obr; aj.texto = texto; aj.fora = fora;
+  (aj.extra || []).forEach(x => {
+    const l = v('fe_xl_' + x.k); if (l !== undefined) x.l = l.trim();
+    const t = v('fe_xt_' + x.k); if (t) x.tipo = t;
+    const o = v('fe_xo_' + x.k); if (o !== undefined) x.ops = o.split(',').map(s => s.trim()).filter(Boolean);
+    const r = v('fe_xr_' + x.k); if (r !== undefined) x.obr = r;
+  });
+  const f = v('fe_final'); if (f !== undefined) aj.final = f.trim() && f.trim() !== (B.final || '') ? f.trim() : '';
+  const pv = v('fe_priv'); if (pv !== undefined) ed.priv = pv.trim() && pv.trim() !== FORMS_BASE.priv.trim() ? pv.trim() : '';
+}
+/* só o que mudou vai para o banco */
+function limparAjuste(aj){
+  const o = {};
+  ['rot', 'obr', 'texto'].forEach(k => { if (aj[k] && Object.keys(aj[k]).length) o[k] = aj[k]; });
+  if ((aj.fora || []).length) o.fora = aj.fora;
+  const ex = (aj.extra || []).filter(x => x.l).map(x => ({k:x.k, passo:x.passo, l:x.l, tipo:x.tipo === 'escolha' && !(x.ops || []).length ? 'texto' : x.tipo || 'texto', ops:x.tipo === 'escolha' ? x.ops || [] : [], obr:!!x.obr}));
+  if (ex.length) o.extra = ex;
+  if (aj.final) o.final = aj.final;
+  return Object.keys(o).length ? o : null;
+}
+function gravarForms(){
+  feColetar();
+  const ed = UI.formEd; if (!ed) return;
+  const vazios = Object.entries(ed.forms).filter(([, aj]) => (aj.extra || []).some(x => !x.l));
+  S.formsAjuste = S.formsAjuste && typeof S.formsAjuste === 'object' && !Array.isArray(S.formsAjuste) ? S.formsAjuste : {};
+  Object.entries(ed.forms).forEach(([id, aj]) => { const l = limparAjuste(aj); if (l) S.formsAjuste[id] = l; else delete S.formsAjuste[id]; });
+  if (ed.priv) S.formsAjuste.geral = {priv:ed.priv}; else delete S.formsAjuste.geral;
+  salvar(); ligarForms(); UI.formEd = null; fecharFolha(); reRender();
+  avisar(vazios.length ? 'Salvo. Pergunta nova sem texto ficou de fora.' : 'Formulário salvo. Quem abrir a inscrição já vê assim.', 'clipboard-check');
+}
+
+/* ---------- inscrever a mesma pessoa em outra atividade (os dados pessoais já vêm preenchidos) ---------- */
+const DADOS_PESSOA = ['nome', 'nasc', 'tel', 'cpf', 'email', 'endereco', 'respNome', 'respTel', 'respParentesco', 'emergNome', 'emergTel', 'menor', 'whats', 'saudeOk', 'priv'];
+function inscOutra(){
+  const u = UI.inscUltima || {}, base = {};
+  DADOS_PESSOA.forEach(k => { if (u[k] !== undefined && u[k] !== '') base[k] = u[k]; });
+  UI.insc = {passo:0, d:{...base}, base, de:u.atv, balcao:!!(UI.insc && UI.insc.balcao)};
+  folhaInscricao();
+  avisar('Os dados pessoais já vêm preenchidos. Escolha a outra atividade.', 'user-plus');
+}
+/* adulto → criança (ou o contrário): quem era o aluno vira o responsável */
+function dadosParaOutra(base, de, para){
+  const b = {...base}, cDe = !!(FORMULARIOS[formDe(de)] || {}).crianca, cPara = !!(FORMULARIOS[formDe(para)] || {}).crianca;
+  if (!de || cDe === cPara) return b;
+  if (!cDe && cPara){ b.respNome = b.nome || ''; ['nome', 'nasc', 'cpf', 'menor', 'emergNome', 'emergTel'].forEach(k => { b[k] = ''; }); }
+  else { b.nome = b.respNome || ''; ['nasc', 'respNome', 'respParentesco', 'respTel', 'menor', 'endereco'].forEach(k => { b[k] = ''; }); }
+  return b;
 }

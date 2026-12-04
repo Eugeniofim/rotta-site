@@ -109,11 +109,11 @@ language sql stable as $$
   select case
     when a.papel in ('dono', 'adm') then true
     when a.papel = 'instrutor' then c = any (array['aulas','presencas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos',
-         'feriados','regras','atividades','eventos','terapias','config','codigos','alunos','consent','pagamentos','descontos',
+         'feriados','regras','atividades','eventos','terapias','config','codigos','alunos','consent','pagamentos','descontos','formsAjuste',
          'repEquipe','pacotes','fechados','cats'])
     when a.papel = 'aluno' then
          c = any (array['aulas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos','feriados','regras','atividades',
-                        'eventos','terapias','config','pacotes'])
+                        'eventos','terapias','config','pacotes','formsAjuste'])
       or (c = 'alunos' and i = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))
       or (c in ('pagamentos', 'avisosPag', 'presencas', 'trocas') and coalesce(d->>'a', '') = any (a.alunos))
@@ -277,6 +277,24 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end $$;
 
+-- ---------- catálogo público (a inscrição pelo link, sem entrar) ----------
+-- só o que a pessoa precisa para escolher: atividades, valores, horários e as perguntas do formulário.
+-- nada de aluno: as turmas particulares (com aluno) ficam de fora; regras só com os valores; sem repasse.
+create or replace function anirvana.catalogo()
+returns jsonb language sql stable security definer set search_path = anirvana, public as $$
+  select jsonb_build_object('linhas', coalesce(jsonb_agg(jsonb_build_object('c', colecao, 'i', id, 'o', ordem, 'x', false,
+           'd', case
+                  when colecao = 'regras' then jsonb_strip_nulls(jsonb_build_object(
+                       'planos', (dados->'planos') - array['wellhub','gogood'], 'planosPart', dados->'planosPart',
+                       'planosAtv', dados->'planosAtv', 'avulsaAtv', dados->'avulsaAtv', 'taxaCartao', dados->'taxaCartao'))
+                  when colecao = 'atividades' and jsonb_typeof(dados) = 'object' then dados - array['repasse','pct']
+                  else dados end) order by colecao, ordem, id), '[]'::jsonb))
+    from anirvana.itens
+   where not apagado
+     and colecao in ('atividades','regras','turmasNovas','turmasFora','turmaAjuste','periodos','formsAjuste')
+     and not (colecao = 'turmasNovas' and jsonb_typeof(dados) = 'object' and coalesce(dados->>'aluno', '') <> '')
+$$;
+
 -- ---------- donos criam códigos de acesso para mais alguém da administração ----------
 create or replace function anirvana.novo_acesso(p_token text, p_pessoa text, p_nome text, p_papel text default 'adm')
 returns jsonb language plpgsql security definer set search_path = anirvana, public as $$
@@ -300,6 +318,7 @@ grant execute on function anirvana.sair(text) to anon, authenticated;
 grant execute on function anirvana.puxar(text, timestamptz, text, text) to anon, authenticated;
 grant execute on function anirvana.enviar(text, jsonb) to anon, authenticated;
 grant execute on function anirvana.inscrever(jsonb) to anon, authenticated;
+grant execute on function anirvana.catalogo() to anon, authenticated;
 grant execute on function anirvana.novo_acesso(text, text, text, text) to anon, authenticated;
 
 select 'sala anirvana pronta' as resultado, (select count(*) from anirvana.itens) as linhas;

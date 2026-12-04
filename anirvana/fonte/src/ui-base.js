@@ -49,7 +49,8 @@ function ligarAtividades(){
   Object.keys(ATIV).forEach(k => delete ATIV[k]); Object.assign(ATIV, JSON.parse(JSON.stringify(BASE.ativ)));
   Object.entries(S.atividades).forEach(([k, a]) => { if (a === null) delete ATIV[k]; else ATIV[k] = {...(ATIV[k] || {}), ...a}; });
   Object.entries(BASE.forms).forEach(([k, a]) => { FORMULARIOS[k].atvs = a.filter(x => ATIV[x]); });
-  Object.entries(ATIV).forEach(([k, a]) => { if (a.form && !FORMULARIOS[a.form].atvs.includes(k)){ Object.values(FORMULARIOS).forEach(F => { F.atvs = F.atvs.filter(x => x !== k); }); FORMULARIOS[a.form].atvs.push(k); } if (S.regras.pct[k] === undefined) S.regras.pct[k] = a.repasse ?? .7; });
+  S.regras = S.regras || {}; S.regras.pct = S.regras.pct || {};
+  Object.entries(ATIV).forEach(([k, a]) => { if (a.form && FORMULARIOS[a.form] && !FORMULARIOS[a.form].atvs.includes(k)){ Object.values(FORMULARIOS).forEach(F => { F.atvs = F.atvs.filter(x => x !== k); }); FORMULARIOS[a.form].atvs.push(k); } if (S.regras.pct[k] === undefined) S.regras.pct[k] = a.repasse ?? .7; });
   const aj = S.turmaAjuste || {};
   const todas = [...BASE.turmasLista.map(t => ({...t})), ...S.turmasNovas.map(t => ({...t}))].map(t => aj[t.id] ? {...t, ...aj[t.id]} : t);
   Object.keys(TURMA).forEach(k => delete TURMA[k]); todas.forEach(t => { TURMA[t.id] = t; });

@@ -505,7 +505,15 @@ button.brand:hover{background:color-mix(in srgb,var(--sunk) 60%,transparent)}
 .insc-check input,.aceite-op input{width:22px;height:22px;flex:none;accent-color:var(--pri);margin-top:1px}
 .field.aceite{gap:8px;padding:14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
 .termo{font-weight:600;font-size:14.5px;line-height:1.45}
-.termo-txt{font-size:12.5px;line-height:1.5;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:140px;overflow:auto;margin:6px 0}
+.termo-txt{font-size:12.5px;line-height:1.5;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:140px;overflow:auto;margin:6px 0;white-space:pre-line}
+.field.aceite .termo-txt{background:var(--surface)}
+.termo-longo{max-height:260px;overscroll-behavior:contain}
+.field.falta{outline:2px solid var(--bad);outline-offset:6px;border-radius:12px}
+.fe-campo{display:grid;gap:8px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2)}
+.fe-campo.fe-fora{opacity:.55}
+.fe-campo.fe-nova{border-style:dashed;border-color:var(--pri)}
+.fe-op{display:inline-flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.fe-op input{width:20px;height:20px;accent-color:var(--pri)}
 .aceite-op{display:flex;gap:12px;align-items:center;font-weight:700;cursor:pointer;padding:10px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line)}
 .aceite-op:has(input:checked){border-color:var(--pri);background:color-mix(in srgb,var(--pri) 8%,var(--surface))}
 .saude-lista{display:grid;gap:6px;margin-top:6px}

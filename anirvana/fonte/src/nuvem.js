@@ -9,7 +9,7 @@ const NK = {sessao:'anirvana_sessao', sombra:'anirvana_sombra', fila:'anirvana_f
 
 /* como cada parte do estado vira linha no banco */
 const COL_LOCAL = new Set(['v', 'seq', 'pinAdmin', 'vou']);                       /* fica só neste aparelho */
-const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste']);
+const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste', 'formsAjuste']);
 const COL_UNICO = new Set(['regras', 'config', 'feriados', 'cats']);
 const COL_CONTEUDO = new Set(['presencas', 'backups', 'enviados', 'turmasFora', 'sessoes']);   /* listas sem id: a linha é o conteúdo */
 const COL_LISTA = new Set(['pacotes', 'alunos', 'pagamentos', 'vendas', 'repLoja', 'fiado', 'lanc', 'repEquipe', 'subs', 'formandos', 'trocas', 'produtos',
@@ -189,7 +189,31 @@ async function puxar(){
 let _puxarLogo = null;
 const puxarLogo = () => { clearTimeout(_puxarLogo); _puxarLogo = setTimeout(() => puxar().catch(() => {}), 400); };
 /* depois de receber dados: as listas de fábrica (atividades, equipe, fornecedores, categorias) se refazem */
-function religar(){ try { ligarCats(); ligarAtividades(); ligarEquipe(); ligarFornecedores(); } catch(e){ console.warn(e); } }
+function religar(){ try { ligarCats(); ligarAtividades(); ligarEquipe(); ligarFornecedores(); ligarForms(); } catch(e){ console.warn(e); } }
+/* quem ainda não entrou (a inscrição pelo link): atividades, valores, horários e formulários de verdade, sem nenhum dado de aluno */
+const CATALOGO = {atividades:{}, turmaAjuste:{}, formsAjuste:{}, turmasNovas:[], turmasFora:[], periodos:[]};
+async function carregarCatalogo(){
+  if (!VALENDO || nuvemLigada() || NUVEM.catalogo) return false;
+  NUVEM.catalogo = 'buscando';
+  try {
+    const r = await rpc('catalogo', {}, 12000), ls = (r && r.linhas) || [];
+    if (nuvemLigada()) return false;                   /* entrou alguém no meio: o puxar traz tudo */
+    const por = {}; ls.forEach(l => { if (!l.x && l.d !== null) (por[l.c] = por[l.c] || []).push(l); });
+    if (por.regras){ const R = por.regras[por.regras.length - 1].d || {}, n = {...S.regras};
+      Object.entries(R).forEach(([k, v]) => { n[k] = v && typeof v === 'object' && !Array.isArray(v) && n[k] && typeof n[k] === 'object' ? {...n[k], ...v} : v; });
+      S.regras = n; }
+    for (const [c, vazio] of Object.entries(CATALOGO)){
+      const L = (por[c] || []).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
+      S[c] = Array.isArray(vazio) ? L.map(l => l.d) : Object.fromEntries(L.map(l => [l.i, l.d]));
+    }
+    religar();
+    try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch(e){}
+    NUVEM.catalogo = 'ok';
+    const sh = $('#sheet');
+    if (sh && sh.classList.contains('on') && UI.insc && !UI.insc.minha && $('#inscCorpo')){ inscSalvar(); const y = sh.scrollTop; folhaInscricao(); sh.scrollTop = y; }
+    return true;
+  } catch(e){ NUVEM.catalogo = null; console.warn(e); return false; }
+}
 /* não redesenha embaixo de quem está digitando numa janela */
 function redesenharSemPular(){
   const ativo = document.activeElement, sheet = $('#sheet');
@@ -261,7 +285,7 @@ async function entrarNaNuvem(papel, codigo, extra){
   catch(e){ return {erro: navigator.onLine === false ? 'Sem internet. Conecte e tente de novo.' : 'Não consegui falar com o banco. Tente de novo em instantes.'}; }
   if (!r || r.erro) return r || {erro:'Não deu certo. Tente de novo.'};
   /* outra pessoa entrando neste aparelho: começa do zero (nada do anterior fica) */
-  if (SESSAO && (SESSAO.papel !== r.papel || SESSAO.quem !== r.quem)) limparLocal();
+  if (!SESSAO || SESSAO.papel !== r.papel || SESSAO.quem !== r.quem) limparLocal();
   SESSAO = {token:r.token, papel:r.papel, quem:r.quem, nome:r.nome, alunos:r.alunos || null};
   gravarJ(NK.sessao, SESSAO);
   return r;

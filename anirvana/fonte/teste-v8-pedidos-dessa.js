@@ -1,7 +1,7 @@
 // Confere os pedidos da Dessa (v8): entrada sem nomes, inscrição, aluno, instrutor, administração.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const APP = 'file:///home/user/anirvana-app/dist/anirvana/index.html';
+const APP = 'file:///home/user/anirvana-app/dist/anirvana-demo/index.html';
 const OUT = path.join(__dirname, 'shots-v8'); fs.rmSync(OUT, {recursive:true, force:true}); fs.mkdirSync(OUT);
 const ok = [], falhas = [], erros = [];
 const conf = (c, m) => (c ? ok : falhas).push(m);
@@ -92,7 +92,7 @@ const conf = (c, m) => (c ? ok : falhas).push(m);
   // termos sem texto provisório
   await clicar('[data-act=inscricao]'); await clicar('.atv-card[data-v=yoga]');
   await p.evaluate(() => { UI.insc.passo = 3; folhaInscricao(); }); await p.waitForTimeout(150);
-  conf(!(await p.$('[data-act=verTermos]')) && /que me foram enviados/.test(await p.textContent('#sheet')), 'termos iguais ao Forms, sem texto provisório');
+  conf(!(await p.$('[data-act=verTermos]')) && /REGRAS BÁSICAS/.test(await p.textContent('#sheet')) && !/Aqui entra o texto/.test(await p.textContent('#sheet')), 'termo de responsabilidade por extenso, sem texto provisório');
   await p.evaluate(() => fecharFolha());
   // ---------- instrutor pelo PIN ----------
   const pin = await p.evaluate(() => S.codigos.sara.c);

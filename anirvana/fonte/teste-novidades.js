@@ -1,7 +1,7 @@
 // Testa as novidades: porta, inscrição, ficha, eventos, avisos, pontos, sino e logo.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
-const APP = 'file:///home/user/anirvana-app/dist/anirvana/index.html';
+const APP = 'file:///home/user/anirvana-app/dist/anirvana-demo/index.html';
 const OUT = path.join(__dirname, 'shots-novo'); fs.rmSync(OUT, {recursive:true, force:true}); fs.mkdirSync(OUT);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
@@ -31,8 +31,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   await segue(300); conf(await page.locator('#toast').innerText().then(t => t.includes('Falta')), 'inscrição: pede a atividade');
   conf(await page.locator('.atv-card').count() >= 7, 'inscrição: atividades em cartões (yoga e meditação, arte e música)');
   await clica('.atv-card[data-v=yoga]', 600);
-  conf(await page.locator('.opt[data-grp=iPlano]').count() === 4, 'inscrição: yoga mostra planos');
-  await clica('.opt[data-grp=iTur]'); await page.locator('#iExpm').check(); await shot('03-insc-yoga');
+  conf(await page.locator('.opt[data-grp=iPlano]').count() === 6 && !(await page.locator('.opt.on[data-grp=iPlano]').count()), 'inscrição: yoga mostra planos (1x a 4x, Wellhub e GoGood), nenhum marcado');
+  await clica('.opt[data-grp=iPlano][data-v="2x"]', 200); await clica('.opt[data-grp=iTur]'); await page.locator('#iExpm').check(); await shot('03-insc-yoga');
   await segue(); conf((await page.locator('#sheet .sheet-h h2').innerText()).includes('Aulas de Yoga'), 'inscrição: abre o formulário "Aulas de Yoga"');
   await fill('nome', 'Joana Teste da Silva'); await fill('nasc', '2012-05-10'); await page.dispatchEvent('#f_nasc', 'input'); await espera(200);
   conf(await page.locator('#f_respNome').isVisible(), 'inscrição: menor de idade pede responsável');

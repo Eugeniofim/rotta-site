@@ -377,7 +377,8 @@ const ACT = {
     if (d.grp === 'esAtv' && $('#esSala')){ const sp = salaPadrao(d.v); $$('.opt[data-grp="esSala"]').forEach(o => o.classList.toggle('on', o.dataset.v === sp)); $('#esSala').value = sp; }
     if (d.grp === 'lCat'){ const dica = CAT_SAIDA[d.v]?.dica || CAT_ENTRADA[d.v]?.dica; const el2 = $('#lDica'); if (el2) el2.textContent = dica || ''; }
     if (d.grp === 'vForma'){ const f = $('#vClienteF'); if (f) f.hidden = !['fiado','descontado'].includes(d.v); }
-    if (d.grp === 'iAtv'){ inscSalvar(); UI.insc.d.atv = d.v; UI.insc.d.instr = ''; UI.insc.d.turmas = ''; const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y; return; }
+    if (d.grp === 'iAtv'){ const antes = UI.insc.d.atv; inscSalvar(); const mudou = antes !== d.v; if (mudou && UI.insc.base) Object.assign(UI.insc.d, dadosParaOutra(UI.insc.base, UI.insc.de, d.v)); UI.insc.d.atv = d.v; if (mudou){ UI.insc.d.instr = ''; UI.insc.d.turmas = ''; UI.insc.d.plano = ''; } const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y;
+      setTimeout(() => { const e = $('.insc-escolhas'); if (e) e.scrollIntoView({behavior:'smooth', block:'start'}); }, 80); return; }
     if (d.grp === 'rPac'){ const v = +el.dataset.valor; $('#rValor').value = v.toFixed(2).replace('.', ','); $('#rMeses').value = el.dataset.meses; }
     if (d.grp === 'fnModelo'){ const f = $('#fnPctF'); if (f) f.hidden = d.v !== 'consig'; }
     if (d.grp === 'nAtv'){ $('#nPlanoF').hidden = d.v !== 'yoga'; const fi = $('#nInstrF'); if (fi){ const q = EQUIPE.filter(p => p.atvs.includes(d.v)); fi.hidden = ATIV[d.v].vis !== 'escolhido'; fi.querySelector('.optgrid').innerHTML = q.map(p => `<button type="button" class="opt" data-act="opt" data-grp="nInstr" data-v="${p.id}">${p.nome}</button>`).join(''); $('#nInstr').value = ''; } $('#nTurmas').innerHTML = TURMAS.filter(t => t.atv === d.v && !t.aluno).map(t => `<button type="button" class="opt" data-act="optMulti" data-grp="nTur" data-v="${t.id}">${DIAS[t.dia]} ${t.h}<br><span class="tiny muted">${PESSOA[t.instr].nome}</span></button>`).join('') || '<p class="small muted">Com hora marcada: a terapeuta combina o horário.</p>'; $('#nTur').value = ''; }
@@ -520,8 +521,15 @@ const ACT = {
   testeAviso:(d) => { const r = regraAviso(d.v); fecharFolha(); mostrarPush('Espaço Anirvana', preencher(r.modelo, alunoPor(S,'a01'))); (S.enviados = S.enviados || []).push({para:`${quemNome()} (teste)`, canal:r.canais[0] || 'push', regra:r.id, quando:'hoje 10:50'}); salvar(); setTimeout(reRender, 300); },
 
   /* inscrição (réplica dos Google Forms de cada atividade) */
-  inscricao:() => { UI.insc = {passo:0, d:{}}; folhaInscricao(); },
-  inscPasso:(d) => { inscSalvar(); const dir = +d.v; if (dir > 0){ const falta = inscValida(UI.insc.passo); if (falta.length){ avisar('Falta ' + falta.join(', '), 'circle-alert'); return; } } let p = Math.max(0, Math.min(3, UI.insc.passo + dir)); if (passoPula(p)) p = Math.max(0, Math.min(3, p + dir)); UI.insc.passo = p; folhaInscricao(); $('#sheet').scrollTop = 0; },
+  inscricao:() => { UI.insc = {passo:0, d:{}}; folhaInscricao(); carregarCatalogo(); },
+  inscOutra:() => inscOutra(),
+  formsEditar:(d) => { UI.formEd = null; folhaForms(d && d.v); },
+  formQual:(d) => { feColetar(); const y = $('#sheet').scrollTop; folhaForms(d.v); $('#sheet').scrollTop = Math.min(y, 120); },
+  formAdd:(d) => { feColetar(); const aj = UI.formEd.forms[UI.formEd.qual], k = 'x' + novoId(); (aj.extra = aj.extra || []).push({k, passo:+d.v, l:'', tipo:'texto', ops:[], obr:false}); const y = $('#sheet').scrollTop; folhaForms(); $('#sheet').scrollTop = y; setTimeout(() => { const e = $('#fe_xl_' + k); if (e){ e.focus(); e.scrollIntoView({block:'center'}); } }, 60); },
+  formTirar:(d) => { feColetar(); const aj = UI.formEd.forms[UI.formEd.qual]; aj.extra = (aj.extra || []).filter(x => x.k !== d.v); const y = $('#sheet').scrollTop; folhaForms(); $('#sheet').scrollTop = y; },
+  formOriginal:() => { UI.formEd.forms[UI.formEd.qual] = {}; UI.formEd.priv = ''; folhaForms(); avisar('Voltou ao original. Toque em Salvar para valer.', 'rotate-ccw'); },
+  formSalvar:() => gravarForms(),
+  inscPasso:(d) => { inscSalvar(); const dir = +d.v; if (dir > 0){ const falta = inscValida(UI.insc.passo); if (falta.length){ avisar('Falta ' + falta.join(', '), 'circle-alert'); const f = UI.insc.passo === 0 && $('[data-campo="iPlano"]'); if (f){ f.classList.add('falta'); f.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => f.classList.remove('falta'), 2400); } return; } } let p = Math.max(0, Math.min(3, UI.insc.passo + dir)); if (passoPula(p)) p = Math.max(0, Math.min(3, p + dir)); UI.insc.passo = p; folhaInscricao(); $('#sheet').scrollTop = 0; },
   verTermos:() => { inscSalvar(); folhaTermos(); },
   fecharTermos:() => folhaInscricao(),
   inscEnviar:() => {
@@ -535,12 +543,13 @@ const ACT = {
       return;
     }
     if (!VALENDO || daAdm){ (S.inscricoes = S.inscricoes || []).push({id:'in' + novoId(), d:HOJE_ISO, estado:'nova', origem:UI.insc.balcao ? 'balcao' : 'app', dados:{...d}}); salvar(); }
-    UI.inscOk = false;
+    UI.inscOk = false; UI.inscUltima = {...d};
     const quem = F.crianca ? d.respNome : d.nome, prof = PROF_FORM[d.atv];
     const zap = `https://wa.me/5541998487892?text=${encodeURIComponent(`Oi! Acabei de fazer a inscrição de ${d.nome} em ${ATIV[d.atv].nome} pelo app.`)}`;
     abrirFolha(`${folhaCab('Inscrição enviada', '')}<div class="stack" style="text-align:center;justify-items:center"><span class="ico-b" style="width:72px;height:72px;border-radius:24px;background:var(--ok-bg);color:var(--ok)">${ic('check','xl')}</span><h2 style="font-size:26px">Namaskar, ${escapeH(String(quem || '').split(' ')[0])}!</h2>
-      <p class="muted" style="max-width:42ch">${F.final ? escapeH(F.final.replace('{prof}', prof || '')) : `A administração do Espaço já recebeu sua inscrição e a sua ficha. A confirmação do horário chega pelo WhatsApp${d.experimental ? ', junto com a data da aula experimental' : ''}.`}</p>
-      <div class="row wrap" style="justify-content:center"><a class="btn sec" href="${zap}" target="_blank" rel="noopener">${ic('phone','sm')}Falar no WhatsApp</a><button class="btn pri" data-act="fechar">Pronto</button></div></div>`);
+      <p class="muted" style="max-width:42ch">${F.final ? escapeH(F.final.replace('{prof}', prof || '')) : `${FINAL_PADRAO.replace(/\.$/, '')}${d.experimental ? ', junto com a data da aula experimental' : ''}.`}</p>
+      <div class="row wrap" style="justify-content:center"><a class="btn sec" href="${zap}" target="_blank" rel="noopener">${ic('phone','sm')}Falar no WhatsApp</a><button class="btn pri" data-act="fechar">Pronto</button></div>
+      <div class="alert pri" style="text-align:left;max-width:46ch"><span class="ib">${ic('plus')}</span><div style="flex:1;min-width:0"><div class="t">Quer fazer mais de uma atividade?</div><div class="s">Cada atividade tem a sua ficha. Seus dados já vêm preenchidos.</div><button class="btn sec sm" data-act="inscOutra" style="margin-top:8px">${ic('user-plus','sm')}Inscrever em outra atividade</button></div></div></div>`);
     if (!VALENDO) setTimeout(() => mostrarPush('Nova inscrição', `${d.nome} quer ${ATIV[d.atv].curto.toLowerCase()}. A ficha já está no painel.`), 900);
     if (UI.role) setTimeout(reRender, 400);
   },
@@ -921,4 +930,5 @@ window.addEventListener('hashchange', () => { lerHash(); render(); });
 lerHash();
 render();
 if (VALENDO && nuvemLigada()) sincronizarAoAbrir();
+else if (VALENDO) carregarCatalogo();
 if (UI.abrirInscricao){ UI.abrirInscricao = false; history.replaceState(null, '', location.pathname); ACT.inscricao(); }
