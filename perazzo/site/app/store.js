@@ -239,6 +239,47 @@ function tabelaAte(x) {
   return n;
 }
 
+/* ---------- FAIXAS DE PASSAGEIROS (pacote oficial da Perazzo, 03/12/2026) ----------
+   A tabela B2C é POR SERVIÇO e por faixa: 1–2, 3–4 e 5–7 passageiros. No app
+   ela mora no mesmo "tabela[i]" de sempre (valor do grupo com i+1 pessoas):
+   [a, a, b, b, c, c, c, 0, …]. Acima de 7 = 0 = grupo, sob consulta.
+   faixasTabela() devolve as faixas para a página e o orçamento mostrarem:
+   [{ de: 1, ate: 2, v: 160 }, { de: 3, ate: 4, v: 170 }, { de: 5, ate: 7, v: 190 }] */
+function faixasTabela(tb) {
+  const out = []; tb = Array.isArray(tb) ? tb : [];
+  for (let i = 0; i < TABELA_MAX; i++) {
+    const v = +tb[i] || 0; if (!v) continue;
+    const ult = out[out.length - 1];
+    if (ult && ult.v === v && ult.ate === i) ult.ate = i + 1; else out.push({ de: i + 1, ate: i + 1, v });
+  }
+  return out;
+}
+/* monta a tabela de 20 a partir das três faixas oficiais */
+function tabelaFaixas(a, b, c) {
+  const t = Array(TABELA_MAX).fill(0);
+  [0, 1].forEach(i => { t[i] = +a || 0; }); [2, 3].forEach(i => { t[i] = +b || 0; }); [4, 5, 6].forEach(i => { t[i] = +c || 0; });
+  return t;
+}
+
+/* ---------- A DATA PEDIDA: reserva na hora ou sob consulta ----------
+   Pacote oficial: serviço próprio tem venda livre a partir de D+3 (3 dias de
+   antecedência); antes disso é SOB CONSULTA com a equipe — o app não deixa
+   reservar na hora. x.antecedencia = dias (3 nos próprios, 5 no Concierge Plus).
+   x.temporada = { de: 'MM-DD', ate: 'MM-DD' } (Giverny: 04-01 a 11-01).
+   Devolve 'ok' | 'consulta' | 'fora' (fora da temporada) | 'bloqueado' | 'passado'. */
+function estadoData(x, iso, hoje) {
+  hoje = hoje || isoToday();
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 'passado';
+  if (iso <= hoje) return 'passado';
+  const md = iso.slice(5);
+  const tp = x && x.temporada;
+  if (tp && tp.de && tp.ate && (md < tp.de || md > tp.ate)) return 'fora';
+  if (typeof Cal !== 'undefined' && Cal.blocked(iso)) return 'bloqueado';
+  const ant = Math.max(0, +(x && x.antecedencia) || 0);
+  if (ant && iso < addDays(hoje, ant)) return 'consulta';
+  return 'ok';
+}
+
 function _blank() {
   return { tours: [], rules: [], departures: [], blocks: [], bookings: [], coupons: [], seatCounts: [],
            /* pedidos de roteiro personalizado (o questionario do cliente) */
@@ -317,6 +358,8 @@ function _seed() {
   let nRegra = 0;
   for (const x of db.tours) {
     if (db.rules.some(r => r.tourId === x.id)) continue;
+    /* data livre (o cliente escolhe o dia e a hora) e sob consulta não usam regra */
+    if (x.dataLivre || x.reserva === 'consulta') continue;
     db.rules.push({ id: 'r' + (++nRegra), tourId: x.id, weekdays: [0, 1, 2, 3, 4, 5, 6],
       time: x.type === 'transfer' ? '10:00' : x.type === 'day' ? '08:00' : '09:00',
       capacity: 20, from: isoToday(), until: addDays(isoToday(), 180) });
@@ -398,7 +441,7 @@ let DB = null;
 
    So vale para a DEMONSTRACAO e sem nuvem: dados de verdade nunca sao
    trocados por exemplo. Os pedidos de roteiro feitos no aparelho ficam. */
-const SEED_VER = 1;   /* 1: catálogo inicial da Perazzo (03/12/2026) */
+const SEED_VER = 2;   /* 1: catálogo inicial da Perazzo (03/12/2026) · 2: pacote oficial B2C (04/12/2026) */
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(DB_KEY)) || null; } catch (e) { DB = null; }
@@ -578,7 +621,7 @@ const Bookings = {
   get(id) { return DB.bookings.find(b => b.id === id); },
   byCode(code) { return DB.bookings.find(b => b.code === code); },
 
-  create({ tourId, date, time, name, email, whats, insta, pax, coupon, policy, origin, consent, opcao, group, adultos, criancas, idades, veioPor, indicadoPor, nasc, compradorVai, idiomaGuia, janela }) {
+  create({ tourId, date, time, name, email, whats, insta, pax, coupon, policy, origin, consent, opcao, group, adultos, criancas, idades, veioPor, indicadoPor, nasc, compradorVai, idiomaGuia, janela, viagem }) {
     const tour = Tours.get(tourId);
     /* Tem que ser o MESMO calculo que a tela mostrou. tour.price * pax ignora
        o preco escalonado (195 para as 3 primeiras, 225 depois) e gravava a
@@ -615,6 +658,13 @@ const Bookings = {
       idades: (idades || []).map(v => (v === '' || v == null) ? null : +v),
       ingressos: ing.total || ing.totalDia ? { linhas: ing.linhas, total: ing.total, noDia: ing.noDia, totalDia: ing.totalDia } : null,
       veiculo: pr0.veiculo || '', malas: pr0.malas || '',
+      /* os dados que o pacote da Perazzo pede para efetivar (voo ou trem, embarque,
+         destino, malas, cadeirinha): vão nos campos que o painel já mostra */
+      ...(viagem && typeof viagem === 'object' ? {
+        voo: String(viagem.voo || '').trim().slice(0, 80), origem: String(viagem.origem || '').trim().slice(0, 160),
+        destino: String(viagem.destino || '').trim().slice(0, 160),
+        obsOp: [viagem.malas ? 'Malas: ' + String(viagem.malas).trim().slice(0, 120) : '', viagem.obs ? 'Obs. do cliente: ' + String(viagem.obs).trim().slice(0, 400) : ''].filter(Boolean).join(' · '),
+      } : {}),
       /* Transfer: o que se paga antes e o SINAL da tabela dela, nao a metade.
          O resto e no dia. */
       sinal: tour && tour.priceMode === 'transfer' ? (pr0.sinal || 0) : 0,
@@ -710,7 +760,9 @@ const Bookings = {
     /* produto com OPÇÕES (26/10/2026, a planilha da dona: prime/non-prime, 12/17/22/30 min,
        deck standard/VIP...): a opção escolhida traz o preço, o de criança e a idade */
     const op = Array.isArray(x.opcoes) && x.opcoes.length ? (x.opcoes[(opt && opt.opcao) || 0] || x.opcoes[0]) : null;
-    if (op) x = Object.assign({}, x, { price: +op.preco || 0, precoCrianca: +op.precoCrianca || 0, idadeCrianca: +op.idadeCrianca || +x.idadeCrianca || 0, priceLate: 0, earlySeats: 0 });
+    if (op) x = Object.assign({}, x, { price: +op.preco || 0, precoCrianca: +op.precoCrianca || 0, idadeCrianca: +op.idadeCrianca || +x.idadeCrianca || 0, priceLate: 0, earlySeats: 0 },
+      /* a opção com faixas próprias (Versalhes Half Day / Full Day): a tabela é a dela */
+      Array.isArray(op.tabela) ? { tabela: op.tabela } : {});
     const cheio = +x.price || 0;
     const tarde = +x.priceLate || 0;
     const vagasBaratas = +x.earlySeats || 0;

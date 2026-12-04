@@ -602,28 +602,30 @@ const STR_ES = {
 "yourWhats": "Tu WhatsApp (con prefijo del país)"
 };
 
-/* os textos com a voz da Perazzo (tudo sob consulta, sem preço público) */
+/* os textos com a voz da Perazzo (pacote oficial de 03/12/2026: valor por serviço e por faixa de
+   passageiros nos serviços próprios; guias, experiências e Concierge Plus sob consulta; pagamento
+   confirmado pela equipe de reservas, nunca cobrado pelo site) */
 const STR_MARCA = {
  "loginTitle": { "pt": "Painel da Perazzo Paris", "en": "Perazzo Paris panel", "es": "Panel de Perazzo Paris" },
  "admEntry": { "pt": "Painel da Perazzo Paris", "en": "Perazzo Paris panel", "es": "Panel de Perazzo Paris" },
  "consentLbl": { "pt": "Quero receber as novidades da Perazzo Paris por e-mail e WhatsApp", "en": "I'd like to hear from Perazzo Paris by email and WhatsApp", "es": "Quiero recibir las novedades de Perazzo Paris por e-mail y WhatsApp" },
  "seeTours": { "pt": "Ver os serviços", "en": "See the services", "es": "Ver los servicios" },
- "seeToursSub": { "pt": "Traslados, motorista e passeios privativos", "en": "Transfers, chauffeur and private tours", "es": "Traslados, chofer y paseos privados" },
+ "seeToursSub": { "pt": "Transfers, carro com motorista, passeios e guias", "en": "Transfers, car with driver, tours and guides", "es": "Traslados, auto con chofer, paseos y guías" },
  "hubRoteiro": {
   "pt": "Monte seu roteiro",
   "en": "Build your itinerary",
   "es": "Arma tu itinerario"
  },
  "hubTransferSub": {
-  "pt": "Aeroportos, estações e hotéis — sob consulta",
-  "en": "Airports, stations and hotels — on request",
-  "es": "Aeropuertos, estaciones y hoteles — a consultar"
+  "pt": "Aeroportos, estações e hotéis — valor por serviço",
+  "en": "Airports, stations and hotels — price per service",
+  "es": "Aeropuertos, estaciones y hoteles — precio por servicio"
  },
  "chooseTour": { "pt": "Serviços", "en": "Services", "es": "Servicios" },
  "noDatesYet": {
-  "pt": "Este serviço é sob consulta. Conte a data, quantas pessoas e malas, e a equipe {negocio} envia a cotação por escrito.",
-  "en": "This service is on request. Tell us the date, how many people and bags, and the {negocio} team sends a written quote.",
-  "es": "Este servicio es a consultar. Cuéntanos la fecha, cuántas personas y maletas, y el equipo {negocio} envía la cotización por escrito."
+  "pt": "Este serviço é sob consulta: conte a data, o horário e quantas pessoas, e a equipe {negocio} confirma a disponibilidade e responde por escrito, em horário comercial do Brasil.",
+  "en": "This service is on request: tell us the date, time and how many people, and the {negocio} team checks availability and replies in writing during Brazilian business hours.",
+  "es": "Este servicio es a consultar: cuéntanos la fecha, el horario y cuántas personas, y el equipo {negocio} confirma la disponibilidad y responde por escrito, en horario comercial de Brasil."
  },
  "askDatesBtn": { "pt": "Pedir cotação pelo WhatsApp", "en": "Ask for a quote on WhatsApp", "es": "Pedir cotización por WhatsApp" },
  "waAskDates": {
@@ -633,11 +635,19 @@ const STR_MARCA = {
  },
  "booked": { "pt": "Pedido de reserva recebido!", "en": "Booking request received!", "es": "¡Solicitud de reserva recibida!" },
  "sentAll": {
-  "pt": "Guarde o código abaixo e avise a {negocio} pelo WhatsApp: a confirmação da data e do horário chega por lá.",
-  "en": "Keep the code below and let {negocio} know on WhatsApp: the date and time are confirmed there.",
-  "es": "Guarda el código de abajo y avisa a {negocio} por WhatsApp: la confirmación de la fecha y el horario llega por allí."
+  "pt": "Guarde o código abaixo. A equipe de reservas confere o pedido e, até 24 horas antes do serviço, envia a confirmação final com os dados do motorista.",
+  "en": "Keep the code below. The reservations team reviews your request and, up to 24 hours before the service, sends the final confirmation with the driver’s details.",
+  "es": "Guarda el código de abajo. El equipo de reservas revisa el pedido y, hasta 24 horas antes del servicio, envía la confirmación final con los datos del chofer."
  },
  "payBtn": { "pt": "Pedir a reserva · {v}", "en": "Request the booking · {v}", "es": "Pedir la reserva · {v}" },
+ "payAfter": { "pt": "Nada é cobrado pelo site. As instruções de pagamento são confirmadas pela equipe de reservas.", "en": "Nothing is charged on the site. Payment instructions are confirmed by the reservations team.", "es": "No se cobra nada en el sitio. Las instrucciones de pago las confirma el equipo de reservas." },
+ "howPay": { "pt": "Pagamento", "en": "Payment", "es": "Pago" },
+ "howPayNow": { "pt": "Valor do pedido", "en": "Request total", "es": "Valor del pedido" },
+ "howPayNone": { "pt": "As instruções e as opções de pagamento são confirmadas pela equipe de reservas no fechamento do atendimento.", "en": "Payment instructions and options are confirmed by the reservations team when your booking is finalised.", "es": "Las instrucciones y opciones de pago las confirma el equipo de reservas al cerrar la atención." },
+ "step3": { "pt": "3 de 4 · Seus dados", "en": "Step 3 of 4 · Your details", "es": "3 de 4 · Tus datos" },
+ "perGroup": { "pt": "por serviço", "en": "per service", "es": "por servicio" },
+ "closedPrice": { "pt": "{n} passageiros · valor por serviço", "en": "{n} passengers · price per service", "es": "{n} pasajeros · precio por servicio" },
+ "noHidden": { "pt": "Ingressos e refeições sempre à parte.", "en": "Tickets and meals always extra.", "es": "Entradas y comidas siempre aparte." },
  "waBookingMsg": {
   "pt": "Olá, {negocio}! Acabei de pedir a reserva: {tour}, {when}. Meu código é {code}. Sou {name}.",
   "en": "Hi {negocio}! I just requested a booking: {tour}, {when}. My code is {code}. I'm {name}.",

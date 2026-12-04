@@ -487,6 +487,8 @@ function roteiroEstado() {
 function foneBonito(n) {
   const d = String(n || '').replace(/\D/g, '');
   if (d.length === 13 && d.startsWith('55')) return `+55 ${d.slice(2, 4)} ${d.slice(4, 9)}-${d.slice(9)}`;
+  /* francês: +33 6 65 99 20 20 */
+  if (d.length === 11 && d.startsWith('33')) return `+33 ${d.slice(2, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)} ${d.slice(9)}`;
   return n ? '+' + d : '';
 }
 /* o cabeçalho fica sólido quando a foto passa */
@@ -522,18 +524,18 @@ function viewHub() {
     `<button type="button" data-lang="${c}" lang="${c}" class="${LANG === c ? 'on' : ''}" aria-pressed="${LANG === c}">${c.toUpperCase()}</button>`).join('')}</div>`;
   const rot = (s) => `<span class="vt-rot">${s}</span>`;
   const DIFS = [
-    [YL.fala, L3('Atendimento em português', 'Service in Portuguese', 'Atención en portugués'), L3('equipe bilíngue francês-português', 'French-Portuguese bilingual team', 'equipo bilingüe francés-portugués')],
+    [YL.fala, L3('Atendimento em português', 'Service in Portuguese', 'Atención en portugués'), L3('garantido nos passeios regionais', 'guaranteed on regional tours', 'garantizado en los paseos regionales')],
     [YL.selo, L3('Motoristas licenciados', 'Licensed drivers', 'Choferes con licencia'), L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')],
-    [YL.sino, L3('Plantão 7/7, 24 h', '24/7 on-call line', 'Guardia 7/7, 24 h'), L3('no WhatsApp, do pouso à partida', 'on WhatsApp, from landing to departure', 'por WhatsApp, del aterrizaje a la salida')],
-    [YL.roteiro, L3('Trajetória familiar', 'A family journey', 'Trayectoria familiar'), L3('iniciada em 1997', 'that began in 1997', 'iniciada en 1997')],
+    [YL.sino, L3('WhatsApp de plantão', 'On-call WhatsApp', 'WhatsApp de guardia'), L3('para atrasos, imprevistos e emergências', 'for delays, mishaps and emergencies', 'para retrasos, imprevistos y emergencias')],
+    [YL.roteiro, L3('Empresa familiar', 'Family business', 'Empresa familiar'), L3('fundada em 1997 como DUGA Paris', 'founded in 1997 as DUGA Paris', 'fundada en 1997 como DUGA Paris')],
   ];
-  /* tudo sob consulta: cada botão leva ao serviço ou ao pedido de cotação */
+  /* cada botão leva ao serviço (valor por serviço) ou ao pedido de cotação */
   const APOIO = [
     [YL.carro, L3('Transfers privativos', 'Private transfers', 'Traslados privados'), L3('Aeroportos CDG, Orly e Le Bourget, estações de trem e hotéis da Disney, porta a porta.', 'CDG, Orly and Le Bourget airports, train stations and Disney hotels, door to door.', 'Aeropuertos CDG, Orly y Le Bourget, estaciones de tren y hoteles de Disney, puerta a puerta.'),
-      L3('Pedir transfer', 'Request a transfer', 'Pedir traslado'), temTransfer ? 'data-transfer="1"' : 'data-rt-precisa="transfer"'],
-    [YL.volante, L3('Chauffeur', 'Chauffeur', 'Chófer'), L3('4, 6 ou mais de 8 horas por dia, para passeio, compras ou negócios.', '4, 6 or more than 8 hours a day, for sightseeing, shopping or business.', '4, 6 o más de 8 horas al día, para paseos, compras o negocios.'),
-      L3('Consultar', 'Enquire', 'Consultar'), live.some(x => x.id === 'motorista-disposicao') ? 'data-tour="motorista-disposicao"' : 'data-rt-precisa="motorista"'],
-    [YL.sino, L3('Assistência no aeroporto', 'Airport assistance', 'Asistencia en el aeropuerto'), L3('Meet & Greet na porta do avião, Sky Concierge para a bagagem e apoio no detaxe.', 'Meet & Greet at the aircraft door, Sky Concierge for your luggage and tax-free assistance.', 'Meet & Greet en la puerta del avión, Sky Concierge para el equipaje y apoyo en el détaxe.'),
+      L3('Ver transfers', 'See transfers', 'Ver traslados'), temTransfer ? 'data-transfer="1"' : 'data-rt-precisa="transfer"'],
+    [YL.volante, L3('Chauffeur', 'Chauffeur', 'Chófer'), L3('4, 6 ou 8 horas, ou por hora, para passeio, compras ou negócios.', '4, 6 or 8 hours, or by the hour, for sightseeing, shopping or business.', '4, 6 u 8 horas, o por hora, para paseos, compras o negocios.'),
+      L3('Ver valores', 'See prices', 'Ver precios'), live.some(x => x.id === 'motorista-disposicao') ? 'data-tour="motorista-disposicao"' : 'data-rt-precisa="motorista"'],
+    [YL.sino, L3('Assistência no aeroporto', 'Airport assistance', 'Asistencia en el aeropuerto'), L3('Meet & Greet na chegada, na partida e nas conexões, Sky Concierge para a bagagem e apoio no check-in ou na detaxe.', 'Meet & Greet on arrival, departure and connections, Sky Concierge for your luggage and help with check-in or tax-free.', 'Meet & Greet en la llegada, la salida y las conexiones, Sky Concierge para el equipaje y apoyo en el check-in o el détaxe.'),
       L3('Ver opções', 'See options', 'Ver opciones'), live.some(x => x.id === 'meet-greet') ? 'data-tour="meet-greet"' : 'data-rt-precisa="vip"'],
   ];
 
@@ -564,11 +566,11 @@ function viewHub() {
     <picture>${foto ? '' : '<source media="(max-width:700px)" srcset="fotos/paris-panorama-mob.webp">'}
       <img src="${esc(foto || 'fotos/paris-panorama-1440.webp')}" alt="${L3('Paris vista do alto, com a Torre Eiffel', 'Paris from above, with the Eiffel Tower', 'París desde lo alto, con la Torre Eiffel')}" fetchpriority="high"></picture>
     <div class="vt-wrap">
-      <span class="vt-olho">${L3('Paris · França · Bélgica · Países Baixos', 'Paris · France · Belgium · Netherlands', 'París · Francia · Bélgica · Países Bajos')}</span>
+      <span class="vt-olho">${L3('Paris · França · Bélgica', 'Paris · France · Belgium', 'París · Francia · Bélgica')}</span>
       <h1 id="vtTit">${L3('Paris, no seu ritmo.', 'Paris, at your pace.', 'París, a tu ritmo.')}</h1>
-      <p class="vt-sub">${L3('Transfers privativos, chauffeur, concierge e experiências personalizadas em português, com atenção pessoal e discrição. Trajetória familiar iniciada em 1997.',
-        'Private transfers, chauffeur, concierge and personalised experiences in Portuguese, with personal attention and discretion. A family journey that began in 1997.',
-        'Traslados privados, chófer, concierge y experiencias personalizadas en portugués, con atención personal y discreción. Trayectoria familiar iniciada en 1997.')}</p>
+      <p class="vt-sub">${L3('Transfers privativos, carro com motorista, passeios e concierge em português, com atenção pessoal e discrição. Empresa familiar desde 1997.',
+        'Private transfers, car with driver, tours and concierge in Portuguese, with personal attention and discretion. A family business since 1997.',
+        'Traslados privados, auto con chofer, paseos y concierge en portugués, con atención personal y discreción. Empresa familiar desde 1997.')}</p>
       <div class="vt-acoes">
         <button type="button" class="vt-btn vt-btn-ouro" data-vai="experiencias">${L3('Ver os serviços', 'See the services', 'Ver los servicios')}</button>
         <a class="vt-btn vt-btn-claro" href="#/roteiro">${planejar}</a>
@@ -584,9 +586,9 @@ function viewHub() {
     <div class="vt-wrap">
       <div class="vt-cab">${rot(L3('Experiências', 'Experiences', 'Experiencias'))}
         <h2 id="vtCat">${L3('Do aeroporto ao Monte Saint-Michel.', 'From the airport to Mont-Saint-Michel.', 'Del aeropuerto al Monte Saint-Michel.')}</h2>
-        <p>${L3('Cada serviço é privativo e sob consulta: escolha o que combina com a sua viagem e a equipe envia a cotação por escrito.',
-          'Every service is private and on request: choose what suits your trip and the team sends a written quote.',
-          'Cada servicio es privado y a consultar: elige lo que va con tu viaje y el equipo envía la cotización por escrito.')}</p></div>
+        <p>${L3('Transfers, carro com motorista e passeios com valor por serviço, conforme o número de passageiros, e reserva pelo site com 3 dias de antecedência. Guias oficiais, experiências e Concierge Plus, sob consulta.',
+          'Transfers, car with driver and tours priced per service, by number of passengers, bookable on the site 3 days ahead. Official guides, experiences and Concierge Plus, on request.',
+          'Traslados, auto con chofer y paseos con precio por servicio, según el número de pasajeros, y reserva por el sitio con 3 días de antelación. Guías oficiales, experiencias y Concierge Plus, a consultar.')}</p></div>
       <div class="vt-cats">${cats.map(c => `<button type="button" class="vt-cat" data-cat="${esc(c.id)}">
         <img src="${esc(c.foto)}" alt="" loading="lazy">
         <span><b>${esc(txt(c.nome))}</b><small>${esc(txt(c.desc))}</small>
@@ -638,13 +640,13 @@ function viewHub() {
       <div>
         ${rot(L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca))}
         <h2 id="vtSobre" class="vt-serif">${L3('Pontualidade, conforto e discrição.', 'Punctuality, comfort and discretion.', 'Puntualidad, comodidad y discreción.')}</h2>
-        <p class="vt-lead">${L3('A Perazzo é uma empresa familiar, com trajetória iniciada em 1997, quando os irmãos Durval e Gabriel Perazzo começaram com a DUGA e um carro. Hoje Durval, Gabriel e Rodrigo atendem juntos, como chauffeur e concierge em Paris: o que foi combinado é o que se realiza.',
-          'Perazzo is a family business whose journey began in 1997, when the brothers Durval and Gabriel Perazzo started out with DUGA and one car. Today Durval, Gabriel and Rodrigo work together as chauffeurs and concierges in Paris: what is agreed is what is done.',
-          'Perazzo es una empresa familiar, con una trayectoria iniciada en 1997, cuando los hermanos Durval y Gabriel Perazzo empezaron con DUGA y un auto. Hoy Durval, Gabriel y Rodrigo trabajan juntos como chófer y concierge en París: lo acordado es lo que se realiza.')}</p>
+        <p class="vt-lead">${L3('Fundada em 1997 como DUGA Paris pelos irmãos Durval e Gabriel Perazzo, evoluiu para Perazzo Paris — empresa familiar hoje pertencente a Rodrigo Perazzo. Uma equipe de 5 pessoas, com motoristas habilitados pela Prefeitura de Paris: o que foi combinado é o que se realiza.',
+          'Founded in 1997 as DUGA Paris by the brothers Durval and Gabriel Perazzo, it grew into Perazzo Paris — a family business now owned by Rodrigo Perazzo. A team of 5, with drivers licensed by the Paris Prefecture: what is agreed is what is done.',
+          'Fundada en 1997 como DUGA Paris por los hermanos Durval y Gabriel Perazzo, evolucionó a Perazzo Paris — empresa familiar hoy perteneciente a Rodrigo Perazzo. Un equipo de 5 personas, con choferes habilitados por la Prefectura de París: lo acordado es lo que se realiza.')}</p>
         <div class="vt-fatos">
-          <div><b>1997</b><small>${L3('início da trajetória familiar', 'start of the family journey', 'inicio de la trayectoria familiar')}</small></div>
+          <div><b>1997</b><small>${L3('fundada como DUGA Paris', 'founded as DUGA Paris', 'fundada como DUGA Paris')}</small></div>
           <div><b>${L3('Licenciados', 'Licensed', 'Con licencia')}</b><small>${L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')}</small></div>
-          <div><b>7/7</b><small>${L3('plantão 24 h', '24 h on call', 'guardia 24 h')}</small></div>
+          <div><b>5</b><small>${L3('pessoas na equipe', 'people on the team', 'personas en el equipo')}</small></div>
         </div>
         <a class="vt-btn vt-btn-linha" href="#/about">${L3('Conheça a família Perazzo', 'Meet the Perazzo family', 'Conoce a la familia Perazzo')}</a>
         ${videoEmbed(st.videoApresentacao) ? `<div class="vt-sobre-video">${videoEmbed(st.videoApresentacao)}</div>` : ''}
@@ -674,9 +676,9 @@ function viewHub() {
     <div class="vt-wrap">
       <div class="vt-cab">${rot(L3('Apoio à viagem', 'Travel support', 'Apoyo al viaje'))}
         <h2 id="vtApoio">${L3('Chegada e partida acompanhadas.', 'Arrivals and departures, accompanied.', 'Llegada y salida acompañadas.')}</h2>
-        <p>${L3('Seu motorista espera na saída do desembarque com uma placa com o seu nome. Atraso de voo ou mudança de última hora: o plantão responde 7/7, 24 h.',
-          'Your driver waits at the arrivals exit with a sign bearing your name. Flight delay or last-minute change: the on-call line answers 24/7.',
-          'Tu chofer espera en la salida de llegadas con un cartel con tu nombre. Retraso de vuelo o cambio de último momento: la guardia responde 7/7, 24 h.')}</p></div>
+        <p>${L3('Seu motorista espera na saída do desembarque com uma placa com o seu nome, com 60 minutos de espera incluídos nos aeroportos CDG e Orly. Atraso, imprevisto ou desencontro: chame o WhatsApp de plantão e emergências.',
+          'Your driver waits at the arrivals exit with a sign bearing your name, with 60 minutes of waiting included at CDG and Orly. Delay, mishap or missed meeting: call the on-call and emergency WhatsApp.',
+          'Tu chofer espera en la salida de llegadas con un cartel con tu nombre, con 60 minutos de espera incluidos en CDG y Orly. Retraso, imprevisto o desencuentro: llama al WhatsApp de guardia y emergencias.')}</p></div>
       <div class="vt-apoio">${APOIO.map(([ic, b, p, a, attr]) => `<button type="button" class="vt-ap" ${attr}>
         <span class="vt-ic">${ic}</span><b>${b}</b><span class="vt-ap-txt">${p}</span><span class="vt-ap-link">${a} →</span></button>`).join('')}</div>
       ${links.length ? `<div class="vt-indica">
@@ -714,7 +716,7 @@ function viewHub() {
       <div>
         <a class="vt-marca vt-marca-pe" href="#/">${GUIA_CFG.logoCompleto ? `<picture>${GUIA_CFG.logoHorizontal ? `<source media="(max-width:479px)" srcset="${esc(GUIA_CFG.logoHorizontal)}">` : ''}<img src="${esc(GUIA_CFG.logoCompleto)}" alt="${esc(guiaNegocio())}"></picture>`
           : `<img src="${esc(GUIA_CFG.logo || '')}" alt="${esc(guiaNegocio())}">`}</a>
-        <p>${L3('Transfers privativos, chauffeur, concierge e experiências personalizadas em português: Paris, França, Bélgica e Países Baixos.', 'Private transfers, chauffeur, concierge and personalised experiences in Portuguese: Paris, France, Belgium and the Netherlands.', 'Traslados privados, chófer, concierge y experiencias personalizadas en portugués: París, Francia, Bélgica y Países Bajos.')}</p>
+        <p>${L3('Transfers privativos, carro com motorista, passeios e concierge em português: Paris, França e Bélgica (Bruges ou Bruxelas). Reservas: reservas@perazzoparis.com.', 'Private transfers, car with driver, tours and concierge in Portuguese: Paris, France and Belgium (Bruges or Brussels). Bookings: reservas@perazzoparis.com.', 'Traslados privados, auto con chofer, paseos y concierge en portugués: París, Francia y Bélgica (Brujas o Bruselas). Reservas: reservas@perazzoparis.com.')}</p>
         ${st.razaoSocial || st.licenca ? `<p class="vt-legal">${esc([st.razaoSocial, st.licenca].filter(Boolean).join(' · '))}</p>` : ''}
       </div>
       <div><h3>${L3('Serviços', 'Services', 'Servicios')}</h3>${cats.slice(0, 4).map(c => `<button type="button" data-cat="${esc(c.id)}">${esc(txt(c.nome))}</button>`).join('')}</div>
@@ -1048,11 +1050,11 @@ function viewAbout() {
       <div class="vtm-cab">
         <span class="vt-rot">${L3('Quem somos', 'Who we are', 'Quiénes somos')}</span>
         <h1>${L3('Durval, Gabriel e Rodrigo Perazzo', 'Durval, Gabriel and Rodrigo Perazzo', 'Durval, Gabriel y Rodrigo Perazzo')}</h1>
-        <p class="vtm-sub">${L3('Uma empresa familiar, com trajetória iniciada em 1997. Transfers privativos, chauffeur e concierge em português.', 'A family business whose journey began in 1997. Private transfers, chauffeur and concierge in Portuguese.', 'Una empresa familiar, con trayectoria iniciada en 1997. Traslados privados, chófer y concierge en portugués.')}</p>
+        <p class="vtm-sub">${L3('Fundada em 1997 como DUGA Paris pelos irmãos Durval e Gabriel Perazzo, evoluiu para Perazzo Paris — empresa familiar hoje pertencente a Rodrigo Perazzo.', 'Founded in 1997 as DUGA Paris by the brothers Durval and Gabriel Perazzo, it grew into Perazzo Paris — a family business now owned by Rodrigo Perazzo.', 'Fundada en 1997 como DUGA Paris por los hermanos Durval y Gabriel Perazzo, evolucionó a Perazzo Paris — empresa familiar hoy perteneciente a Rodrigo Perazzo.')}</p>
         ${video ? `<div class="vtm-video">${video}</div>` : ''}
         <div class="vtm-bio">${paras.map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>
         <div class="vt-fatos">
-          <div><b>1997</b><small>${L3('início da trajetória familiar', 'start of the family journey', 'inicio de la trayectoria familiar')}</small></div>
+          <div><b>1997</b><small>${L3('fundada como DUGA Paris', 'founded as DUGA Paris', 'fundada como DUGA Paris')}</small></div>
           <div><b>${L3('Licenciados', 'Licensed', 'Con licencia')}</b><small>${L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')}</small></div>
           <div><b>${esc(t('aboutLangs'))}</b><small>${L3('idiomas', 'languages', 'idiomas')}</small></div>
         </div>
@@ -1221,8 +1223,20 @@ function opcEdLinha(o, i) {
 function opcaoDe(x, i) { return Array.isArray(x.opcoes) && x.opcoes.length ? (x.opcoes[+i || 0] || x.opcoes[0]) : null; }
 function temOpcoes(x) { return Array.isArray(x.opcoes) && x.opcoes.length > 1; }
 function ehSobConsulta(x) { return x.priceMode !== 'session' && x.priceMode !== 'pp' && x.priceMode !== 'hora' && !(precoVitrine(x) > 0); }
+/* PACOTE OFICIAL DA PERAZZO (03/12/2026): a opção pode trazer a própria tabela por faixa de
+   passageiros (Half Day / Full Day, 4 / 6 / 8 horas) e o serviço sob consulta pode trazer
+   "quadros" (as linhas do tarifário dos guias e das experiências). */
+function precoOpcao(o) { return +(o && o.preco) || (o && Array.isArray(o.tabela) ? tabelaMenor(o) : 0) || 0; }
+function quadroMenor(x) {
+  const vs = (Array.isArray(x.quadros) ? x.quadros : []).filter(q => !q.extra).flatMap(q => (q.linhas || []).flatMap(l => (l.valores || []).map(v => +v || 0))).filter(v => v > 0);
+  return vs.length ? Math.min(...vs) : 0;
+}
+/* "a partir de": quando o valor depende de faixa, opção ou categoria */
+function aPartirDe(x) { return x.priceMode === 'tabela' || x.priceMode === 'transfer' || temOpcoes(x) || (Array.isArray(x.quadros) && x.quadros.length > 0); }
 function precoVitrine(x) {
-  if (Array.isArray(x.opcoes) && x.opcoes.length) { const vs = x.opcoes.map(o => +o.preco || 0).filter(v => v > 0); return vs.length ? Math.min(...vs) : 0; }
+  if (Array.isArray(x.quadros) && x.quadros.length && quadroMenor(x)) return quadroMenor(x);
+  /* a hora avulsa (DISP-01/05) é referência de hora extra: o "a partir de" do cartão é o do pacote de 4 horas */
+  if (Array.isArray(x.opcoes) && x.opcoes.length) { const ops = x.opcoes.some(o => !o.avulsa) ? x.opcoes.filter(o => !o.avulsa) : x.opcoes; const vs = ops.map(precoOpcao).filter(v => v > 0); return vs.length ? Math.min(...vs) : 0; }
   if (x.priceMode === 'transfer') return transferMenor(x) || +x.price || 0;
   return x.priceMode === 'tabela' ? (tabelaMenor(x) || +x.price || 0) : +x.price || 0;
 }
@@ -1279,6 +1293,7 @@ function aceitaCriancas(x) { return x.criancas !== false; }
 
 function tetoPessoas(x, S) {
   const op = opcaoDe(x, S.opcao); if (op && +op.max > 0) x = Object.assign({}, x, { max: +op.max });
+  if (op && Array.isArray(op.tabela)) x = Object.assign({}, x, { tabela: op.tabela });
   /* passeio compartilhado sem limite cadastrado: até 20 numa reserva */
   if (!(+x.max > 0)) x = Object.assign({}, x, { max: 20 });
   if (x.priceMode === 'tabela')   return Math.min(tabelaAte(x) || x.max, x.max, S.cap || x.max);
@@ -1424,8 +1439,8 @@ function viewShowcase() {
               : x.desc && (x.desc[LANG] || x.desc.pt) ? `<small class="cdesc">${esc(String(x.desc[LANG] || x.desc.pt).split(/(?<=[.!?])\s/)[0].slice(0, 160))}</small>` : ''}
             <small class="meta">${regiaoLabel(x.region)}${modNome(x.modalidade) ? ' · ' + esc(modNome(x.modalidade)) : ''}${x.duration && x.duration !== '—' ? ' · ' + esc(x.duration) : ''}${(x.stops || []).length ? ' · ' + t('nParadas', { n: x.stops.length }) : ''}</small>
             <span class="cardfoot">
-              ${ehSobConsulta(x) ? `<span class="pr">${t('sobConsulta')}</span>` : `<span class="pr">${x.priceMode === 'tabela' || x.priceMode === 'transfer' || temOpcoes(x) || (x.priceLate && x.earlySeats && x.priceMode !== 'session') ? `<u>${t('fromPrice')}</u> ` : ''}${valorTour(x, precoVitrine(x))}
-                <i>${unidadePreco(x)}</i></span>`}
+              ${ehSobConsulta(x) ? `<span class="pr">${t('sobConsulta')}</span>` : `<span class="pr">${aPartirDe(x) || (x.priceLate && x.earlySeats && x.priceMode !== 'session') ? `<u>${t('fromPrice')}</u> ` : ''}${valorTour(x, precoVitrine(x))}
+                <i>${unidadePreco(x)}${x.reserva === 'consulta' ? ' · ' + t('sobConsulta').toLowerCase() : ''}</i></span>`}
               <span class="cver">${L3('Ver experiência', 'See experience', 'Ver experiencia')}</span>
             </span>
           </span>
@@ -1515,6 +1530,59 @@ function noIdioma(a) {
 /* A politica de cancelamento e DELA: sem texto no passeio (ou nos Ajustes),
    o app nao promete nada — o "gratis ate 48h" da base virou opcao, nao padrao
    (APP_CONFIG.cancelamentoPadrao). */
+/* AS TABELAS DO PACOTE OFICIAL (03/12/2026), na página do serviço:
+   - serviço próprio: o valor por serviço em cada faixa de passageiros (1–2, 3–4, 5–7),
+     uma linha por opção (Half Day / Full Day, 4 / 6 / 8 horas);
+   - guias e experiências: os "quadros" do tarifário (a coluna da temporada atual em destaque);
+   - o aviso (o que o valor NÃO inclui) em caixa própria, antes das tabelas. */
+/* '04-01' -> '1º de abril' (a temporada de Giverny) */
+function fmtDiaMes(md) {
+  const [m, d] = String(md || '').split('-').map(Number); if (!m || !d) return '';
+  const mes = { pt: ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], en: ['January','February','March','April','May','June','July','August','September','October','November','December'], es: ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'] };
+  const nm = (mes[LANG] || mes.pt)[m - 1];
+  return LANG === 'en' ? nm + ' ' + d : (d === 1 && LANG === 'pt' ? '1º' : d) + ' de ' + nm;
+}
+function faixaRot(f) { return f.de === f.ate ? L3(f.de + ' passageiro', f.de + ' passenger', f.de + ' pasajero') : L3(f.de + ' a ' + f.ate + ' passageiros', f.de + '–' + f.ate + ' passengers', f.de + ' a ' + f.ate + ' pasajeros'); }
+function tabelasHtml(x) {
+  const hoje = isoToday();
+  const linhasTb = (Array.isArray(x.opcoes) && x.opcoes.some(o => Array.isArray(o.tabela)))
+    ? x.opcoes.map(o => ({ nome: tl(o.nome), codigo: o.codigo || '', faixas: faixasTabela(o.tabela) }))
+    : (x.priceMode === 'tabela' && faixasTabela(x.tabela).length ? [{ nome: '', codigo: x.codigo || '', faixas: faixasTabela(x.tabela) }] : []);
+  const cols = [];
+  linhasTb.forEach(l => l.faixas.forEach(f => { if (!cols.some(c => c.de === f.de && c.ate === f.ate)) cols.push({ de: f.de, ate: f.ate }); }));
+  cols.sort((a, b) => a.de - b.de);
+  const teto = cols.length ? cols[cols.length - 1].ate : 0;
+  const tbFaixas = linhasTb.length ? `
+      <div class="quadro">
+        <b class="qtit">${L3('Valor por serviço, por número de passageiros', 'Price per service, by number of passengers', 'Precio por servicio, según el número de pasajeros')}</b>
+        <div class="qscroll"><table class="qtab">
+          <thead><tr><th>${linhasTb.some(l => l.nome) ? L3('Opção', 'Option', 'Opción') : ''}</th>${cols.map(c => `<th>${faixaRot(c)}</th>`).join('')}</tr></thead>
+          <tbody>${linhasTb.map(l => `<tr><th>${esc(l.nome || tl(x.name))}</th>${cols.map(c => { const f = l.faixas.find(z => z.de <= c.de && z.ate >= c.ate); return `<td>${f ? valorTour(x, f.v) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody>
+        </table></div>
+        ${teto ? `<small class="qobs">${L3('Acima de ' + teto + ' passageiros: grupos, sob consulta.', 'More than ' + teto + ' passengers: groups, on request.', 'Más de ' + teto + ' pasajeros: grupos, a consultar.')}</small>` : ''}
+      </div>` : '';
+  const quadros = (Array.isArray(x.quadros) ? x.quadros : []).map(q => {
+    const cs = q.colunas || [];
+    const agora = cs.map(c => (!c.de || hoje >= c.de) && (!c.ate || hoje <= c.ate) && (c.de || c.ate));
+    const mostraCab = cs.length > 1 || (cs[0] && tl(cs[0].t) && !/^(por pessoa|per person|por persona|valor|price)$/i.test(tl(cs[0].t)));
+    return `
+      <div class="quadro">
+        ${tl(q.titulo) ? `<b class="qtit">${esc(tl(q.titulo))}</b>` : ''}
+        <div class="qscroll"><table class="qtab">
+          ${mostraCab ? `<thead><tr><th></th>${cs.map((c, i) => `<th class="${agora[i] ? 'qatual' : ''}">${esc(tl(c.t))}</th>`).join('')}</tr></thead>` : ''}
+          <tbody>${(q.linhas || []).map(l => `<tr><th>${esc(tl(l.nome))}${tl(l.obs) ? `<small>${esc(tl(l.obs))}</small>` : ''}</th>${(l.valores || []).map((v, i) => `<td class="${agora[i] ? 'qatual' : ''}">${+v > 0 ? valorTour(x, v) : v === 'consulta' ? t('sobConsulta') : '—'}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table></div>
+      </div>`;
+  }).join('');
+  if (!tbFaixas && !quadros && !tl(x.aviso)) return '';
+  return `
+      <div class="sec">
+        <span class="seclabel">${L3('Tabela de valores', 'Price table', 'Tabla de precios')}</span>
+        ${tl(x.aviso) ? `<p class="avisobox">${esc(tl(x.aviso))}</p>` : ''}
+        ${tbFaixas}${quadros}
+      </div>`;
+}
+
 function cancelaTxt(x) {
   const c = x.cancel && (x.cancel[LANG] || x.cancel.pt);
   if (c) return c;
@@ -1647,9 +1715,9 @@ function viewTour(id) {
         <span class="seclabel">${t('secPrice')}</span>
         <div class="pricebox">
           <div class="pbmain">
-            ${ehSobConsulta(x) ? `<b>${t('sobConsulta')}</b>${x.priceNote ? `<small>${esc(tl(x.priceNote))}</small>` : ''}` : `<b>${x.priceMode === 'tabela' || temOpcoes(x) ? `<u class="fromlbl">${t('fromPrice')}</u> ` : ''}${valorTour(x, precoVitrine(x))}</b>
-            <small>${unidadePreco(x)}</small>
-            ${temOpcoes(x) ? `<div class="opclista">${x.opcoes.map(o => `<div class="opcl"><span><b>${esc(tl(o.nome))}</b>${o.desc && tl(o.desc) ? `<small>${esc(tl(o.desc))}</small>` : ''}</span>
+            ${ehSobConsulta(x) ? `<b>${t('sobConsulta')}</b>${x.priceNote ? `<small>${esc(tl(x.priceNote))}</small>` : ''}` : `<b>${aPartirDe(x) ? `<u class="fromlbl">${t('fromPrice')}</u> ` : ''}${valorTour(x, precoVitrine(x))}</b>
+            <small>${unidadePreco(x)}${x.reserva === 'consulta' ? ' · ' + t('sobConsulta').toLowerCase() : ''}</small>
+            ${temOpcoes(x) && !x.opcoes.some(o => Array.isArray(o.tabela)) ? `<div class="opclista">${x.opcoes.map(o => `<div class="opcl"><span><b>${esc(tl(o.nome))}</b>${o.desc && tl(o.desc) ? `<small>${esc(tl(o.desc))}</small>` : ''}</span>
               <span class="opcv"><b>${valorTour(x, o.preco)}</b>${+o.precoCrianca > 0 ? `<small>${L3('criança até ' + o.idadeCrianca + ' anos', 'child up to ' + o.idadeCrianca, 'niño hasta ' + o.idadeCrianca + ' años')}: ${valorTour(x, o.precoCrianca)}</small>` : ''}</span></div>`).join('')}</div>` : ''}
             ${+x.precoCrianca > 0 ? `<small class="pbcri">${L3('Criança até ' + x.idadeCrianca + ' anos', 'Child up to ' + x.idadeCrianca, 'Niño hasta ' + x.idadeCrianca + ' años')}: <b>${valorTour(x, x.precoCrianca)}</b></small>` : ''}
             ${x.moeda ? '' : linhaReais(precoVitrine(x))}`}
@@ -1663,6 +1731,8 @@ function viewTour(id) {
           </div>
         </div>
       </div>
+
+      ${tabelasHtml(x)}
 
       ${tl(x.dicas) ? `
       <div class="sec">
@@ -1912,13 +1982,15 @@ function renderBook() {
   const escalonado = !!(x.priceLate && x.earlySeats) && x.priceMode !== 'session';
   const sobramBaratas = !S.date || !escalonado || (pr.baratasRestantes ?? x.earlySeats) > 0;
   const valorEmDestaque = escalonado && !sobramBaratas ? +x.priceLate : +x.price;
-  const priceLine = x.priceMode === 'transfer'
+  const priceLine = (x.reserva === 'consulta' || (Array.isArray(x.quadros) && x.quadros.length) || (Array.isArray(S.tour.opcoes) && S.tour.opcoes.some(o => Array.isArray(o.tabela)))) && !ehSobConsulta(S.tour)
+    ? `<u class="fromlbl">${t('fromPrice')}</u> ${valorTour(x, precoVitrine(S.tour))} <small>${unidadePreco(x)}</small>`
+    : x.priceMode === 'transfer'
     ? `${eur(pr.total || precoVitrine(x))} <small>${t('perTrip')}</small>`
       + (pr.noturno ? `<em class="pearly">${t('trfNightOn')}</em>` : '')
     : x.priceMode === 'tabela' && ehSobConsulta(x)
     ? `${t('sobConsulta')}`
     : x.priceMode === 'tabela'
-    ? `<u class="fromlbl">${t('fromPrice')}</u> ${eur(precoVitrine(x))} <small>${t('perGroup')}</small>`
+    ? `<u class="fromlbl">${t('fromPrice')}</u> ${eur(precoVitrine(x))} <small>${unidadePreco(x)}</small>`
     : x.priceMode === 'session'
     ? `${valorTour(x, x.price)} <small>${unidadePreco(x)}</small>`
     : `${valorTour(x, valorEmDestaque)} <small>${unidadePreco(x)}</small>`
@@ -1938,7 +2010,45 @@ function renderBook() {
     const dates = Object.keys(byDate).slice(0, 30);
     /* "Reservar" só quando a confirmação é na hora; se depende do parceiro,
        "Consultar disponibilidade" — e os três momentos ficam claros */
+    /* SERVIÇO PRÓPRIO DA PERAZZO (pacote oficial, 03/12/2026): o cliente escolhe o dia e a hora.
+       Com pelo menos x.antecedencia dias (D+3) a reserva segue; antes disso vira SOB CONSULTA
+       (nada de reserva na hora), fora da temporada (Giverny) não há saída. */
+    if (x.dataLivre && x.reserva !== 'consulta') {
+      const ant = Math.max(0, +x.antecedencia || 0);
+      const est = S.date ? estadoData(x, S.date, today) : '';
+      const nomeSv = x.name[LANG] || x.name.pt;
+      const horaRot = x.horaTipo === 'voo' ? L3('Hora do voo ou do trem (ou da busca no hotel)', 'Flight or train time (or hotel pickup time)', 'Hora del vuelo o del tren (o de la recogida en el hotel)') : L3('Horário de saída', 'Start time', 'Hora de salida');
+      const msgCons = L3(`Olá! Gostaria de consultar ${nomeSv} para ${S.date ? fmtDate(S.date) : ''}${S.time ? ' às ' + S.time : ''}.`, `Hi! I would like to check ${nomeSv} for ${S.date ? fmtDate(S.date) : ''}${S.time ? ' at ' + S.time : ''}.`, `¡Hola! Quisiera consultar ${nomeSv} para el ${S.date ? fmtDate(S.date) : ''}${S.time ? ' a las ' + S.time : ''}.`);
+      const aviso = est === 'consulta' ? `<div class="dconsulta">
+            <b>${t('sobConsulta')}</b>
+            <p>${L3(`Para esta data (menos de ${ant} dias de antecedência), a reserva é sob consulta: a equipe confirma a disponibilidade e responde por escrito.`, `For this date (less than ${ant} days ahead), booking is on request: the team checks availability and replies in writing.`, `Para esta fecha (menos de ${ant} días de antelación), la reserva es a consultar: el equipo confirma la disponibilidad y responde por escrito.`)}</p>
+            <a class="cta sm wide" target="_blank" rel="noopener" href="${waLink(msgCons)}">${ICONE_WA_BTN} ${L3('Consultar pelo WhatsApp', 'Ask on WhatsApp', 'Consultar por WhatsApp')}</a>
+            <button class="cta soft sm wide" id="dlCesta">＋ ${L3('Juntar ao meu pedido, sob consulta', 'Add to my request, on request', 'Juntar a mi pedido, a consultar')}</button>
+          </div>`
+        : est === 'fora' ? `<p class="why dfora">${L3('Fora da temporada deste passeio: não há saídas nesta data.', 'Outside this tour’s season: no departures on this date.', 'Fuera de la temporada de este paseo: no hay salidas en esta fecha.')}${x.temporada ? ' ' + L3('Temporada: de ' + fmtDiaMes(x.temporada.de) + ' a ' + fmtDiaMes(x.temporada.ate) + '.', 'Season: ' + fmtDiaMes(x.temporada.de) + ' to ' + fmtDiaMes(x.temporada.ate) + '.', 'Temporada: del ' + fmtDiaMes(x.temporada.de) + ' al ' + fmtDiaMes(x.temporada.ate) + '.') : ''}</p>`
+        : est === 'bloqueado' ? `<p class="why dfora">${L3('Data indisponível. Escolha outro dia ou fale com a equipe.', 'Date unavailable. Pick another day or contact the team.', 'Fecha no disponible. Elige otro día o habla con el equipo.')}</p>`
+        : '';
+      book.innerHTML = `
+        <div class="bhead"><span class="bprice">${priceLine}</span></div>
+        <div class="bstep">${t('step1')}</div>
+        <label class="fld">${L3('Data do serviço', 'Service date', 'Fecha del servicio')}<input type="date" id="dlData" min="${addDays(today, 1)}" value="${esc(S.date || '')}"></label>
+        <label class="fld">${horaRot}<input type="time" id="dlHora" value="${esc(S.time || '')}"></label>
+        ${ant ? `<small class="why">${L3(`Reserva pelo site com pelo menos ${ant} dias de antecedência. Para antes disso, sob consulta.`, `Online booking at least ${ant} days ahead. Sooner: on request.`, `Reserva por el sitio con al menos ${ant} días de antelación. Antes de eso, a consultar.`)}</small>` : ''}
+        ${aviso}
+        <button class="cta" id="next1" ${est === 'ok' && S.time ? '' : 'disabled'}>${t('cont')}</button>`;
+      $('#dlData').onchange = () => { S.date = $('#dlData').value || null; renderBook(); };
+      $('#dlHora').onchange = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; renderBook(); };
+      $('#dlHora').oninput = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; const b = $('#next1'); if (b) b.disabled = !(est === 'ok' && S.time); };
+      if ($('#dlCesta')) $('#dlCesta').onclick = () => {
+        cestaAdd({ tourId: x.id, nome: nomeSv, data: S.date, hora: S.time || '', pax: S.pax, opcao: S.opcao || 0, valor: 0 });
+        toast(L3('Acrescentado ao seu pedido', 'Added to your request', 'Agregado a tu pedido'));
+        go('/tours');
+      };
+      $('#next1').onclick = () => { if (estadoData(x, S.date, isoToday()) !== 'ok' || !S.time) return; S.cap = 99; S.step = 2; renderBook(); };
+      return;
+    }
     if (x.reserva === 'consulta' || !dates.length) {
+      const antC = Math.max(1, +x.antecedencia || 1);
       book.innerHTML = `
         <div class="bhead"><span class="bprice">${priceLine}</span></div>
         <div class="nodates">
@@ -1959,7 +2069,8 @@ function renderBook() {
           <li>${L3('Voucher enviado: com tudo o que você precisa para o dia.', 'Voucher sent: with everything you need for the day.', 'Voucher enviado: con todo lo que necesitas para el día.')}</li>
         </ol>
         <div class="ncesta">
-          <label class="fld">${L3('Quer juntar com outros serviços? O dia que você quer', 'Combine with other services? The day you want', '¿Juntar con otros servicios? El día que quieres')}<input type="date" id="ncData" min="${addDays(today, 1)}"></label>
+          <label class="fld">${L3('Quer juntar com outros serviços? O dia que você quer', 'Combine with other services? The day you want', '¿Juntar con otros servicios? El día que quieres')}<input type="date" id="ncData" min="${addDays(today, antC)}"></label>
+          ${antC > 1 ? `<small class="why">${L3(`Pedidos com pelo menos ${antC} dias de antecedência.`, `Requests at least ${antC} days ahead.`, `Pedidos con al menos ${antC} días de antelación.`)}</small>` : ''}
           <button class="cta soft sm wide" id="ncCesta">＋ ${L3('Juntar com outros serviços num pedido só', 'Add to one request with other services', 'Juntar con otros servicios en un solo pedido')}</button>
           <small class="why">${L3(`A ${guiaNegocio().split(' ')[0]} confere a data e responde com o orçamento de tudo.`, `${guiaNegocio().split(' ')[0]} checks the date and replies with a quote for everything.`, `${guiaNegocio().split(' ')[0]} confirma la fecha y responde con el presupuesto de todo.`)}</small>
         </div>`;
@@ -2017,7 +2128,7 @@ function renderBook() {
       ${x.priceMode === 'transfer' ? transferEscolhaHtml(x, S) : ''}
       ${temOpcoes(S.tour) ? `<div class="trfcentro">
         <b>${L3('Escolha a opção', 'Choose an option', 'Elige la opción')}</b>
-        <div class="opcgrid">${S.tour.opcoes.map((o, i) => `<button class="popt ${(S.opcao || 0) === i ? 'on' : ''}" data-opc="${i}"><b>${esc(tl(o.nome))}</b><small>${valorTour(S.tour, o.preco)}${+o.precoCrianca > 0 ? ' · ' + L3('criança', 'child', 'niño') + ' ' + valorTour(S.tour, o.precoCrianca) : ''}</small></button>`).join('')}</div>
+        <div class="opcgrid">${S.tour.opcoes.map((o, i) => `<button class="popt ${(S.opcao || 0) === i ? 'on' : ''}" data-opc="${i}"><b>${esc(tl(o.nome))}</b><small>${Array.isArray(o.tabela) ? (tabelaPreco(o, S.pax) ? valorTour(S.tour, tabelaPreco(o, S.pax)) : t('sobConsulta')) : valorTour(S.tour, o.preco)}${+o.precoCrianca > 0 ? ' · ' + L3('criança', 'child', 'niño') + ' ' + valorTour(S.tour, o.precoCrianca) : ''}</small></button>`).join('')}</div>
       </div>` : ''}
       ${(x.idiomasGuia || []).length > 1 ? `<div class="trfcentro">
         <b>${L3('Idioma do guia', 'Guide language', 'Idioma del guía')}</b>
@@ -2105,6 +2216,14 @@ function renderBook() {
       <label class="fld">${t('whatsLbl')}<input id="fW" placeholder="+33 6 …"><small class="why">${t('whyWhats')}</small></label>
       <label class="fld">${t('instaLbl')}<input id="fI" placeholder="@"></label>
       ${participantesHtml(x, S)}
+      ${x.dataLivre ? `<div class="viagemcampos">
+        <b>${L3('Dados do serviço', 'Service details', 'Datos del servicio')}</b>
+        ${x.horaTipo === 'voo' ? `<label class="fld">${L3('Voo ou trem (número e horário)', 'Flight or train (number and time)', 'Vuelo o tren (número y horario)')}<input id="vVoo" placeholder="AF 457 · 07:40"></label>` : ''}
+        <label class="fld">${L3('Embarque: hotel, endereço, aeroporto ou estação', 'Pickup: hotel, address, airport or station', 'Embarque: hotel, dirección, aeropuerto o estación')}<input id="vOrig" autocomplete="off"></label>
+        ${x.type === 'transfer' ? `<label class="fld">${L3('Destino', 'Destination', 'Destino')}<input id="vDest" autocomplete="off"></label>` : ''}
+        <label class="fld">${L3('Malas (quantas e de que tamanho)', 'Luggage (how many and what size)', 'Maletas (cuántas y de qué tamaño)')}<input id="vMalas" placeholder="${L3('2 grandes + 2 de mão', '2 large + 2 cabin', '2 grandes + 2 de mano')}"><small class="why">${L3('1 mala grande (até 23 kg) + 1 de mão por passageiro.', '1 large suitcase (up to 23 kg) + 1 cabin bag per passenger.', '1 maleta grande (hasta 23 kg) + 1 de mano por pasajero.')}</small></label>
+        <label class="fld">${L3('Observações (cadeirinha e idade da criança, segundo hotel, outros pedidos)', 'Notes (child seat and child’s age, second hotel, other requests)', 'Observaciones (silla y edad del niño, segundo hotel, otros pedidos)')}<textarea id="vObs" rows="2"></textarea></label>
+      </div>` : ''}
       <label class="optin"><input type="checkbox" id="fOptin">
         <span><b>${t('consentLbl')}</b><small>${t('consentWhy')}</small></span></label>
       ${x.priceMode === 'transfer' && pr.sinal ? `
@@ -2116,7 +2235,7 @@ function renderBook() {
       </div>` : ''}
       <button class="cta" id="payBtn">${x.priceMode === 'transfer' && pr.sinal ? t('payNowBtn', { v: valorTour(x, pr.sinal) }) : S.policy === 'split' && splitAllowed ? t('payNowBtn', { v: valorTour(x, half) }) : t('payBtn', { v: valorTour(x, total) })}</button>
       <p class="fine">${[cancelaTxt(x), t('noHidden')].filter(Boolean).join(' · ')}</p>
-      ${DB.settings.termos && (DB.settings.termos[LANG] || DB.settings.termos.pt) ? `<details class="termos-ck"><summary>${L3('Ao pagar você aceita os termos e condições', 'By paying you accept the terms and conditions', 'Al pagar aceptas los términos y condiciones')}</summary>
+      ${DB.settings.termos && (DB.settings.termos[LANG] || DB.settings.termos.pt) ? `<details class="termos-ck"><summary>${L3('Ao enviar o pedido você aceita os termos e condições', 'By sending the request you accept the terms and conditions', 'Al enviar el pedido aceptas los términos y condiciones')}</summary>
         <p>${esc(DB.settings.termos[LANG] || DB.settings.termos.pt).replace(/\n/g, '<br>')}</p></details>` : ''}
       <p class="fine demo">${t('payAfter')}</p>
       <button class="linkbtn" id="back2" aria-label="${t('back')}">← ${t('back')}</button>`;
@@ -2136,7 +2255,7 @@ function renderBook() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#fE').focus(); return toast(t('badEmail')); }
       const part = lerParticipantes(x);
       if (part.erro) return toast(part.erro);
-      if (Cal.seatsLeft(x.id, S.date, S.time, S.cap || x.max) < S.pax) { S.step = 1; S.time = null; renderBook(); return toast(t('lastSpotGone')); }
+      if (!x.dataLivre && Cal.seatsLeft(x.id, S.date, S.time, S.cap || x.max) < S.pax) { S.step = 1; S.time = null; renderBook(); return toast(t('lastSpotGone')); }
       const btn = $('#payBtn'); btn.disabled = true; btn.textContent = t('confirming');
       setTimeout(async () => {
         S.booking = Bookings.create({
@@ -2146,6 +2265,8 @@ function renderBook() {
           nasc: part.nasc, compradorVai: part.vai, veioPor: part.veioPor, indicadoPor: part.indicadoPor,
           adultos: S.adultos, criancas: S.criancas, idades: S.idades.slice(0, S.criancas),
           idiomaGuia: (x.idiomasGuia || []).length ? S.idiomaGuia : '', janela: S.ate ? S.time + '–' + S.ate : '',
+          viagem: x.dataLivre ? { voo: ($('#vVoo') || {}).value || '', origem: ($('#vOrig') || {}).value || '', destino: ($('#vDest') || {}).value || '',
+            malas: ($('#vMalas') || {}).value || '', obs: ($('#vObs') || {}).value || '' } : null,
           policy: (x.priceMode === 'transfer' && pr.sinal) ? 'sinal' : splitAllowed ? S.policy : 'full', origin: 'site',
         });
         /* 29/10/2026: dizia "Está reservado" sem saber se a reserva chegou ao banco. Com rede ruim ela

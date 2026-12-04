@@ -819,3 +819,26 @@ html body .coach,html body .coach-txt{color:#F5F1EB}
 html body .coach-n,html body .coach-skip{color:#E2E2E2}
 html body .coach-ouvir,html body .coach-next{background:#F5F1EB;color:#091746}
 html body .coach-hi{outline-color:#091746}
+
+/* ---- pacote oficial (03/12/2026): tabelas por faixa de passageiros, quadros dos guias e
+   das experiências, aviso do que não está incluído, data sob consulta (D+3) ---- */
+.quadro{margin-top:14px;border:1px solid #E2E2E2;border-radius:12px;background:#fff;padding:14px 14px 10px}
+.quadro .qtit{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.15rem;font-weight:600;color:#091746;margin-bottom:8px;line-height:1.25}
+.qscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.qtab{width:100%;border-collapse:collapse;font-size:var(--fs-2,.9rem);font-variant-numeric:tabular-nums}
+.qtab th,.qtab td{padding:8px 6px;border-top:1px solid #EFEAE3;text-align:right;vertical-align:top;white-space:nowrap}
+.qtab thead th{border-top:0;font-weight:600;font-size:.78rem;letter-spacing:.02em;color:#5b5f6b;white-space:normal}
+.qtab tbody th{text-align:left;font-weight:500;color:#080A0D;white-space:normal;min-width:9em}
+.qtab tbody th small{display:block;font-weight:400;color:#5b5f6b;font-size:.78rem;margin-top:2px}
+.qtab td{color:#091746;font-weight:600}
+.qtab .qatual{background:#F5F1EB}
+.qtab thead th.qatual{color:#091746}
+.quadro .qobs{display:block;margin-top:8px;color:#5b5f6b;font-size:.82rem}
+.avisobox{margin:6px 0 4px;padding:12px 14px;border-left:3px solid #091746;background:#F5F1EB;border-radius:6px;color:#080A0D;font-size:var(--fs-2,.92rem);line-height:1.45}
+.dconsulta{margin:12px 0;padding:14px;border:1px solid #091746;border-radius:12px;background:#F5F1EB;display:grid;gap:10px}
+.dconsulta b{color:#091746;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.2rem}
+.dconsulta p{margin:0;font-size:var(--fs-2,.92rem);line-height:1.45}
+.dfora{color:#8a2b1d !important}
+.viagemcampos{margin:14px 0;padding:12px 0 2px;border-top:1px solid #E2E2E2;display:grid;gap:4px}
+.viagemcampos > b{color:#091746;font-size:.95rem}
+.viagemcampos textarea{width:100%;font:inherit;padding:10px;border:1px solid #DADADA;border-radius:10px;resize:vertical}

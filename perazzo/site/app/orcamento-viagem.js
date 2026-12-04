@@ -33,12 +33,12 @@
 const PP_POLITICA = 'Cancelamentos sempre por escrito. Com mais de 48 horas de antecedência: sem penalidade. Com menos de 48 horas: faturado 100%. Não comparecimento (no-show): 100%. Viagens e grupos têm condições próprias. Pré-pagamentos a fornecedores (ingressos, jantares, espetáculos, bilhetes) não são reembolsáveis.';
 /* sem condições "antigas" para comparar: o app nasceu com estas */
 const PP_CONDICOES_ANTIGO = '';
-const ppCondPadrao = () => 'Pagamento por transferência bancária na França ou cartão por link (Pix e Wise sob consulta). Tempo de espera incluído: 60 min no aeroporto, 30 min na estação de trem e 15 min nos outros serviços.';
+const ppCondPadrao = () => 'As instruções e as opções de pagamento são confirmadas pela equipe de reservas no fechamento do atendimento. Tempo de espera incluído: 60 min nos aeroportos CDG e Orly, 30 min na estação de trem e 15 min na saída do hotel. Bagagem: 1 mala grande (até 23 kg) + 1 mala de mão por passageiro. Ingressos e refeições sempre à parte.';
 const ppCondDe = (o) => {
   const c = o && o.condicoes;
   return c != null && (!PP_CONDICOES_ANTIGO || String(c).replace(/\s+/g, ' ').trim() !== PP_CONDICOES_ANTIGO.replace(/\s+/g, ' ')) ? c : ppTextoPadrao('condicoes');
 };
-const PP_DIFERENCIAL = 'Empresa familiar, com trajetória iniciada em 1997. Motoristas habilitados pela Prefeitura de Paris, com a carta profissional de motorista de turismo. Equipe bilíngue francês-português e plantão 7/7, 24 h, no WhatsApp. Pontualidade, conforto e discrição.';
+const PP_DIFERENCIAL = 'Fundada em 1997 como DUGA Paris pelos irmãos Durval e Gabriel Perazzo, evoluiu para Perazzo Paris — empresa familiar hoje pertencente a Rodrigo Perazzo. Motoristas habilitados pela Prefeitura de Paris. Português garantido nos passeios regionais e WhatsApp de plantão para atrasos, imprevistos e emergências. Pontualidade, conforto e discrição.';
 /* a mensagem que vai com o link da proposta (13/11/2026, o texto dela: "preciso que seja essa resposta").
    {nome} = o primeiro nome do cliente, {link} = o link da proposta, {negocio} = o nome do negócio. */
 const PP_MSG_WHATS = 'Olá, {nome}! Tudo bem?\n\nSegue a sua cotação com a {negocio}: os serviços, o que está incluído e o valor:\n{link}\n\nQualquer dúvida, estamos à disposição no WhatsApp de plantão.\n\nFamília Perazzo';
@@ -418,8 +418,8 @@ function oyTraslado(o, qual) {
   /* saída: o carro passa 4 h antes do voo (a regra da planilha dela: voo 09:05, pick up 05:00) */
   const hora = ch ? (p.hora || '') : (p.hora ? oySoma(p.hora, -240) : '');
   return Orc._item({ tipo: 'traslado', tourId: '', auto: false, pax: oyPax(o) || 2, data: p.data || '', hora, voo: p.voo || '',
-    valor: +base.valor || 0, desc: ch ? 'Traslado Aeroporto → Hotel' : 'Traslado Hotel → Aeroporto',
-    texto: ch ? `Chegada prevista${p.hora ? ' às ' + p.hora : ''}${p.voo ? ' (voo ' + p.voo + ')' : ''}. Recepção e traslado ao ${hotel}.`
+    valor: +base.valor || 0, desc: ch ? 'Transfer Aeroporto → Hotel' : 'Transfer Hotel → Aeroporto',
+    texto: ch ? `Chegada prevista${p.hora ? ' às ' + p.hora : ''}${p.voo ? ' (voo ' + p.voo + ')' : ''}. Recepção e transfer ao ${hotel}.`
       : `Saída do hotel${hora ? ' às ' + hora : ''} para o voo${p.hora ? ' das ' + p.hora : ''}${p.voo ? ' (' + p.voo + ')' : ''}.`,
     incluso: 'Transporte privativo e acompanhamento de guia brasileiro.' });
 }
@@ -657,7 +657,7 @@ function ppDados(o) {
       return { ...(o.mostraValores ? { valor: i.aParte ? null : +i.valor || 0 } : {}), data: i.data || '', hora: i.hora || '', horaFim: i.horaFim || '', rotulo: i.rotulo || '', titulo: i.desc || '', horas: x && x.priceMode === 'hora' ? +i.horas || +x.minHoras || 1 : 0,
         texto: i.texto || '', incluso: i.incluso || '', naoIncluso: i.naoIncluso || '', aParte: !!i.aParte,
         obs: i.sugestao || OY_OBS_INTERNA.test(i.obs || '') ? '' : (i.obs || ''), foto: i.foto || '', tipo: i.tipo, voo: i.voo || '',
-        cidade: x && regs[x.region] && !['franca', 'belgica', 'holanda'].includes(x.region) ? regs[x.region] : '' };
+        cidade: x && regs[x.region] && !['franca', 'belgica'].includes(x.region) ? regs[x.region] : '' };
     }),
     subtotal: Orc.subtotal(o), vatPct: oyVatPct(o), vat: Orc.vat(o),
     total: Orc.total(o), porPessoa: oyPorPessoa(o), porAdulto: oyPorTipo(o).adulto, porCrianca: oyPorTipo(o).crianca, criancas: +o.criancas || 0, pago: +o.pago || 0, pendente: oyPendente(o),
@@ -1506,7 +1506,7 @@ function oyTransfer(o) {
     <label class="oy-busca">${oyIc('busca')}<span class="sr">Buscar transfer</span><input type="search" id="oyTQ" placeholder="Buscar: CDG, Orly, estação, van…" autocomplete="off"></label>
     <div class="oy-clista" id="oyTL"></div>
     <div class="btnrow oy-cpe"><span class="why" id="oyTN" aria-live="polite"></span><button type="button" class="cta sm" id="oyTOk">Pronto</button></div>
-    <div class="oy-tsem"><span class="why">Sem cadastro, com o valor à mão:</span><button type="button" class="mini ghost" data-tsem="chegada">Traslado de chegada</button><button type="button" class="mini ghost" data-tsem="saida">Traslado de saída</button><a class="mini" href="#/adm/transfers">Cadastrar transfers</a></div>`);
+    <div class="oy-tsem"><span class="why">Sem cadastro, com o valor à mão:</span><button type="button" class="mini ghost" data-tsem="chegada">Transfer de chegada</button><button type="button" class="mini ghost" data-tsem="saida">Transfer de saída</button><a class="mini" href="#/adm/transfers">Cadastrar transfers</a></div>`);
   d.classList.add('oy-cdlg');
   const pax = oyPax(o) || 2;
   const pintaDir = () => {
@@ -1525,7 +1525,7 @@ function oyTransfer(o) {
     const hora = dir === 'chegada' ? hVoo(ch) : dir === 'saida' ? (hVoo(sa) ? oySoma(hVoo(sa), -240) : '') : '';
     const n = oyDoCatalogo(o, id, { data, hora }); if (!n) return;
     const hotel = o.hotel || (oyHoteis(o)[0] || {}).nome || 'o hotel', voo = dir === 'chegada' ? ch.voo || '' : dir === 'saida' ? sa.voo || '' : '';
-    const frase = dir === 'chegada' ? `Chegada prevista${hVoo(ch) ? ' às ' + hVoo(ch) : ''}${voo ? ' (voo ' + voo + ')' : ''}. Recepção e traslado ao ${hotel}.`
+    const frase = dir === 'chegada' ? `Chegada prevista${hVoo(ch) ? ' às ' + hVoo(ch) : ''}${voo ? ' (voo ' + voo + ')' : ''}. Recepção e transfer ao ${hotel}.`
       : dir === 'saida' ? `Saída do hotel${hora ? ' às ' + hora : ''} para o voo${hVoo(sa) ? ' das ' + hVoo(sa) : ''}${voo ? ' (' + voo + ')' : ''}.` : '';
     Object.assign(n, { tipo: 'traslado', voo, rotulo: dir === 'chegada' ? 'Chegada' : dir === 'saida' ? 'Saída' : n.rotulo || '', texto: [frase, n.texto].filter(Boolean).join('\n\n') });
     if (hora) n.hora = hora;
@@ -1988,7 +1988,7 @@ opDocOrc = (id) => go('/adm/proposta/' + id);
       const ehServ = (l) => l[0] === '—' || /^\d{2}\/\d{2}/.test(String(l[0]));
       const k0 = p.linhas.findIndex(ehServ);
       if (k0 >= 0) {
-        const serv = (i.itens || []).slice(0, 12).map(it => [it.data ? ingData(it.data) : '—', `${it.traslado ? (it.traslado === 'chegada' ? 'Traslado de chegada' : 'Traslado de saída') : (it.descricao || (Tours.get(it.passeio_id) ? oyPt(Tours.get(it.passeio_id).name) + (it.opcao ? ' · ' + it.opcao : '') : '?'))} · ${it.pessoas || grupo || 2}p · ${it.a_parte ? 'à parte' : +it.valor > 0 ? oyM(+it.valor, OY_MOEDA) : it.passeio_id || it.traslado ? 'preço da tabela' : 'sem valor'}`]);
+        const serv = (i.itens || []).slice(0, 12).map(it => [it.data ? ingData(it.data) : '—', `${it.traslado ? (it.traslado === 'chegada' ? 'Transfer de chegada' : 'Transfer de saída') : (it.descricao || (Tours.get(it.passeio_id) ? oyPt(Tours.get(it.passeio_id).name) + (it.opcao ? ' · ' + it.opcao : '') : '?'))} · ${it.pessoas || grupo || 2}p · ${it.a_parte ? 'à parte' : +it.valor > 0 ? oyM(+it.valor, OY_MOEDA) : it.passeio_id || it.traslado ? 'preço da tabela' : 'sem valor'}`]);
         p.linhas = [...p.linhas.slice(0, k0), ...serv, ...p.linhas.filter((l, k) => k > k0 && !ehServ(l))];
       }
       const fazer0 = p.fazer;
@@ -2034,7 +2034,7 @@ opDocOrc = (id) => go('/adm/proposta/' + id);
       if (i.adultos != null || i.criancas != null) p.linhas.push(['Pessoas', oyPaxTexto({ adultos: i.adultos ?? o.adultos, criancas: i.criancas ?? o.criancas })]);
       if (i.pago != null) p.linhas.push(['Já pago', oyM(+i.pago, i.moeda || oyMoeda(o))]);
       if (i.com_vat != null) p.linhas.push(['VAT', i.com_vat === false ? 'tirar o VAT' : 'cobrar o VAT de ' + (o.vatPct != null && o.vatPct !== '' ? +o.vatPct : OY_VAT) + '%']);
-      extras.forEach(it => p.linhas.push(['Adiciona', it.traslado ? (it.traslado === 'chegada' ? 'Traslado de chegada' : 'Traslado de saída') : ((Tours.get(it.passeio_id) || { name: { pt: it.passeio_id } }).name.pt)]));
+      extras.forEach(it => p.linhas.push(['Adiciona', it.traslado ? (it.traslado === 'chegada' ? 'Transfer de chegada' : 'Transfer de saída') : ((Tours.get(it.passeio_id) || { name: { pt: it.passeio_id } }).name.pt)]));
       const fazer0 = p.fazer;
       p.fazer = () => {
         const res = fazer0(); const x = Orc.get(o.id); if (!x) return res;

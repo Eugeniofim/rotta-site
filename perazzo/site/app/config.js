@@ -47,8 +47,8 @@ var APP_CONFIG = {
     nome: 'Perazzo',
     negocio: 'Perazzo Paris',
     cidade: 'Paris, França',
-    whats: '+33660772020',          /* WhatsApp de plantao 7/7 */
-    whatsNome: 'Plantão 7/7',
+    whats: '+33665992020',          /* WhatsApp de plantão e emergências (pacote oficial, 03/12/2026) */
+    whatsNome: 'Plantão e emergências',
     insta: 'perazzotours',
     email: 'reservas@perazzoparis.com',
     /* os arquivos OFICIAIS do kit de marca (Kit_Marca_Perazzo_v1/logos), sem
@@ -73,7 +73,6 @@ var APP_CONFIG = {
       ['arredores', 'Arredores de Paris',  'Around Paris'],
       ['franca',    'França',              'France'],
       ['belgica',   'Bélgica',             'Belgium'],
-      ['holanda',   'Países Baixos',       'Netherlands'],
     ],
   },
 };

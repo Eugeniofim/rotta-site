@@ -41,7 +41,7 @@ const KIT_DICAS_PADRAO = [
   'Emergência na França: 112 (número europeu), 15 (ambulância) e 17 (polícia).',
   'A moeda é o euro (€). Cartão é aceito em quase todo lugar.',
   'Tomadas: padrão europeu, de dois pinos redondos. Leve um adaptador.',
-  'Plantão Perazzo 7/7, 24 h, no WhatsApp: +33 6 60 77 20 20.',
+  'WhatsApp de plantão e emergências da Perazzo: +33 6 65 99 20 20. Reservas: reservas@perazzoparis.com.',
   'Museus e castelos fecham em alguns dias da semana (Versalhes às segundas): confira antes de ir.',
 ];
 const kitDicas = () => (Array.isArray(DB.settings.kitDicas) ? DB.settings.kitDicas : KIT_DICAS_PADRAO).map(x => String(x || '').trim()).filter(Boolean);
@@ -80,7 +80,7 @@ function kitPeriodo(sv) {
    abria com a cidade-base). Ordem: o que ela escreveu no kit (kit.base) > a cidade do
    hotel > a do ponto de encontro dos passeios > "saindo de X" no nome > a base do app. */
 const KIT_CIDADES = [['Versalhes', /versalhes|versailles/i], ['Disneyland Paris', /disney|marne[- ]la[- ]vall[ée]e/i], ['Paris', /\bparis\b/i],
-  ['Reims', /\breims\b/i], ['Rouen', /\brouen\b/i], ['Bruxelas', /bruxelas|bruxelles|brussels/i], ['Bruges', /bruges|brugge/i], ['Amsterdã', /amsterd[aã]m?/i]];
+  ['Reims', /\breims\b/i], ['Rouen', /\brouen\b/i], ['Bruxelas', /bruxelas|bruxelles|brussels/i], ['Bruges', /bruges|brugge/i]];
 /* a primeira cidade que aparece no texto ("de Paris para Reims" = Paris) */
 function kitCidadeEm(txt) {
   const t = String(txt || ''); let melhor = '', pos = Infinity;
