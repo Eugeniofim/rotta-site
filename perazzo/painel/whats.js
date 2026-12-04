@@ -10,7 +10,7 @@
    De onde vem cada coisa (a sala do Supabase, só quem está na lista lê — RLS):
      itens · whats_conversas   uma linha por número (o cofre grava a cada mensagem)
      itens · whats_msgs        uma linha por mensagem (agente, Assistente, equipe)
-     pedidos                   o lead que o Assistente anotou (os Leads B2B)
+     pedidos                   o lead que o Assistente anotou (os Leads)
    Para responder e para assumir/devolver: rota whats-enviar do cofre, com o login da pessoa
    (o cofre confere que ela está na lista da sala).
 

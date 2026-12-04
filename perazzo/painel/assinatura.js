@@ -179,7 +179,7 @@ function asFaixa() {
 
 function vAssinatura() {
   const topo = `${faixaCel()}<div class="topo"><div><span class="olho">${esc(MARCA)}</span><h1>Sua assinatura</h1></div></div>`;
-  if (!VE_CONTA()) return `${faixaCel()}<div class="topo"><h1>Sua assinatura</h1></div><div class="box"><b>Só o dono e a gerência da ${esc(MARCA)} veem a assinatura.</b><div class="sm">O valor e o pagamento ficam com o dono. As conversas, os Leads B2B e os serviços estão no menu.</div></div>`;
+  if (!VE_CONTA()) return `${faixaCel()}<div class="topo"><h1>Sua assinatura</h1></div><div class="box"><b>Só o dono e a gerência da ${esc(MARCA)} veem a assinatura.</b><div class="sm">O valor e o pagamento ficam com o dono. As conversas, os Leads e os serviços estão no menu.</div></div>`;
   if (!AS.carregou || AS.buscando) return topo + '<div class="sm vazio">Carregando…</div>';
   if (AS.erro) return topo + `<div class="box"><b>${esc(AS.erro)}</b><button type="button" class="btn btn-line btn-p" data-act="as-recarregar">Tentar de novo</button></div>`;
   const a = AS.dados;

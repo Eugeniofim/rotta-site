@@ -5,13 +5,13 @@
 
    A Perazzo é um receptivo de chauffeur e concierge em Paris. Quem chega são AGENTES DE VIAGEM
    brasileiros (B2B), pelo chat do site, pelo WhatsApp e pelo Instagram. O Assistente (o robô do
-   cofre) atende 24 h e anota o lead; este painel é onde a equipe vê cada conversa, os Leads B2B
+   cofre) atende 24 h e anota o lead; este painel é onde a equipe vê cada conversa, os Leads
    (com o Resumo Perazzo) e responde pelo mesmo número.
 
    Um arquivo, sem framework, rotas por #/, um clique tratado por data-act:
      #/inicio     o que precisa da equipe agora (resumo do dia)
      #/whats      as conversas (whats.js)
-     #/leads      os Leads B2B: Novo → Em contato → Cotação enviada → Fechado → Perdido
+     #/leads      os Leads: Novo → Em contato → Cotação enviada → Fechado → Perdido
      #/servicos   os serviços da Perazzo, só leitura (servicos.js + dados/servicos.json)
      #/cerebro    o que o Assistente sabe: Oportunidades, Locais, Prioridades e Links oficiais (cerebro.js)
      #/gestao     só quem gere: relatórios com gráficos mensais (relatorios.js)
@@ -46,7 +46,7 @@ const ICO = {
 /* as camadas: o menu tem o que a equipe usa todo dia; quem gere ganha mais dois itens,
    separados por um traço: Equipe (avisos e quem entra no app) e Gestão (os relatórios).
    O terceiro campo é o nome curto, para a barra de baixo do celular. */
-const MENU = [['inicio', 'Início'], ['whats', 'WhatsApp'], ['leads', 'Leads B2B', 'Leads'], ['servicos', 'Serviços'], ['cerebro', 'Cérebro'], ['equipe', 'Equipe'], ['gestao', 'Gestão']];
+const MENU = [['inicio', 'Início'], ['whats', 'WhatsApp'], ['leads', 'Leads', 'Leads'], ['servicos', 'Serviços'], ['cerebro', 'Cérebro'], ['equipe', 'Equipe'], ['gestao', 'Gestão']];
 const SO_GESTOR = ['equipe', 'gestao'];
 /* a Sua assinatura (assinatura.js) e o Plano e pagamento (pagamento.js) são telas sem item no menu:
    abrem pelas linhas embaixo do nome da empresa (computador) ou pelo topo da Gestão (celular) */
@@ -143,7 +143,7 @@ function vPrimeiro() {
 const DEMO_CHAVE = 'perazzo_demo_dentro', DEMO_QUEM = 'perazzo_demo_quem';
 const DEMO_PESSOAS = [
   { id: 'rodrigo', nome: 'Rodrigo', papel: 'dono', faz: 'dono', ve: 'Vê tudo, inclusive a Gestão: relatórios, equipe e acessos.' },
-  { id: 'igor', nome: 'Igor', papel: 'corretor', faz: 'comercial', ve: 'Conversas, Leads B2B e serviços. Sem a Gestão.' },
+  { id: 'igor', nome: 'Igor', papel: 'corretor', faz: 'comercial', ve: 'Conversas, Leads e serviços. Sem a Gestão.' },
 ];
 function demoPessoa() {
   let id = '';
@@ -169,7 +169,7 @@ function vNaoDona() {
   return `${faixaCel()}<div class="topo"><h1>Painel da ${esc(MARCA)}</h1></div><div class="box"><b>Esta conta ainda não tem acesso ao painel da ${esc(MARCA)}.</b><div class="sm">${authEmail() ? 'Você entrou como ' + esc(authEmail()) + '. ' : ''}Peça ao responsável da ${esc(MARCA)} para pôr este e-mail em Equipe → Quem entra no app. Depois, é só entrar de novo.</div><button type="button" class="btn btn-line btn-p" data-act="sair">Sair desta conta</button></div>`;
 }
 function vSoGestor(titulo) {
-  return `${faixaCel()}<div class="topo"><h1>${esc(titulo)}</h1></div><div class="box"><b>Só quem gere a ${esc(MARCA)} vê a ${esc(titulo)}.</b><div class="sm">Os relatórios e a equipe ficam com o dono e com quem ele põe como gerente. As conversas, os Leads B2B e os serviços estão no menu.</div></div>`;
+  return `${faixaCel()}<div class="topo"><h1>${esc(titulo)}</h1></div><div class="box"><b>Só quem gere a ${esc(MARCA)} vê a ${esc(titulo)}.</b><div class="sm">Os relatórios e a equipe ficam com o dono e com quem ele põe como gerente. As conversas, os Leads e os serviços estão no menu.</div></div>`;
 }
 /* quem é esta conta nesta sala: 'admin' (o estúdio), 'dono', 'corretor' ou nada */
 async function confereDona() {
@@ -324,7 +324,7 @@ function vInicio() {
   const novos = leads.filter(p => p.status === 'novo');
   const kpis = [
     ['Conversas hoje', conv.filter(c => hoje(c.ultimaEm)).length, 'no WhatsApp da ' + MARCA, '#/whats'],
-    ['Leads novos', novos.length, 'agentes esperando a equipe', '#/leads'],
+    ['Leads novos', novos.length, 'clientes esperando a equipe', '#/leads'],
     ['Cotações em aberto', leads.filter(p => p.status === 'proposta').length, 'enviadas, sem resposta final', '#/leads'],
     ['Com a equipe', conv.filter(pausado).length, 'o ' + ROBO + ' fica quieto nelas', '#/whats'],
   ];
@@ -343,7 +343,7 @@ function vInicio() {
   const carregando = REAL() && (!LD.carregou || !(typeof WZ !== 'undefined' && WZ.carregou));
   const nomeDemo = REAL() || !demoPessoa().nome ? '' : ', ' + esc(demoPessoa().nome.split(' ')[0]);
   return `${faixaCel()}
-    <header class="ini-topo"><div><span class="olho">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span><h1>${saudacao()}${nomeDemo}.</h1><p class="lead-tx">O ${esc(ROBO)} atende os agentes de viagem no site, no WhatsApp e no Instagram da ${esc(MARCA)}. Aqui está o que chegou e o que precisa de você.</p>${REAL() ? '' : '<p class="sm">Demonstração: agências e conversas inventadas.</p>'}</div>
+    <header class="ini-topo"><div><span class="olho">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span><h1>${saudacao()}${nomeDemo}.</h1><p class="lead-tx">O ${esc(ROBO)} atende os viajantes no site, no WhatsApp e no Instagram da ${esc(MARCA)}. Aqui está o que chegou e o que precisa de você.</p>${REAL() ? '' : '<p class="sm">Demonstração: agências e conversas inventadas.</p>'}</div>
       <a class="btn btn-line" href="#/whats">${svg(ICO.whats)}Ver as conversas</a></header>
     <section class="kpis" aria-label="Resumo">${kpis.map(([t, v, s, h], i) => `<a class="kpi ${i === 1 && v ? 'quente' : ''}" href="${h}"><span class="kpi-rot">${esc(t)}</span><b class="num">${carregando ? '–' : v}</b><span class="sm">${esc(s)}</span></a>`).join('')}</section>
     <div class="ini-grade">
@@ -408,8 +408,8 @@ function vLeads() {
   };
   const vazio = todos.length
     ? `<div class="vazio vazio-bonito"><span class="vazio-ico" aria-hidden="true">${svg(ICO.leads)}</span><b>Nenhum lead neste filtro.</b><span class="sm">Troque a etapa ou a origem lá em cima.</span></div>`
-    : `<div class="vazio vazio-bonito"><span class="vazio-ico" aria-hidden="true">${SIMBOLO()}</span><b>Nenhum lead ainda.</b><span class="sm">Quando um agente de viagem se cadastrar no chat do site ou pedir uma cotação no WhatsApp ou no Instagram, o lead aparece aqui, com o Resumo Perazzo.</span></div>`;
-  return `${faixaCel()}<div class="topo"><div><span class="olho">Agentes de viagem</span><h1>Leads B2B</h1><p class="sm topo-sub">${REAL() ? 'Do chat do site, do WhatsApp e do Instagram. Mude a etapa conforme a conversa anda.' : 'Demonstração: agências e agentes inventados, dos últimos seis meses.'}</p></div></div>
+    : `<div class="vazio vazio-bonito"><span class="vazio-ico" aria-hidden="true">${SIMBOLO()}</span><b>Nenhum lead ainda.</b><span class="sm">Quando um cliente deixar os dados no chat do site ou pedir uma reserva no WhatsApp ou no Instagram, o lead aparece aqui, com o Resumo do pedido.</span></div>`;
+  return `${faixaCel()}<div class="topo"><div><span class="olho">Viajantes</span><h1>Leads</h1><p class="sm topo-sub">${REAL() ? 'Do chat do site, do WhatsApp e do Instagram. Mude a etapa conforme a conversa anda.' : 'Demonstração: agências e agentes inventados, dos últimos seis meses.'}</p></div></div>
     <div class="etapas" role="group" aria-label="Etapas">${etapas}</div>
     <div class="ld-filtros"><div class="chips">${chips.map(([v, t, q]) => `<button type="button" class="chip ${f === v ? 'on' : ''}" data-act="ld-filtro" data-v="${esc(v)}">${t} <span class="n">${q}</span></button>`).join('')}${chipsT.map(([v, t, q, c]) => `<button type="button" class="chip chip-${c} ${f === v ? 'on' : ''}" data-act="ld-filtro" data-v="${esc(v)}"><span class="bolinha" aria-hidden="true"></span>${t} <span class="n">${q}</span></button>`).join('')}</div>
       <label class="ld-origem-sel"><span class="oculto">Origem</span><select class="inp" data-act="ld-origem" aria-label="Origem dos leads">${origens.map(([v, t, q]) => `<option value="${v}" ${o === v ? 'selected' : ''}>${t} (${q})</option>`).join('')}</select></label></div>
@@ -426,7 +426,7 @@ const EQ_ACAO = { confirmado: 'confirmou', outro: 'pediu outro horário', assumi
 function eqDoLead(p) {
   const e = p && p.equipe;
   if (!e) return null;
-  if (e.resposta) return { sc: 'ok', t: `${e.resposta.por} ${EQ_ACAO[e.resposta.acao] || e.resposta.acao}${e.resposta.clienteAvisado === false ? ' · o agente não foi avisado pelo ' + ROBO + ' (passou de 24 h): fale direto' : ''}` };
+  if (e.resposta) return { sc: 'ok', t: `${e.resposta.por} ${EQ_ACAO[e.resposta.acao] || e.resposta.acao}${e.resposta.clienteAvisado === false ? ' · o cliente não foi avisado pelo ' + ROBO + ' (passou de 24 h): fale direto' : ''}` };
   if (e.modo === 'rodizio') {
     if (e.esgotou) return { sc: 'warn', t: 'Ninguém respondeu: ' + (e.avisados || []).join(', ') + ' foram avisadas' };
     if (e.vez) {
@@ -545,14 +545,14 @@ function vEquipe() {
     </div>
     <div class="box">
       <div>Quando o ${esc(ROBO)} anota um lead (um pedido de cotação, um cadastro no chat do site), ${rz ? 'a pessoa da vez' : 'cada pessoa desta lista'} recebe no WhatsApp dela, saindo do número da ${esc(MARCA)}, o lead com 3 botões:</div>
-      <div class="eq-botoes"><span><b>Confirmar</b> o agente recebe a confirmação na hora.</span><span><b>Outro horário</b> o ${esc(ROBO)} pede outros dias ao agente.</span><span><b>Eu assumo</b> o ${esc(ROBO)} fica quieto na conversa e você recebe o link para falar com o agente.</span></div>
+      <div class="eq-botoes"><span><b>Confirmar</b> o cliente recebe a confirmação na hora.</span><span><b>Outro horário</b> o ${esc(ROBO)} pede outros dias ao agente.</span><span><b>Eu assumo</b> o ${esc(ROBO)} fica quieto na conversa e você recebe o link para falar com o agente.</span></div>
       <div class="sm">Vale o primeiro toque: quem tocar depois fica sabendo quem já respondeu. Até ${EQ_MAX} pessoas.</div>
       <div class="sm">Folga: toque em <b>De folga</b> no nome da pessoa e ela não recebe lead novo${rz ? ' (a vez passa para a próxima pessoa)' : ''}. Na volta, toque em <b>Voltou da folga</b>.</div>
       <div class="sm">Dias: marque os dias em que cada pessoa recebe lead novo. Fora dos dias dela, é como a folga. Num dia sem ninguém marcado, recebe quem trabalha no dia seguinte.</div>
     </div>
     ${EQ.erro ? `<div class="wz-aviso sm">${esc(EQ.erro)}</div>` : ''}
-    ${todasFolga ? '<div class="wz-aviso sm">Toda a equipe está de folga: os leads ficam só aqui no painel, em Leads B2B, sem aviso no WhatsApp.</div>' : ''}
-    <div class="lead-lista">${!EQ.carregou ? '<div class="sm">Carregando a equipe…</div>' : (EQ.lista.map(linha).join('') || '<div class="box sm">Ninguém na lista ainda: os leads só aparecem aqui no painel, em Leads B2B.</div>')}</div>
+    ${todasFolga ? '<div class="wz-aviso sm">Toda a equipe está de folga: os leads ficam só aqui no painel, em Leads, sem aviso no WhatsApp.</div>' : ''}
+    <div class="lead-lista">${!EQ.carregou ? '<div class="sm">Carregando a equipe…</div>' : (EQ.lista.map(linha).join('') || '<div class="box sm">Ninguém na lista ainda: os leads só aparecem aqui no painel, em Leads.</div>')}</div>
     ${cheia ? '' : `<form class="box eq-form" id="eq-form" aria-label="Pôr alguém na equipe">
       <label class="sm b" for="eq-nome">Nome</label><input id="eq-nome" class="inp" maxlength="40" placeholder="Ex.: Camille" autocomplete="off" required>
       <label class="sm b" for="eq-num">WhatsApp com o código do país</label><input id="eq-num" class="inp" inputmode="tel" placeholder="+33 6 12 34 56 78" autocomplete="off" required>
@@ -801,7 +801,7 @@ function render() {
   document.body.classList.toggle('tela-whats', r.tela === 'whats');
   document.body.classList.toggle('tela-inicio', r.tela === 'inicio');
   if (r.tela === 'whats' && !(real && WZ.dona === false)) wzLiga();
-  document.title = MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads B2B', servicos: 'Serviços', cerebro: 'Cérebro', gestao: 'Gestão', equipe: 'Equipe', assinatura: 'Sua assinatura', pagamento: 'Plano e pagamento' }[r.tela]);
+  document.title = MARCA + ' · ' + ({ inicio: 'Início', whats: 'WhatsApp', leads: 'Leads', servicos: 'Serviços', cerebro: 'Cérebro', gestao: 'Gestão', equipe: 'Equipe', assinatura: 'Sua assinatura', pagamento: 'Plano e pagamento' }[r.tela]);
 }
 window.addEventListener('hashchange', render);
 

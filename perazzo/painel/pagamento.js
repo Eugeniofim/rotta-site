@@ -255,7 +255,7 @@ function vPagamento() {
   const caixa = (b, s) => `${topo}<div class="box"><b>${b}</b><div class="sm">${s}</div></div>`;
   const pixAqui = typeof vAssinatura === 'function' ? ', na tela <a href="#/assinatura">Sua assinatura</a>.' : '.';
   if (!PG_LIGADO()) return caixa('O plano e o pagamento ainda não aparecem neste app.', 'Qualquer dúvida sobre a mensalidade é direto com o studio Ti Artes.');
-  if (!PG_PODE()) return caixa('Só o dono e a gerência da ' + esc(MARCA) + ' veem o plano e o pagamento.', 'As conversas, os Leads B2B e os serviços estão no menu.');
+  if (!PG_PODE()) return caixa('Só o dono e a gerência da ' + esc(MARCA) + ' veem o plano e o pagamento.', 'As conversas, os Leads e os serviços estão no menu.');
   if (PG.proibido) return caixa('Esta conta não vê o plano e o pagamento.', 'Qualquer dúvida sobre a mensalidade é direto com o studio Ti Artes.');
   if (PG.confirmando) return topo + msg + '<div class="sm vazio">Conferindo o pagamento…</div>';
   if (!PG.carregou || PG.buscando && !PG.dados) return topo + msg + '<div class="sm vazio">Carregando…</div>';

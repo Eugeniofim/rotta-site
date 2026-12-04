@@ -4,11 +4,11 @@
    mostrando o que está aumentando… rendimento da equipe para pontuá-la".
 
    As camadas do painel:
-     todo mundo da equipe   Início (o que é para agora), WhatsApp, Leads B2B, Serviços
+     todo mundo da equipe   Início (o que é para agora), WhatsApp, Leads, Serviços
      quem gere (dono)       + Equipe (avisos e acessos) e Gestão (este arquivo)
    O Início fala de HOJE; a Gestão fala do PERÍODO e da tendência.
 
-   De onde vem: só dos leads que o Assistente anota (pedidos), os mesmos da tela Leads B2B (LD.lista,
+   De onde vem: só dos leads que o Assistente anota (pedidos), os mesmos da tela Leads (LD.lista,
    os 500 mais recentes). Nada novo no banco. O que cada lead já traz:
      criadoEm, status (+ statusEm), temperatura, origem (site, robo-whatsapp, robo-instagram), extra (Agência,
      Etiquetas…); equipe = { avisados[], passouDe[] (perdeu a vez no rodízio), esgotou, em,
@@ -369,19 +369,19 @@ function vRelatorios() {
     }).join('')}</ol>`);
   const A = R.atencao;
   const at = [
-    ['parados', A.parados, 'em aberto sem andar há mais de 7 dias', 'Mude a etapa em Leads B2B quando avançar: os números ficam certos.'],
+    ['parados', A.parados, 'em aberto sem andar há mais de 7 dias', 'Mude a etapa em Leads quando avançar: os números ficam certos.'],
     ['novos', A.novosVelhos, 'ainda em Novo há mais de 24 h', 'Alguém precisa pegar.'],
     ['quentes', A.quentes, 'quentes em aberto', 'Os mais perto de fechar.'],
   ].concat(A.semDono ? [['ninguem', A.semDono, 'avisos que ninguém respondeu', 'O rodízio deu a volta sem resposta.']] : []);
   const atencao = rlSec('atencao', 'Precisa de alguém', 'Agora, nos ' + rlNum(R.abertos) + ' leads em aberto',
     `<ul class="rl-at">${at.map(([k, v, t, s]) => `<li class="rl-at-${k} ${v ? '' : 'zero'}"><a href="#/leads"><b class="num">${rlNum(v)}</b><span><span class="rl-at-t">${esc(t)}</span><span class="sm">${esc(v ? s : 'Nada aqui.')}</span></span></a></li>`).join('')}</ul>`,
-    '<a class="sm rl-cab-link" href="#/leads">Leads B2B</a>');
+    '<a class="sm rl-cab-link" href="#/leads">Leads</a>');
 
   /* 3. a equipe */
   const comNota = R.equipe.filter(x => x.nota != null);
   let equipeHtml;
   if (!R.equipe.length || !R.respostas) {
-    equipeHtml = `<div class="rl-corpo"><div class="vazio rl-eq-vazio"><b>A pontuação começa quando a equipe responder aos avisos do ${esc(ROBO)}.</b><span class="sm">Cada lead chega para a pessoa da vez no WhatsApp, com os botões Confirmar, Outro horário e Eu assumo. O toque mostra quem pegou e em quanto tempo; a etapa em Leads B2B mostra quem fechou.${R.equipe.length ? ' Já foram avisados ' + esc(R.equipe.map(x => x.nome + ' (' + x.avisos + ')').join(', ')) + '.' : ''}</span></div></div>`;
+    equipeHtml = `<div class="rl-corpo"><div class="vazio rl-eq-vazio"><b>A pontuação começa quando a equipe responder aos avisos do ${esc(ROBO)}.</b><span class="sm">Cada lead chega para a pessoa da vez no WhatsApp, com os botões Confirmar, Outro horário e Eu assumo. O toque mostra quem pegou e em quanto tempo; a etapa em Leads mostra quem fechou.${R.equipe.length ? ' Já foram avisados ' + esc(R.equipe.map(x => x.nome + ' (' + x.avisos + ')').join(', ')) + '.' : ''}</span></div></div>`;
   } else {
     const top = comNota.slice(0, 3);
     const ordem = top.length === 3 ? [top[1], top[0], top[2]] : top;
@@ -456,10 +456,10 @@ function vRelatorios() {
     ${subindo}
     <div class="rl-grade2">${heat}<div class="rl-pilha2">${origem}${temperatura}</div></div>
     <div class="rl-grade2">
-      ${rlSec('ags', 'Agências que mais mandam', 'Leads ' + J.nome + ', pela agência do agente', ags.length ? rlBarras(ags) : '<div class="vazio"><span class="sm">Nenhum lead com agência no período.</span></div>', '<a class="sm rl-cab-link" href="#/leads">Leads B2B</a>')}
+      ${rlSec('ags', 'Agências que mais mandam', 'Leads ' + J.nome + ', pela agência do agente', ags.length ? rlBarras(ags) : '<div class="vazio"><span class="sm">Nenhum lead com agência no período.</span></div>', '<a class="sm rl-cab-link" href="#/leads">Leads</a>')}
       ${rlSec('etq', 'O que mais pedem', 'Leads ' + J.nome + ', pelas etiquetas do Resumo Perazzo', etq.length ? rlBarras(etq) : '<div class="vazio"><span class="sm">Ainda sem etiquetas nos leads do período.</span></div>')}
     </div>
-    <div class="sm rl-pe">Os números saem dos leads que o ${esc(ROBO)} anota${LD.lista.length >= 500 ? ' (os 500 mais recentes)' : ''}. ${R.semData ? 'Os fechados sem data de mudança contam no mês em que o lead chegou. ' : ''}O grupo de serviço de cada lead sai das etiquetas do Resumo Perazzo ou, sem elas, do que o agente pediu. Fechado e perdido vêm da etapa que a equipe marca em Leads B2B.</div>`;
+    <div class="sm rl-pe">Os números saem dos leads que o ${esc(ROBO)} anota${LD.lista.length >= 500 ? ' (os 500 mais recentes)' : ''}. ${R.semData ? 'Os fechados sem data de mudança contam no mês em que o lead chegou. ' : ''}O grupo de serviço de cada lead sai das etiquetas do Resumo Perazzo ou, sem elas, do que o agente pediu. Fechado e perdido vêm da etapa que a equipe marca em Leads.</div>`;
 }
 
 /* ---------- o movimento: cada bloco se monta quando aparece, uma vez só ---------- */
