@@ -1945,7 +1945,7 @@ function comoPagar(b, x) {
   <div class="paybox">
     <h3>${t('howPay')}</h3>
     <p class="paynow"><small>${t('howPayNow')}</small><b>${vt(agora)}</b></p>
-    ${meiosUsd || `<p class="why">${t('howPayNone')}</p>`}
+    ${meiosUsd || (st.payNote ? '' : `<p class="why">${t('howPayNone')}</p>`)}
     ${st.payNote ? `<p class="why">${esc(st.payNote)}</p>` : ''}
   </div>`;
   }
@@ -1960,7 +1960,7 @@ function comoPagar(b, x) {
     <h3>${t('howPay')}</h3>
     <p class="paynow"><small>${t('howPayNow')}</small><b>${vt(agora)}</b></p>
     ${saldo > 0 ? `<p class="due">${b.policy === 'sinal' ? t('trfRestoDia', { v: vt(saldo) }) : prazoSaldo(b, saldo)}</p>` : ''}
-    ${meios || `<p class="why">${t('howPayNone')}</p>`}
+    ${meios || (st.payNote ? '' : `<p class="why">${t('howPayNone')}</p>`)}
     ${st.payNote ? `<p class="why">${esc(st.payNote)}</p>` : ''}
     ${meios ? `<p class="why">${t('payProof')}</p>` : ''}
   </div>`;
