@@ -83,7 +83,7 @@
     if (v('mensagem')) { linhas.push(''); linhas.push(v('mensagem')); }
     var txt = linhas.join('\n');
     if (via === 'mail') w.location.href = 'mailto:reservas@perazzoparis.com?subject=' + encodeURIComponent('Pedido de cotação – Experiência Perazzo') + '&body=' + encodeURIComponent(txt);
-    else w.open('https://wa.me/33660772020?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    else w.open('https://wa.me/33665992020?text=' + encodeURIComponent(txt), '_blank', 'noopener');
   });
 
   /* ---------- conversa de exemplo dos agentes ---------- */
@@ -208,7 +208,7 @@
   /* ---------- 5. rota 3D ---------- */
   var rota = $('.rota'), stops = $$('.stop'), rStage = $('.rota-stage'), gl = null, rp = 0, loading = false;
   // nome no mapa; HIDE_OV: some na visão geral (perto demais de outra parada); HIDE_NR: some quando não é a parada da vez
-  var NAMES = ['Paris', 'Versalhes', 'Chartres', 'Giverny', 'Étretat · Rouen', 'Honfleur', 'Lisieux', 'Normandia', 'Mont-Saint-Michel', 'Vale do Loire', 'Borgonha', 'Alsácia', 'Champagne', 'Bélgica', 'Países Baixos'];
+  var NAMES = ['Paris', 'Versalhes', 'Chartres', 'Giverny', 'Étretat · Rouen', 'Honfleur', 'Lisieux', 'Normandia', 'Mont-Saint-Michel', 'Vale do Loire', 'Borgonha', 'Alsácia', 'Champagne', 'Bruges · Bruxelas'];
   var HIDE_OV = { 1: 1, 3: 1, 5: 1, 6: 1 }, HIDE_NR = { 1: 1, 5: 1 };
   var NS = NAMES.length;
   function routeState(p) {
@@ -226,7 +226,7 @@
   function load3d() {
     if (loading) return; loading = true;
     if (!webglOk()) { flat(); return; }
-    import('./map3d.js?v=20261201a').then(function (m) {
+    import('./map3d.js?v=20261204a').then(function (m) {
       gl = m.mount({ canvas: $('.rota-canvas'), labels: $('.rota-labels'), stops: stops.slice(0, NS).map(function (c, k) { return { lon: +c.dataset.lon, lat: +c.dataset.lat, name: NAMES[k], hideOv: !!HIDE_OV[k], hideNear: !!HIDE_NR[k] }; }), mobile: isMobile() });
       updRoute(rp); gl.active(inRoute || visible);
     }).catch(function () { flat(); });
@@ -269,8 +269,8 @@
   var nbg = $('.noites-bg img');
   ST.create({ trigger: '.noites', start: 'top bottom', end: 'bottom top', onUpdate: function (s) { nbg.style.setProperty('--ny', ((s.progress - .5) * 12).toFixed(2) + '%'); } });
 
-  /* ---------- 6. história: odômetro de 1997 a 2024 ---------- */
-  var YEARS = [1997, 2005, 2010, 2012, 2024], hts = $$('.ht'), hstage = $('.hist-stage');
+  /* ---------- 6. história: odômetro de 1997 a hoje ---------- */
+  var YEARS = [1997, 2026], hts = $$('.ht'), hstage = $('.hist-stage');
   function setHist(p) {
     var u = clamp((p - .04) / .88, 0, 1) * (YEARS.length - 1), pl = plateau(u, YEARS.length);
     var v = YEARS[pl.i] + (YEARS[pl.i + 1] - YEARS[pl.i]) * pl.f;

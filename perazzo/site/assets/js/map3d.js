@@ -1,5 +1,5 @@
 // Perazzo Paris — a estrada em 3D (Three.js r170).
-// Mapa noturno da França, Bélgica e Países Baixos: placas em marinho com bordas de champanhe,
+// Mapa noturno da França e Bélgica: placas em marinho com bordas de champanhe,
 // luzes das cidades e um carro que percorre a rota conforme a rolagem.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -17,9 +17,8 @@ const TOP = 0.5; // altura do tampo das placas
 // contornos simplificados (lon, lat)
 const FR = [[2.55,51.09],[1.95,50.99],[1.6,50.87],[1.58,50.4],[1.45,50.12],[0.6,49.86],[0.18,49.7],[0.1,49.47],[-0.2,49.3],[-1.0,49.39],[-1.27,49.69],[-1.94,49.72],[-1.6,49.2],[-1.55,48.75],[-1.38,48.65],[-2.0,48.6],[-2.7,48.5],[-3.2,48.84],[-4.0,48.72],[-4.77,48.5],[-4.6,48.05],[-4.35,47.82],[-3.5,47.7],[-2.9,47.5],[-2.2,47.25],[-2.15,46.85],[-1.8,46.5],[-1.2,46.2],[-1.15,45.7],[-1.25,45.2],[-1.2,44.6],[-1.4,44.0],[-1.5,43.4],[-1.0,43.05],[-0.2,42.8],[0.7,42.85],[1.45,42.6],[2.2,42.42],[3.17,42.45],[3.05,42.9],[3.25,43.25],[4.05,43.55],[4.65,43.38],[5.05,43.33],[5.4,43.2],[6.0,43.08],[6.65,43.2],[7.0,43.55],[7.5,43.78],[7.65,44.15],[6.9,44.4],[6.95,44.95],[6.65,45.1],[7.1,45.3],[6.8,45.85],[6.15,46.15],[6.1,46.45],[6.45,46.95],[6.95,47.45],[7.55,47.6],[7.6,48.1],[7.95,48.7],[8.2,48.97],[7.45,49.17],[6.75,49.17],[6.37,49.46],[5.8,49.55],[5.4,49.62],[4.85,49.8],[4.85,50.13],[4.15,49.98],[3.7,50.33],[3.2,50.7],[2.55,51.09]];
 const BE = [[2.55,51.09],[3.2,50.7],[3.7,50.33],[4.15,49.98],[4.85,50.13],[4.85,49.8],[5.4,49.62],[5.8,49.55],[5.9,49.8],[6.2,50.3],[6.05,50.73],[5.7,50.76],[5.85,51.1],[5.25,51.27],[4.8,51.5],[4.35,51.4],[3.85,51.3],[3.37,51.37],[2.55,51.09]];
-const NL = [[3.37,51.37],[3.85,51.3],[4.35,51.4],[4.8,51.5],[5.25,51.27],[5.85,51.1],[5.7,50.76],[6.05,50.83],[6.1,51.2],[6.2,51.5],[5.95,51.8],[6.8,51.95],[7.05,52.25],[6.75,52.65],[7.2,53.2],[6.9,53.45],[6.0,53.4],[5.2,53.3],[4.75,52.95],[4.6,52.5],[4.2,52.05],[3.6,51.85],[3.5,51.55],[3.37,51.37]];
 // cidades que concentram as luzes (lon, lat, peso)
-const CITIES = [[2.35,48.86,3],[4.84,45.76,1.2],[5.37,43.3,1.1],[3.06,50.63,1],[-0.58,44.84,.9],[1.44,43.6,.9],[-1.55,47.22,.8],[7.75,48.58,.8],[7.26,43.7,.8],[1.1,49.44,.6],[4.03,49.26,.5],[5.04,47.32,.5],[-1.68,48.11,.6],[0.69,47.39,.5],[4.35,50.85,1.4],[4.4,51.22,.9],[5.57,50.63,.6],[3.72,51.05,.6],[4.9,52.37,1.4],[4.48,51.92,1.1],[4.3,52.08,.9],[5.12,52.09,.8],[5.47,51.44,.5]];
+const CITIES = [[2.35,48.86,3],[4.84,45.76,1.2],[5.37,43.3,1.1],[3.06,50.63,1],[-0.58,44.84,.9],[1.44,43.6,.9],[-1.55,47.22,.8],[7.75,48.58,.8],[7.26,43.7,.8],[1.1,49.44,.6],[4.03,49.26,.5],[5.04,47.32,.5],[-1.68,48.11,.6],[0.69,47.39,.5],[4.35,50.85,1.4],[4.4,51.22,.9],[5.57,50.63,.6],[3.72,51.05,.6]];
 
 function inPoly(lon, lat, poly) {
   let ins = false;
@@ -79,7 +78,7 @@ export function mount(o) {
   // países: placas em relevo
   const plateMat = [new THREE.MeshStandardMaterial({ color: C.plate, roughness: 0.85, metalness: 0.05 }), new THREE.MeshStandardMaterial({ color: C.side, roughness: 0.9, metalness: 0, emissive: 0x9A7444, emissiveIntensity: 0.35 })];
   const edgeMat = new THREE.LineBasicMaterial({ color: C.edge, transparent: true, opacity: 0.95 });
-  [FR, BE, NL].forEach((poly, k) => {
+  [FR, BE].forEach((poly, k) => {
     const sh = new THREE.Shape(poly.map(([lon, lat]) => new THREE.Vector2(X(lon), -Z(lat))));
     const geo = new THREE.ExtrudeGeometry(sh, { depth: TOP, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
@@ -91,7 +90,7 @@ export function mount(o) {
   // luzes das cidades
   const R = rnd(1997), pts = [], cols = [], dot = dotTexture();
   const want = mobile ? [1500, 320, 380] : [3200, 650, 750];
-  [FR, BE, NL].forEach((poly, k) => {
+  [FR, BE].forEach((poly, k) => {
     let minLo = 99, maxLo = -99, minLa = 99, maxLa = -99;
     poly.forEach(([a, b]) => { minLo = Math.min(minLo, a); maxLo = Math.max(maxLo, a); minLa = Math.min(minLa, b); maxLa = Math.max(maxLa, b); });
     let n = 0, guard = 0;
@@ -113,7 +112,7 @@ export function mount(o) {
 
   // nomes dos países deitados nas placas
   document.fonts && document.fonts.ready.then(() => {
-    [['França', 2.2, 46.4, 3.4, .5], ['Bélgica', 4.55, 50.45, 1.05, .55], ['Países Baixos', 5.6, 52.75, 1.0, .55]].forEach(([t, lon, lat, s, op]) => {
+    [['França', 2.2, 46.4, 3.4, .5], ['Bélgica', 4.55, 50.45, 1.05, .55]].forEach(([t, lon, lat, s, op]) => {
       const m = textPlane(t, s, op); m.position.set(X(lon), TOP + 0.02, Z(lat)); scene.add(m);
     });
   });

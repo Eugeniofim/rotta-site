@@ -282,7 +282,7 @@ p { margin: 0 0 1em; }
 
 /* ---------- 6. história (odômetro) ---------- */
 .historia { background: var(--marinho); }
-.hist-pin { position: relative; height: 480vh; }
+.hist-pin { position: relative; height: 260vh; }
 .hist-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 90px var(--gutter) 40px; }
 .odo { --fs: clamp(104px, 21vw, 300px); font-family: var(--display); font-size: var(--fs); font-weight: 500; line-height: 1; display: flex; gap: .02em; height: 1.18em; align-items: center; perspective: 900px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26%, #000 74%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 26%, #000 74%, transparent 100%); margin-bottom: 18px; }
 .drum { position: relative; width: .64em; height: 1em; transform-style: preserve-3d; }
