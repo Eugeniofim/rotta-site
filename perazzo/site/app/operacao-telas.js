@@ -3182,14 +3182,16 @@ function mascaraNasc(el) {
   });
 }
 function participantesHtml(x, S) {
-  const obrig = x.priceMode !== 'transfer';
+  /* ingresso nominal: só quem vende ingresso pede data de nascimento. O serviço próprio da
+     Perazzo (transfer, carro com motorista, passeio com data livre) não pede. */
+  const obrig = x.priceMode !== 'transfer' && !x.dataLivre;
   const vai = S.compradorVai !== false;
   const n = Math.max(0, S.pax - (vai ? 1 : 0));
   return `<div class="grupo part">
     <b>${L('Quem vai no passeio', 'Who is coming')} · ${S.pax} ${S.pax > 1 ? L('pessoas', 'people', 'personas') : L('pessoa', 'person', 'persona')}</b>
     <small class="why">${obrig ? L('Nome completo e data de nascimento de cada pessoa, adulto ou criança — os ingressos são nominais. Nós falamos só com você.',
       'Full name and date of birth of each person, adult or child — tickets are issued by name. We only contact you.')
-      : L('Opcional no transfer: o nome de quem vem junto ajuda o motorista.', 'Optional for transfers: names help the driver.')}</small>
+      : L('Opcional: o nome de quem vem junto ajuda o motorista.', 'Optional: names help the driver.')}</small>
     <label class="optin"><input type="checkbox" id="fVai" ${vai ? 'checked' : ''}><span><b>${L('Eu também vou', 'I am coming too')}</b><small>${L('Desmarque se estiver reservando para outra pessoa.', 'Untick if you are booking for someone else.')}</small></span></label>
     <label class="fld" id="fNascBox" ${vai ? '' : 'hidden'}>${L('Sua data de nascimento', 'Your date of birth')}<input id="fNasc" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10" autocomplete="bday"></label>
     <div id="grpRows">${Array.from({ length: n }, grupoLinha).join('')}</div>
@@ -3216,7 +3218,7 @@ function lerParticipantes(x) {
   const vai = $('#fVai') ? $('#fVai').checked : true;
   const nasc = vai && $('#fNasc') ? $('#fNasc').value.trim() : '';
   const grupo = $$('.grow').map(r => ({ nome: r.querySelector('.gnome').value.trim(), nasc: r.querySelector('.gnasc').value.trim() }));
-  if (x.priceMode !== 'transfer') {
+  if (x.priceMode !== 'transfer' && !x.dataLivre) {
     if (vai && !nascOk(nasc)) { $('#fNasc').focus(); return { erro: L('Falta a sua data de nascimento (dd/mm/aaaa) — é para o ingresso.', 'Your date of birth is missing (dd/mm/yyyy) — it is for the ticket.') }; }
     const k = grupo.findIndex(g => !g.nome || g.nome.split(/\s+/).length < 2 || !nascOk(g.nasc));
     if (k >= 0) { const r = $$('.grow')[k]; (r.querySelector('.gnome').value.trim().split(/\s+/).length < 2 ? r.querySelector('.gnome') : r.querySelector('.gnasc')).focus();
