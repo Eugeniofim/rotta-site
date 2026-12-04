@@ -130,7 +130,7 @@ function casca(conteudo){
     </nav>
   </div>`;
 }
-const faixaProto = txt => `<div class="proto">${ic('triangle-alert','sm')}<span>${txt}</span></div>`;
+const faixaProto = txt => VALENDO ? '' : `<div class="proto">${ic('triangle-alert','sm')}<span>${txt}</span></div>`;
 
 /* ---------- folha (sheet) ---------- */
 let SHEET_ON_CLOSE = null;

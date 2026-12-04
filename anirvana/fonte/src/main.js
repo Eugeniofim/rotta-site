@@ -67,6 +67,7 @@ function vPortaValendo(){
             <div class="row"><input class="inp num" id="loginAdm" autocapitalize="characters" autocomplete="one-time-code" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" aria-label="Código de acesso da administração"><button class="btn pri" type="submit">Entrar</button></div>
             <span class="tiny muted" id="admMsg">Cada pessoa da administração tem o seu. Só precisa digitar uma vez neste aparelho.</span></form></div>
       </div>
+      <p class="small" style="text-align:center;margin-top:8px"><a href="manual.pdf" target="_blank" rel="noopener" style="color:var(--pri);font-weight:700">${ic('book-open','sm')} Manual do app (PDF)</a></p>
       <p class="citacao">“Que o sol faça chover felicidade! Que nossos animais domésticos sejam abençoados!”<b>Caryacarya I · Shrii Shrii Anandamurti</b></p>
     </div>
   </div>`;
@@ -146,6 +147,7 @@ function folhaConta(){
     ${SESSAO.papel === 'aluno' && meus.length > 1 ? `<div><div class="eyebrow" style="margin-bottom:8px">Trocar de ficha</div><div class="chips" style="flex-wrap:wrap">${meus.map(a => `<button class="chip ${UI.who.aluno === a.id ? 'on' : ''}" data-act="entrarAluno" data-who="${escapeH(a.id)}">${escapeH(String(a.nome || '').split(' ')[0])}</button>`).join('')}</div></div>` : ''}
     ${pushLigadoAqui() ? `<button class="btn sec" data-act="pushDesligar">${ic('bell-off','sm')}Desligar os avisos neste aparelho</button>` : `<button class="btn sol" data-act="pushLigar">${ic('bell','sm')}Ligar os avisos neste aparelho</button>`}
     <button class="btn sec" data-act="nuvemInfo">${ic('cloud','sm')}Seus dados na nuvem</button>
+    <a class="btn ghost" href="manual.pdf" target="_blank" rel="noopener">${ic('book-open','sm')}Manual do app (PDF)</a>
     <button class="btn ghost" data-act="sairAparelho">${ic('log-out','sm')}Sair deste aparelho</button>
   </div>`);
 }

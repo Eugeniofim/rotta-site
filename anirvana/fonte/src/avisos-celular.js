@@ -60,7 +60,7 @@ function mostrarCardPush(){
 }
 function cardPush(){
   const txt = {admin:'Inscrição nova e aluno avisando que pagou chegam na hora, mesmo com o app fechado.', instrutor:'Lembrete das suas aulas e pedidos de troca chegam no celular.', aluno:'Lembrete da aula, recibo do pagamento e os avisos do Espaço chegam no celular.'}[UI.role];
-  return `<div class="alert pri card-push"><span class="ib">${ic('bell')}</span><div style="flex:1;min-width:0"><div class="t">Ligue os avisos neste aparelho</div><div class="s">${txt}</div></div>
+  return `<div class="alert pri card-push"><span class="ib">${ic('bell')}</span><div style="flex:1 1 200px;min-width:0"><div class="t">Ligue os avisos neste aparelho</div><div class="s">${txt}</div></div>
     <div class="row wrap" style="gap:6px"><button class="btn ghost sm" data-act="pushAdiar">Agora não</button><button class="btn pri sm" data-act="pushLigar">${ic('bell','sm')}Ligar avisos</button></div></div>`;
 }
 /* o que o carteiro mandou (só a administração vê) */
