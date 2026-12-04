@@ -209,6 +209,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
       M.put(r, 1, `EA (${Math.round((1 - l.pct) * 100)}%)`).put(r++, 2, {f:`C${t}*${Math.round((1 - l.pct) * 100) / 100}`, s:2});
       r++;
     });
+    if (rec.taxasCartao > 0){ M.put(r++, 0, 'TAXA DO CARTÃO (100% EA)', 8); M.junta(r - 1, 0, 3); M.linha(r++, 0, ['', 'Taxas do cartão no mês (maquininha)', rec.taxasCartao, 'não entra na parte da equipe'], [4, 0, 2, 9]); r++; }
     /* FECHAMENTO YOGA — a aba "ALUNOS / INSTRUTORAS" */
     let c0 = 5, y = 2;
     M.put(y++, c0, 'FECHAMENTO YOGA', 8); M.junta(y - 1, c0, c0 + 6);

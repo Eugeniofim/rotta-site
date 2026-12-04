@@ -1382,7 +1382,19 @@ function valorAvulsa(atv){
 const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
-function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => cobre(p, mes) ? [(p.meses || 1) > 1 ? {...p, mes, valor:r2(p.valor / p.meses)} : p] : []); }
+/* taxa do cartão: o pagamento guarda quanto foi taxa (p.taxa). Pagamento antigo sem o campo: descobre pelo aviso do aluno
+   ou porque veio exatamente a mensalidade + a taxa */
+function taxaDoPag(S, p){
+  if (p.taxa !== undefined && p.taxa !== null) return Math.max(0, +p.taxa || 0);
+  if (p.metodo !== 'cartao' || p.avulsa) return 0;
+  const av = (S.avisosPag || []).find(x => x.a === p.a && x.mat === p.mat && x.mes === p.mes && x.metodo === 'cartao' && x.taxa > 0 && Math.abs(x.valor - p.valor) < 0.02);
+  if (av) return +av.taxa;
+  const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat), t = S.regras.taxaCartao ?? TAXA_CARTAO;
+  return m && t > 0 && Math.abs(p.valor - (p.meses || 1) * valorMat(S, m) - t) < 0.02 ? t : 0;
+}
+/* o que entra na conta do mês: valor SEM a taxa do cartão (é sobre ele que sai a parte da equipe); pago = o que a pessoa pagou */
+function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (!cobre(p, mes)) return []; const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
+const taxasCartaoMes = (S, mes) => r2(pagamentosDoMes(S, mes).reduce((s, p) => s + (p.taxa || 0), 0));
 /* Wellhub e GoGood: aulas do mês × valor por aula (quem paga é a plataforma) */
 function presencasPlataforma(S, mes, plano){ return S.presencas.filter(p => p.t === plano && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes); }
 function plataformaMes(S, mes){
@@ -1466,7 +1478,8 @@ function receitaMes(S, mes){
     Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
   }
   const tot = linhas.reduce((t,l) => ({bruto:t.bruto+l.bruto, ea:t.ea+l.ea, instr:t.instr+l.instr}), {bruto:0, ea:0, instr:0});
-  return {linhas, ...tot, fonte: F ? 'planilha' : MENSAL_EXEMPLO[mes] ? 'exemplo' : 'app'};
+  const taxasCartao = !F && !MENSAL_EXEMPLO[mes] ? taxasCartaoMes(S, mes) : 0;   /* 100% do Espaço */
+  return {linhas, bruto:r2(tot.bruto + taxasCartao), ea:r2(tot.ea + taxasCartao), instr:tot.instr, taxasCartao, fonte: F ? 'planilha' : MENSAL_EXEMPLO[mes] ? 'exemplo' : 'app'};
 }
 function lojaMes(S, mes){
   const vs = S.vendas.filter(v => mesDe(v.d) === mes);
@@ -1490,7 +1503,7 @@ function balancoMes(S, mes){
 const TIPOS_PRESENCA = ['4x','3x','2x','1x','avulsa','wellhub','gogood'];
 function fechamentoYoga(S, mes){
   const F = FECH_PLANILHA[mes];
-  let bruto, aulaVazia, instrs = {}, extras = {}, fonte, taxas;
+  let bruto, aulaVazia, instrs = {}, extras = {}, fonte, taxas, taxaCartao = 0;
   const P = F ? Object.fromEntries(Object.entries(ATIV).map(([k,a]) => [k, a.repasse])) : S.regras.pct;   /* % da equipe */
   if (F){
     fonte = 'planilha'; bruto = F.yogaBruto; aulaVazia = F.aulaVazia;
@@ -1500,7 +1513,7 @@ function fechamentoYoga(S, mes){
   } else {
     fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga') bruto += p.valor; });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
     bruto += plataformaMes(S, mes).reduce((s, x) => s + x.valor, 0);   /* o que o Wellhub e o GoGood pagam entra na conta da yoga */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
@@ -1536,7 +1549,7 @@ function fechamentoYoga(S, mes){
   });
   Object.entries(extras).forEach(([id,ex]) => { if (PESSOA[id] && !linhas.find(l => l.id === id)){ const e = {particular:(ex.particular||0)*P.particular, gestantes:(ex.gestantes||0)*P.gestantes, meditacao:(ex.meditacao||0)*P.meditacao}; linhas.push({id, nome:PESSOA[id].nome, aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}, aReceber:0, ajuste:0, yoga:0, yogaFinal:0, piso:0, extras:e, total:e.particular+e.gestantes+e.meditacao}); }});
   linhas.sort((a,b) => b.total - a.total);
-  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, obsVazia: F && F.obsVazia, taxas, linhas, somaAR, totalAulas, excedente, porAula};
+  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, obsVazia: F && F.obsVazia, taxas, taxaCartao:r2(taxaCartao), linhas, somaAR, totalAulas, excedente, porAula};
 }
 /* quem dá a aula desta matrícula: o escolhido, o da turma ou o único da atividade */
 function responsavelMat(m){
@@ -2118,7 +2131,7 @@ function vBalancoMes(mes){
   <div class="grid g2">
     <div class="card"><div class="card-h"><h3>Entradas</h3><b class="num">${brl(b.entradas)}</b></div>
       <div class="eyebrow" style="margin-bottom:6px">Mensalidades · parte do Espaço ${fonteTag(b.rec.fonte)}</div>
-      <div class="list">${b.rec.linhas.filter(l => l.bruto > 0).map(l => `<div class="li"><span class="ico-b" style="color:${ATIV[l.atv].hex}">${ic(ATIV[l.atv].icon)}</span><div class="main-c"><span class="t">${ATIV[l.atv].nome}</span><span class="s">${brl(l.bruto)} recebidos · ${Math.round((1-l.pct)*100)}% do Espaço</span></div><b class="num">${brl(l.ea)}</b></div>`).join('')}</div>
+      <div class="list">${b.rec.linhas.filter(l => l.bruto > 0).map(l => `<div class="li"><span class="ico-b" style="color:${ATIV[l.atv].hex}">${ic(ATIV[l.atv].icon)}</span><div class="main-c"><span class="t">${ATIV[l.atv].nome}</span><span class="s">${brl(l.bruto)} recebidos · ${Math.round((1-l.pct)*100)}% do Espaço</span></div><b class="num">${brl(l.ea)}</b></div>`).join('')}${b.rec.taxasCartao > 0 ? `<div class="li"><span class="ico-b">${ic('credit-card')}</span><div class="main-c"><span class="t">Taxa do cartão</span><span class="s">cobrada de quem pagou no cartão · 100% do Espaço (para a maquininha)</span></div><b class="num">${brl(b.rec.taxasCartao)}</b></div>` : ''}</div>
       <div class="eyebrow" style="margin:14px 0 6px">Lojinha · parte do Espaço ${b.loja.n ? (mes >= '2026-08' ? '<span class="tag">automático</span>' : '<span class="tag real">planilha</span>') : ''}</div>
       <div class="li"><span class="ico-b" style="color:var(--sol-ink)">${ic('store')}</span><div class="main-c"><span class="t">${b.loja.n} vendas</span><span class="s">${brl(b.loja.bruto)} vendidos · ${brl(b.loja.forn)} vão para fornecedores</span></div><b class="num">${brl(b.loja.ea)}</b></div>
       <div class="eyebrow" style="margin:14px 0 6px">Lançadas à mão</div>
@@ -2151,7 +2164,7 @@ function vBalancoAno(){
   <div class="grid g2">
     <div class="card"><div class="card-h"><div><h3>Para onde foi o dinheiro</h3><span class="sub">saídas de 2026 por categoria</span></div><button class="btn ghost sm" data-act="balVis" data-v="cat">${ic('chart-column','sm')}Cada categoria</button></div>${hbarras(Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([lab,v])=>({lab,v})))}</div>
     <div class="card"><div class="card-h"><h3>De onde veio</h3><span class="sub">parte do Espaço em 2026</span></div>${(() => {
-      const o = {Mensalidades:0, Lojinha:0}; d.forEach(x => { const b = balancoMes(S, x.mes); o.Mensalidades += b.rec.ea; o.Lojinha += b.loja.ea; b.manualIn.forEach(l => o[l.cat] = (o[l.cat]||0) + l.valor); });
+      const o = {Mensalidades:0, Lojinha:0}; d.forEach(x => { const b = balancoMes(S, x.mes); o.Mensalidades += b.rec.ea - (b.rec.taxasCartao || 0); if (b.rec.taxasCartao) o['Taxa do cartão'] = (o['Taxa do cartão'] || 0) + b.rec.taxasCartao; o.Lojinha += b.loja.ea; b.manualIn.forEach(l => o[l.cat] = (o[l.cat]||0) + l.valor); });
       return hbarras(Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([lab,v])=>({lab,v})), 'var(--chart-in)'); })()}</div>
   </div>
   <div class="card"><div class="card-h"><h3>Mês a mês</h3></div><div class="tbl-w"><table class="tbl"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th><th>Acumulado</th></tr></thead><tbody>${(() => { let ac = 0; return d.map(x => { ac += x.entradas - x.saidas; return `<tr><td>${nomeMes(x.mes)}</td><td>${brl(x.entradas)}</td><td>${brl(x.saidas)}</td><td class="${x.entradas-x.saidas>=0?'pos':'neg'}">${brl(x.entradas-x.saidas)}</td><td>${brl(ac)}</td></tr>`; }).join(''); })()}<tr class="tot"><td>Total</td><td>${brl(e)}</td><td>${brl(sa)}</td><td>${brl(e-sa)}</td><td></td></tr></tbody></table></div></div>`;
@@ -2230,8 +2243,9 @@ function folhaReceber(matId){
   abrirFolha(`${folhaCab('Registrar pagamento', `${escapeH(a.nome)} · ${nomePlano(m)} · ${nomeMes(MES_ATUAL)}`)}
   <form class="stack" id="fReceber" data-mat="${matId}">
     ${(() => { const ps = (S.pacotes || []).filter(p => p.atv === m.atv && (!p.plano || p.plano === (m.plano || m.planoPart || m.planoAtv))); return ps.length ? `<div class="field"><label>Período</label><div class="optgrid">${[['', `1 mês<br><b class="num">${brl(valorMat(S,m))}</b>`, valorMat(S,m), 1], ...ps.map(p => [p.id, `${escapeH(p.nome)}<br><b class="num">${brl(p.valor)}</b>`, p.valor, p.meses])].map(([k, l, v, n], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="rPac" data-v="${k}" data-valor="${v}" data-meses="${n}">${l}</button>`).join('')}</div><input type="hidden" id="rPac" value=""><input type="hidden" id="rMeses" value="1"></div>` : '<input type="hidden" id="rMeses" value="1">'; })()}
-    <div class="field"><label for="rValor">Valor</label><input class="inp money num" id="rValor" inputmode="decimal" value="${valorMat(S,m).toFixed(2).replace('.',',')}"></div>
+    <div class="field"><label for="rValor">Valor da mensalidade</label><input class="inp money num" id="rValor" inputmode="decimal" value="${valorMat(S,m).toFixed(2).replace('.',',')}"></div>
     <div class="field"><label>Como pagou</label><div class="optgrid">${[['pix','Pix','qr-code'],['cartao','Cartão','credit-card'],['dinheiro','Dinheiro','banknote']].map(([k,l,i],j) => `<button type="button" class="opt ${j===0?'on':''}" data-act="opt" data-grp="rMet" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div><input type="hidden" id="rMet" value="pix"></div>
+    <div class="field" id="rTaxaF" hidden><label for="rTaxa">Taxa do cartão</label><input class="inp money num" id="rTaxa" inputmode="decimal" value="${(+(S.regras.taxaCartao ?? TAXA_CARTAO)).toFixed(2).replace('.',',')}"><span class="help">Soma com a mensalidade, mas fica 100% para o Espaço (maquininha). Não entra na parte da equipe.</span></div>
     <div class="field"><label for="rData">Data</label><input class="inp" type="date" id="rData" value="${HOJE_ISO}"></div>
     <div class="sheet-foot"><button type="button" class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" type="submit">${ic('check')}Registrar pagamento</button></div>
   </form>`);
@@ -2251,7 +2265,7 @@ function vFechamento(){
     <div class="card-h"><div><h3>Yoga — turmas · ${nomeMes(mes)}</h3><span class="sub">A regra da aba "Alunos / Instrutoras": paga por presença e divide a sobra (ou a falta) por aula dada.</span></div>
       ${confere ? `<span class="pill ok">${ic('check')}Confere com a planilha, centavo por centavo</span>` : fy.fonte==='app' ? `<span class="pill pri">${ic('refresh-cw')}Calculado da chamada${mes===MES_ATUAL?' · parcial':''}</span>` : ''}</div>
     <div class="grid g4" style="margin-bottom:14px">
-      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês</span></div>
+      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês${fy.taxaCartao > 0 ? ` · sem os ${brl(fy.taxaCartao)} de taxa do cartão` : ''}</span></div>
       <div class="stat"><span class="k">${Math.round(fy.pctYoga*100)}% para as instrutoras</span><span class="v">${brl0(fy.pool)}</span><span class="d">${100-Math.round(fy.pctYoga*100)}% fica no Espaço</span></div>
       <div class="stat"><span class="k">Soma por presença</span><span class="v">${brl0(fy.somaAR)}</span><span class="d">${fy.totalAulas} aulas dadas</span></div>
       <div class="stat"><span class="k">${fy.excedente>=0?'Sobra':'Falta'} por aula</span><span class="v" style="color:${fy.excedente>=0?'var(--ok)':'var(--bad)'}">${brl(fy.porAula)}</span><span class="d">excedente ${brl(fy.excedente)}</span></div>
@@ -2270,6 +2284,7 @@ function vFechamento(){
   <div class="card"><div class="card-h"><div><h3>Demais atividades</h3><span class="sub">Divisão fixa: instrutor leva a parte dele, o resto fica no Espaço</span></div></div>
     <div class="tbl-w"><table class="tbl"><thead><tr><th>Atividade</th><th>Recebido</th><th>Equipe</th><th>Para a equipe</th><th>Para o Espaço</th></tr></thead><tbody>
       ${rec.linhas.filter(l => l.bruto > 0).map(l => `<tr><td>${ATIV[l.atv].nome}</td><td>${brl(l.bruto)}</td><td>${Math.round(l.pct*100)}%</td><td>${brl(l.instr)}</td><td><b>${brl(l.ea)}</b></td></tr>`).join('')}
+      ${rec.taxasCartao > 0 ? `<tr><td>Taxa do cartão <span class="tiny muted">(maquininha)</span></td><td>${brl(rec.taxasCartao)}</td><td>0%</td><td>${brl(0)}</td><td><b>${brl(rec.taxasCartao)}</b></td></tr>` : ''}
       <tr class="tot"><td>Total</td><td>${brl(rec.bruto)}</td><td></td><td>${brl(rec.instr)}</td><td>${brl(rec.ea)}</td></tr>
     </tbody></table></div></div>
   <div class="card"><div class="card-h"><div><h3>Repasses da equipe · ${nomeMes(mes)}</h3><span class="sub">Quanto pagar a cada pessoa, já somando tudo o que ela dá no Espaço</span></div></div>
@@ -3319,6 +3334,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
       M.put(r, 1, `EA (${Math.round((1 - l.pct) * 100)}%)`).put(r++, 2, {f:`C${t}*${Math.round((1 - l.pct) * 100) / 100}`, s:2});
       r++;
     });
+    if (rec.taxasCartao > 0){ M.put(r++, 0, 'TAXA DO CARTÃO (100% EA)', 8); M.junta(r - 1, 0, 3); M.linha(r++, 0, ['', 'Taxas do cartão no mês (maquininha)', rec.taxasCartao, 'não entra na parte da equipe'], [4, 0, 2, 9]); r++; }
     /* FECHAMENTO YOGA — a aba "ALUNOS / INSTRUTORAS" */
     let c0 = 5, y = 2;
     M.put(y++, c0, 'FECHAMENTO YOGA', 8); M.junta(y - 1, c0, c0 + 6);
@@ -5875,6 +5891,7 @@ const ACT = {
     if (d.grp === 'esQuando'){ $('#esDiaF').hidden = d.v === 'dia'; $('#esDataF').hidden = d.v !== 'dia'; }
     if (d.grp === 'esAtv' && $('#esSala')){ const sp = salaPadrao(d.v); $$('.opt[data-grp="esSala"]').forEach(o => o.classList.toggle('on', o.dataset.v === sp)); $('#esSala').value = sp; }
     if (d.grp === 'lCat'){ const dica = CAT_SAIDA[d.v]?.dica || CAT_ENTRADA[d.v]?.dica; const el2 = $('#lDica'); if (el2) el2.textContent = dica || ''; }
+    if (d.grp === 'rMet'){ const f = $('#rTaxaF'); if (f) f.hidden = d.v !== 'cartao'; }
     if (d.grp === 'vForma'){ const f = $('#vClienteF'); if (f) f.hidden = !['fiado','descontado'].includes(d.v); }
     if (d.grp === 'iAtv'){ const antes = UI.insc.d.atv; inscSalvar(); const mudou = antes !== d.v; if (mudou && UI.insc.base) Object.assign(UI.insc.d, dadosParaOutra(UI.insc.base, UI.insc.de, d.v)); UI.insc.d.atv = d.v; if (mudou){ UI.insc.d.instr = ''; UI.insc.d.turmas = ''; UI.insc.d.plano = ''; } const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y;
       setTimeout(() => { const e = $('.insc-escolhas'); if (e) e.scrollIntoView({behavior:'smooth', block:'start'}); }, 80); return; }
@@ -5900,7 +5917,7 @@ const ACT = {
   fecharMes:(d) => { (S.fechados = S.fechados || {})[d.v] = HOJE_ISO; (S.backups = S.backups || []).push({mes:d.v, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:'automático'}); salvar(); reRender(); avisar(`${nomeMes(d.v)} fechado. O backup em Excel saiu para ${ESPACO.email}.`, 'check'); },
   backupDrive:() => { backupNoDrive().then(() => reRender()); },
   baixarBackup:() => { try{ const bytes = montarBackup(S, {quem:quemNome()}); baixarArquivo(bytes, nomeBackup(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); (S.backups = S.backups || []).push({mes:MES_ATUAL, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:quemNome()}); salvar(); reRender(); avisar(`Backup baixado: ${nomeBackup()} (${Math.round(bytes.length / 1024)} KB)`, 'download'); }catch(e){ avisar('Não deu para gerar o backup agora: ' + e.message, 'circle-alert'); } },
-  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && p.mes === x.mes)) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
+  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && p.mes === x.mes)) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, taxa:x.metodo === 'cartao' ? +x.taxa || 0 : 0, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
     S.caixa = S.caixa || {}; (S.caixa['a:' + x.a] = S.caixa['a:' + x.a] || []).unshift({t:`Pagamento de ${nomeMes(x.mes).toLowerCase()} confirmado`, s:`${brl(x.valor)} · obrigado!`, icon:'check'});
     salvar(); reRender(); avisar(`Baixa dada: ${a.nome.split(' ')[0]} · ${brl(x.valor)} em ${nomeMes(x.mes).toLowerCase()}`, 'check'); },
   recusarAviso:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); x.estado = 'recusado'; x.por = quemNome(); x.em = HOJE_ISO;
@@ -6230,8 +6247,9 @@ document.addEventListener('submit', e => {
     const m = S.alunos.flatMap(a => a.mats.map(x => ({a,x}))).find(o => o.x.id === f.dataset.mat);
     const valor = num($('#rValor').value) || valorMat(S, m.x);
     const meses = +($('#rMeses')?.value || 1), st = statusPagamento(S, m.a, m.x), mes = st.st === 'pago' ? mesDe(proximaCobranca(S, m.x)) : MES_ATUAL;
-    S.pagamentos.push({id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor, d:$('#rData').value || HOJE_ISO, metodo:$('#rMet').value, ...(meses > 1 ? {meses} : {})});
-    salvar(); fecharFolha(); reRender(); avisar(`Pagamento registrado: ${m.a.nome.split(' ')[0]} · ${brl(valor)}${meses > 1 ? ` · pacote de ${meses} meses (até ${nomeMes(somaMes(mes, meses - 1)).toLowerCase()})` : ''}`);
+    const met = $('#rMet').value, taxa = met === 'cartao' ? Math.max(0, num($('#rTaxa')?.value || '0')) : 0;
+    S.pagamentos.push({id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor:r2(valor + taxa), taxa, d:$('#rData').value || HOJE_ISO, metodo:met, ...(meses > 1 ? {meses} : {})});
+    salvar(); fecharFolha(); reRender(); avisar(`Pagamento registrado: ${m.a.nome.split(' ')[0]} · ${brl(valor)}${taxa ? ` + ${brl(taxa)} de taxa do cartão` : ''}${meses > 1 ? ` · pacote de ${meses} meses (até ${nomeMes(somaMes(mes, meses - 1)).toLowerCase()})` : ''}`);
   }
   if (f.id === 'fNovo'){
     const nome = $('#nNome').value.trim(); if (!nome) return;

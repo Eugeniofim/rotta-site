@@ -145,3 +145,9 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - **Horários em ordem em todo o app:** segunda a sábado (domingo por último) e, dentro do dia, pela hora. Vale para o cartão de cada atividade do aluno, a inscrição, "Outros horários de yoga" e as demais listas.
 - **Grade da semana para o aluno (celular e computador):** Início → aba "Horários" (e botão "Grade da semana" em Aulas). Mostra todas as aulas de horário fixo com hora, casa e quem dá; as aulas da própria pessoa em destaque; no celular, um dia embaixo do outro. Se houver férias nos próximos 45 dias, aparece o aviso com as aulas especiais (toque para abrir a lista).
 - Teste: `fonte/teste-horarios-aluno-v21.js` (17; usa o mesmo `catalogo.json`).
+
+## v22 (taxa do cartão, 04/12)
+- **Os R$ 12 do cartão não entram mais na divisão com a equipe.** O pagamento guarda a taxa separada (`taxa`). O fechamento, a parte da equipe (70%) e os repasses contam só a mensalidade (ex.: pagou R$ 122 no cartão → R$ 110 de mensalidade, R$ 77 para as instrutoras). A taxa aparece como linha própria "Taxa do cartão", 100% do Espaço (para a maquininha), no Fechamento → Demais atividades, no Balanço (entradas e "De onde veio") e na planilha do backup.
+- Pagamentos já registrados antes desta versão (sem o campo) são reconhecidos sozinhos: pelo aviso do aluno com a taxa, ou porque o valor é exatamente a mensalidade + a taxa. O pagamento de teste de dezembro já aparece certo.
+- **Registrar pagamento à mão:** "Valor da mensalidade" + (no cartão) "Taxa do cartão", que já vem com o valor das Regras. Confirmar o aviso do aluno leva a taxa junto.
+- Teste: `fonte/teste-taxa-cartao-v22.js` (14).

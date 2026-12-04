@@ -376,6 +376,7 @@ const ACT = {
     if (d.grp === 'esQuando'){ $('#esDiaF').hidden = d.v === 'dia'; $('#esDataF').hidden = d.v !== 'dia'; }
     if (d.grp === 'esAtv' && $('#esSala')){ const sp = salaPadrao(d.v); $$('.opt[data-grp="esSala"]').forEach(o => o.classList.toggle('on', o.dataset.v === sp)); $('#esSala').value = sp; }
     if (d.grp === 'lCat'){ const dica = CAT_SAIDA[d.v]?.dica || CAT_ENTRADA[d.v]?.dica; const el2 = $('#lDica'); if (el2) el2.textContent = dica || ''; }
+    if (d.grp === 'rMet'){ const f = $('#rTaxaF'); if (f) f.hidden = d.v !== 'cartao'; }
     if (d.grp === 'vForma'){ const f = $('#vClienteF'); if (f) f.hidden = !['fiado','descontado'].includes(d.v); }
     if (d.grp === 'iAtv'){ const antes = UI.insc.d.atv; inscSalvar(); const mudou = antes !== d.v; if (mudou && UI.insc.base) Object.assign(UI.insc.d, dadosParaOutra(UI.insc.base, UI.insc.de, d.v)); UI.insc.d.atv = d.v; if (mudou){ UI.insc.d.instr = ''; UI.insc.d.turmas = ''; UI.insc.d.plano = ''; } const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y;
       setTimeout(() => { const e = $('.insc-escolhas'); if (e) e.scrollIntoView({behavior:'smooth', block:'start'}); }, 80); return; }
@@ -401,7 +402,7 @@ const ACT = {
   fecharMes:(d) => { (S.fechados = S.fechados || {})[d.v] = HOJE_ISO; (S.backups = S.backups || []).push({mes:d.v, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:'automático'}); salvar(); reRender(); avisar(`${nomeMes(d.v)} fechado. O backup em Excel saiu para ${ESPACO.email}.`, 'check'); },
   backupDrive:() => { backupNoDrive().then(() => reRender()); },
   baixarBackup:() => { try{ const bytes = montarBackup(S, {quem:quemNome()}); baixarArquivo(bytes, nomeBackup(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); (S.backups = S.backups || []).push({mes:MES_ATUAL, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:quemNome()}); salvar(); reRender(); avisar(`Backup baixado: ${nomeBackup()} (${Math.round(bytes.length / 1024)} KB)`, 'download'); }catch(e){ avisar('Não deu para gerar o backup agora: ' + e.message, 'circle-alert'); } },
-  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && p.mes === x.mes)) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
+  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && p.mes === x.mes)) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, taxa:x.metodo === 'cartao' ? +x.taxa || 0 : 0, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
     S.caixa = S.caixa || {}; (S.caixa['a:' + x.a] = S.caixa['a:' + x.a] || []).unshift({t:`Pagamento de ${nomeMes(x.mes).toLowerCase()} confirmado`, s:`${brl(x.valor)} · obrigado!`, icon:'check'});
     salvar(); reRender(); avisar(`Baixa dada: ${a.nome.split(' ')[0]} · ${brl(x.valor)} em ${nomeMes(x.mes).toLowerCase()}`, 'check'); },
   recusarAviso:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); x.estado = 'recusado'; x.por = quemNome(); x.em = HOJE_ISO;
@@ -731,8 +732,9 @@ document.addEventListener('submit', e => {
     const m = S.alunos.flatMap(a => a.mats.map(x => ({a,x}))).find(o => o.x.id === f.dataset.mat);
     const valor = num($('#rValor').value) || valorMat(S, m.x);
     const meses = +($('#rMeses')?.value || 1), st = statusPagamento(S, m.a, m.x), mes = st.st === 'pago' ? mesDe(proximaCobranca(S, m.x)) : MES_ATUAL;
-    S.pagamentos.push({id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor, d:$('#rData').value || HOJE_ISO, metodo:$('#rMet').value, ...(meses > 1 ? {meses} : {})});
-    salvar(); fecharFolha(); reRender(); avisar(`Pagamento registrado: ${m.a.nome.split(' ')[0]} · ${brl(valor)}${meses > 1 ? ` · pacote de ${meses} meses (até ${nomeMes(somaMes(mes, meses - 1)).toLowerCase()})` : ''}`);
+    const met = $('#rMet').value, taxa = met === 'cartao' ? Math.max(0, num($('#rTaxa')?.value || '0')) : 0;
+    S.pagamentos.push({id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor:r2(valor + taxa), taxa, d:$('#rData').value || HOJE_ISO, metodo:met, ...(meses > 1 ? {meses} : {})});
+    salvar(); fecharFolha(); reRender(); avisar(`Pagamento registrado: ${m.a.nome.split(' ')[0]} · ${brl(valor)}${taxa ? ` + ${brl(taxa)} de taxa do cartão` : ''}${meses > 1 ? ` · pacote de ${meses} meses (até ${nomeMes(somaMes(mes, meses - 1)).toLowerCase()})` : ''}`);
   }
   if (f.id === 'fNovo'){
     const nome = $('#nNome').value.trim(); if (!nome) return;

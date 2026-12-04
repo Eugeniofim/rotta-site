@@ -92,7 +92,7 @@ function vBalancoMes(mes){
   <div class="grid g2">
     <div class="card"><div class="card-h"><h3>Entradas</h3><b class="num">${brl(b.entradas)}</b></div>
       <div class="eyebrow" style="margin-bottom:6px">Mensalidades · parte do Espaço ${fonteTag(b.rec.fonte)}</div>
-      <div class="list">${b.rec.linhas.filter(l => l.bruto > 0).map(l => `<div class="li"><span class="ico-b" style="color:${ATIV[l.atv].hex}">${ic(ATIV[l.atv].icon)}</span><div class="main-c"><span class="t">${ATIV[l.atv].nome}</span><span class="s">${brl(l.bruto)} recebidos · ${Math.round((1-l.pct)*100)}% do Espaço</span></div><b class="num">${brl(l.ea)}</b></div>`).join('')}</div>
+      <div class="list">${b.rec.linhas.filter(l => l.bruto > 0).map(l => `<div class="li"><span class="ico-b" style="color:${ATIV[l.atv].hex}">${ic(ATIV[l.atv].icon)}</span><div class="main-c"><span class="t">${ATIV[l.atv].nome}</span><span class="s">${brl(l.bruto)} recebidos · ${Math.round((1-l.pct)*100)}% do Espaço</span></div><b class="num">${brl(l.ea)}</b></div>`).join('')}${b.rec.taxasCartao > 0 ? `<div class="li"><span class="ico-b">${ic('credit-card')}</span><div class="main-c"><span class="t">Taxa do cartão</span><span class="s">cobrada de quem pagou no cartão · 100% do Espaço (para a maquininha)</span></div><b class="num">${brl(b.rec.taxasCartao)}</b></div>` : ''}</div>
       <div class="eyebrow" style="margin:14px 0 6px">Lojinha · parte do Espaço ${b.loja.n ? (mes >= '2026-08' ? '<span class="tag">automático</span>' : '<span class="tag real">planilha</span>') : ''}</div>
       <div class="li"><span class="ico-b" style="color:var(--sol-ink)">${ic('store')}</span><div class="main-c"><span class="t">${b.loja.n} vendas</span><span class="s">${brl(b.loja.bruto)} vendidos · ${brl(b.loja.forn)} vão para fornecedores</span></div><b class="num">${brl(b.loja.ea)}</b></div>
       <div class="eyebrow" style="margin:14px 0 6px">Lançadas à mão</div>
@@ -125,7 +125,7 @@ function vBalancoAno(){
   <div class="grid g2">
     <div class="card"><div class="card-h"><div><h3>Para onde foi o dinheiro</h3><span class="sub">saídas de 2026 por categoria</span></div><button class="btn ghost sm" data-act="balVis" data-v="cat">${ic('chart-column','sm')}Cada categoria</button></div>${hbarras(Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([lab,v])=>({lab,v})))}</div>
     <div class="card"><div class="card-h"><h3>De onde veio</h3><span class="sub">parte do Espaço em 2026</span></div>${(() => {
-      const o = {Mensalidades:0, Lojinha:0}; d.forEach(x => { const b = balancoMes(S, x.mes); o.Mensalidades += b.rec.ea; o.Lojinha += b.loja.ea; b.manualIn.forEach(l => o[l.cat] = (o[l.cat]||0) + l.valor); });
+      const o = {Mensalidades:0, Lojinha:0}; d.forEach(x => { const b = balancoMes(S, x.mes); o.Mensalidades += b.rec.ea - (b.rec.taxasCartao || 0); if (b.rec.taxasCartao) o['Taxa do cartão'] = (o['Taxa do cartão'] || 0) + b.rec.taxasCartao; o.Lojinha += b.loja.ea; b.manualIn.forEach(l => o[l.cat] = (o[l.cat]||0) + l.valor); });
       return hbarras(Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([lab,v])=>({lab,v})), 'var(--chart-in)'); })()}</div>
   </div>
   <div class="card"><div class="card-h"><h3>Mês a mês</h3></div><div class="tbl-w"><table class="tbl"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th><th>Acumulado</th></tr></thead><tbody>${(() => { let ac = 0; return d.map(x => { ac += x.entradas - x.saidas; return `<tr><td>${nomeMes(x.mes)}</td><td>${brl(x.entradas)}</td><td>${brl(x.saidas)}</td><td class="${x.entradas-x.saidas>=0?'pos':'neg'}">${brl(x.entradas-x.saidas)}</td><td>${brl(ac)}</td></tr>`; }).join(''); })()}<tr class="tot"><td>Total</td><td>${brl(e)}</td><td>${brl(sa)}</td><td>${brl(e-sa)}</td><td></td></tr></tbody></table></div></div>`;
@@ -204,8 +204,9 @@ function folhaReceber(matId){
   abrirFolha(`${folhaCab('Registrar pagamento', `${escapeH(a.nome)} · ${nomePlano(m)} · ${nomeMes(MES_ATUAL)}`)}
   <form class="stack" id="fReceber" data-mat="${matId}">
     ${(() => { const ps = (S.pacotes || []).filter(p => p.atv === m.atv && (!p.plano || p.plano === (m.plano || m.planoPart || m.planoAtv))); return ps.length ? `<div class="field"><label>Período</label><div class="optgrid">${[['', `1 mês<br><b class="num">${brl(valorMat(S,m))}</b>`, valorMat(S,m), 1], ...ps.map(p => [p.id, `${escapeH(p.nome)}<br><b class="num">${brl(p.valor)}</b>`, p.valor, p.meses])].map(([k, l, v, n], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="rPac" data-v="${k}" data-valor="${v}" data-meses="${n}">${l}</button>`).join('')}</div><input type="hidden" id="rPac" value=""><input type="hidden" id="rMeses" value="1"></div>` : '<input type="hidden" id="rMeses" value="1">'; })()}
-    <div class="field"><label for="rValor">Valor</label><input class="inp money num" id="rValor" inputmode="decimal" value="${valorMat(S,m).toFixed(2).replace('.',',')}"></div>
+    <div class="field"><label for="rValor">Valor da mensalidade</label><input class="inp money num" id="rValor" inputmode="decimal" value="${valorMat(S,m).toFixed(2).replace('.',',')}"></div>
     <div class="field"><label>Como pagou</label><div class="optgrid">${[['pix','Pix','qr-code'],['cartao','Cartão','credit-card'],['dinheiro','Dinheiro','banknote']].map(([k,l,i],j) => `<button type="button" class="opt ${j===0?'on':''}" data-act="opt" data-grp="rMet" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div><input type="hidden" id="rMet" value="pix"></div>
+    <div class="field" id="rTaxaF" hidden><label for="rTaxa">Taxa do cartão</label><input class="inp money num" id="rTaxa" inputmode="decimal" value="${(+(S.regras.taxaCartao ?? TAXA_CARTAO)).toFixed(2).replace('.',',')}"><span class="help">Soma com a mensalidade, mas fica 100% para o Espaço (maquininha). Não entra na parte da equipe.</span></div>
     <div class="field"><label for="rData">Data</label><input class="inp" type="date" id="rData" value="${HOJE_ISO}"></div>
     <div class="sheet-foot"><button type="button" class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" type="submit">${ic('check')}Registrar pagamento</button></div>
   </form>`);
@@ -225,7 +226,7 @@ function vFechamento(){
     <div class="card-h"><div><h3>Yoga — turmas · ${nomeMes(mes)}</h3><span class="sub">A regra da aba "Alunos / Instrutoras": paga por presença e divide a sobra (ou a falta) por aula dada.</span></div>
       ${confere ? `<span class="pill ok">${ic('check')}Confere com a planilha, centavo por centavo</span>` : fy.fonte==='app' ? `<span class="pill pri">${ic('refresh-cw')}Calculado da chamada${mes===MES_ATUAL?' · parcial':''}</span>` : ''}</div>
     <div class="grid g4" style="margin-bottom:14px">
-      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês</span></div>
+      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês${fy.taxaCartao > 0 ? ` · sem os ${brl(fy.taxaCartao)} de taxa do cartão` : ''}</span></div>
       <div class="stat"><span class="k">${Math.round(fy.pctYoga*100)}% para as instrutoras</span><span class="v">${brl0(fy.pool)}</span><span class="d">${100-Math.round(fy.pctYoga*100)}% fica no Espaço</span></div>
       <div class="stat"><span class="k">Soma por presença</span><span class="v">${brl0(fy.somaAR)}</span><span class="d">${fy.totalAulas} aulas dadas</span></div>
       <div class="stat"><span class="k">${fy.excedente>=0?'Sobra':'Falta'} por aula</span><span class="v" style="color:${fy.excedente>=0?'var(--ok)':'var(--bad)'}">${brl(fy.porAula)}</span><span class="d">excedente ${brl(fy.excedente)}</span></div>
@@ -244,6 +245,7 @@ function vFechamento(){
   <div class="card"><div class="card-h"><div><h3>Demais atividades</h3><span class="sub">Divisão fixa: instrutor leva a parte dele, o resto fica no Espaço</span></div></div>
     <div class="tbl-w"><table class="tbl"><thead><tr><th>Atividade</th><th>Recebido</th><th>Equipe</th><th>Para a equipe</th><th>Para o Espaço</th></tr></thead><tbody>
       ${rec.linhas.filter(l => l.bruto > 0).map(l => `<tr><td>${ATIV[l.atv].nome}</td><td>${brl(l.bruto)}</td><td>${Math.round(l.pct*100)}%</td><td>${brl(l.instr)}</td><td><b>${brl(l.ea)}</b></td></tr>`).join('')}
+      ${rec.taxasCartao > 0 ? `<tr><td>Taxa do cartão <span class="tiny muted">(maquininha)</span></td><td>${brl(rec.taxasCartao)}</td><td>0%</td><td>${brl(0)}</td><td><b>${brl(rec.taxasCartao)}</b></td></tr>` : ''}
       <tr class="tot"><td>Total</td><td>${brl(rec.bruto)}</td><td></td><td>${brl(rec.instr)}</td><td>${brl(rec.ea)}</td></tr>
     </tbody></table></div></div>
   <div class="card"><div class="card-h"><div><h3>Repasses da equipe · ${nomeMes(mes)}</h3><span class="sub">Quanto pagar a cada pessoa, já somando tudo o que ela dá no Espaço</span></div></div>
