@@ -355,3 +355,6 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 /* frase de fecho da chamada final (texto da Melissa de 05/12) */
 .cta-fecho{font-family:var(--f-accent);font-style:italic;font-weight:300;font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.3;color:var(--gold-l);margin:clamp(16px,2vw,26px) auto 0}
 .cta .cta-frases{max-width:62ch}
+/* formulário de contato: título e frase novos da Melissa (05/12) */
+.form-title{line-height:1.08;text-wrap:balance}
+.form-sub{margin:10px 0 clamp(14px,1.6vw,22px);font-size:1rem;line-height:1.5;opacity:.82}
