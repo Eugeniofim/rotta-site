@@ -215,7 +215,7 @@
   var hero = $('[data-hero3]');
   if (hero) {
     var slides = $$('.h3-par img', hero), dotsBox = $('.h3-dots', hero), line = $('.h3-line i', hero);
-    var hi = 0, timer = null, onScreen = true, DUR = 6500, en = root.lang.indexOf('en') === 0;
+    var hi = 0, timer = null, onScreen = true, DUR = 3800, en = root.lang.indexOf('en') === 0;
     var need = function (im, cb) {
       var u = im.getAttribute('data-src');
       if (u) { im.removeAttribute('data-src'); im.src = u; }
@@ -246,7 +246,7 @@
       if (auto) timer = w.setTimeout(function () { go((hi + 1) % slides.length); }, DUR);
     };
     mark();
-    w.setTimeout(function () { if (slides[1]) need(slides[1]); plan(); }, 1700);
+    w.setTimeout(function () { if (slides[1]) need(slides[1]); plan(); }, 900);
     d.addEventListener('visibilitychange', plan);
     if ('IntersectionObserver' in w) new IntersectionObserver(function (es) { var v = es[0].isIntersecting; if (v !== onScreen) { onScreen = v; plan(); } }, { threshold: 0.25 }).observe(hero);
     if (!reduce && !EDIT) {
@@ -480,6 +480,8 @@
   }
 
   header(); run();
-  w.addEventListener('load', run);
+  w.addEventListener('load', function () { run(); header(); });
+  if (d.fonts && d.fonts.ready) d.fonts.ready.then(header);
+  if (h3p && 'ResizeObserver' in w) new ResizeObserver(header).observe(h3p); /* a faixa da abertura muda de altura: o botão do WhatsApp acompanha */
   }
 })();
