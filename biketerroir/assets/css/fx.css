@@ -424,3 +424,15 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 .wa-btn{text-decoration:none}
 .wa{transform:translateY(calc(var(--sobe,0px) * -1))}
 .ft-base{padding-bottom:64px} /* a última linha do rodapé fica acima do botão */
+
+/* ============ 05/12/2026 17h43 — mapa da Alsácia em bordô (o da Floresta Negra segue azul) ============ */
+.rota-bordo{background:var(--bordo)}
+.rota-bordo .eyebrow,.rota-bordo .display em,.rota-bordo .rota-tag,.rota-bordo .rota-stop .rota-num,.rota-bordo .rota-cta{color:var(--gold-l)}
+.rota-bordo .mq-in{-webkit-text-stroke-color:rgba(232,207,169,.55)}
+.rota-bordo .rota-dot circle{fill:var(--bordo)}
+.rota-bordo.rota-live .rota-sticky{background:#2E070A}
+.rota-bordo .gl-label b{text-shadow:0 2px 16px rgba(46,7,10,.95),0 0 3px rgba(46,7,10,.8)}
+.rota-bordo.rota-live .rota-scrim{background:linear-gradient(90deg,rgba(46,7,10,.92) 0,rgba(46,7,10,.66) 24%,rgba(46,7,10,0) 50%),linear-gradient(180deg,rgba(46,7,10,.5) 0,rgba(46,7,10,0) 20%)}
+@media (max-width:900px){
+  .rota-bordo.rota-live .rota-scrim{background:linear-gradient(0deg,rgba(46,7,10,.97) 0,rgba(46,7,10,.86) 22%,rgba(46,7,10,0) 50%),linear-gradient(180deg,rgba(46,7,10,.72) 0,rgba(46,7,10,0) 22%)}
+}

@@ -324,7 +324,7 @@
       });
       import(JSDIR + 'rota3d.js' + VER).then(function (m) {
         gl = m.mount({ canvas: $('.rota-gl', sec), labels: $('.rota-labels', sec), paths: segs, stops: info, minors: minors, sides: sides,
-          relevo: sec.getAttribute('data-relevo') || 'oeste', floresta: sec.hasAttribute('data-floresta'),
+          relevo: sec.getAttribute('data-relevo') || 'oeste', floresta: sec.hasAttribute('data-floresta'), tema: sec.getAttribute('data-tema') || '',
           photos: $$('.rota-photo img', sec).map(function (im) { return im.getAttribute('data-src'); }) });
         glState = 2; sec.classList.add('rota-3d'); gl.active(visible); gl.set(clamp((lastP - 0.05) / 0.8, 0, 1), smooth(0.87, 0.97, lastP), lab);
       }).catch(function (err) { glState = -1; sec.classList.add('rota-flat'); if (w.console) w.console.warn('Sobrevoo 3D indisponível:', err); });

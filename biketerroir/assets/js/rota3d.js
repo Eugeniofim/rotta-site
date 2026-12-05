@@ -32,6 +32,10 @@ function ground(x0, z) {
 export function mount(o) {
   const canvas = o.canvas, host = canvas.parentElement;
   MX = o.relevo === 'leste' ? -1 : 1;
+  // tema: 'bordo' (Alsácia) troca o azul do céu e do relevo por bordô e os telhados por azul; sem tema, o azul de sempre
+  const TEMA = o.tema === 'bordo'
+    ? { ceu: 0x2E070A, nevoa: 0x8A2029, chao: 0x7D161D, morro: 0xA03840, telhado: 0x00143D }
+    : { ceu: C.navyD, nevoa: C.haze, chao: C.navy, morro: 0x0B2257, telhado: 0x7D161D };
   const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 900;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
@@ -39,8 +43,8 @@ export function mount(o) {
   renderer.toneMapping = THREE.NoToneMapping; // cores da marca exatas (materiais sem luz)
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(C.navyD);
-  scene.fog = new THREE.Fog(C.haze, 26, 150);
+  scene.background = new THREE.Color(TEMA.ceu);
+  scene.fog = new THREE.Fog(TEMA.nevoa, 26, 150);
   const camera = new THREE.PerspectiveCamera(mobile ? 66 : 50, 1, 0.1, 800);
 
   // ---------- rota ----------
@@ -59,7 +63,7 @@ export function mount(o) {
   // ---------- céu ----------
   const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(C.navyD) }, mid: { value: new THREE.Color(C.haze) }, glow: { value: new THREE.Color(C.gold) } },
+    uniforms: { top: { value: new THREE.Color(TEMA.ceu) }, mid: { value: new THREE.Color(TEMA.nevoa) }, glow: { value: new THREE.Color(C.gold) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'precision mediump float; varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 glow;\nvoid main(){ vec3 d = normalize(vP); float t = smoothstep(-0.02, 0.5, d.y); vec3 c = mix(mid, top, t);\n float g = exp(-pow(max(d.y, 0.0) * 8.0, 1.25)); float s = smoothstep(-0.3, 1.0, d.z * 0.92 - d.x * 0.38);\n c = mix(c, glow, g * 0.42 * s); gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n}'
   }));
@@ -83,7 +87,7 @@ export function mount(o) {
   const X0 = MX > 0 ? -78 : -62, X1 = MX > 0 ? 62 : 78, Z0 = -62, Z1 = 112, SX = mobile ? 84 : 112, SZ = mobile ? 104 : 136;
   const tg = new THREE.PlaneGeometry(X1 - X0, Z1 - Z0, SX, SZ); tg.rotateX(-Math.PI / 2); tg.translate((X0 + X1) / 2, 0, (Z0 + Z1) / 2);
   const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3);
-  const cA = new THREE.Color(C.navy), cB = new THREE.Color(0x0B2257), cc = new THREE.Color();
+  const cA = new THREE.Color(TEMA.chao), cB = new THREE.Color(TEMA.morro), cc = new THREE.Color();
   for (let i = 0; i < tp.count; i++) {
     const x = tp.getX(i), z = tp.getZ(i), h = ground(x, z); tp.setY(i, h);
     cc.copy(cA).lerp(cB, smooth(0.5, 12, h) * 0.9 + (noise(x * 0.3, z * 0.3) - 0.5) * 0.08); tc[i * 3] = cc.r; tc[i * 3 + 1] = cc.g; tc[i * 3 + 2] = cc.b;
@@ -144,14 +148,14 @@ export function mount(o) {
   scene.add(beam);
 
   // ---------- vilarejos (casas claras, telhados bordô) ----------
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x0B2257, 1.15));
+  scene.add(new THREE.HemisphereLight(0xffffff, TEMA.morro, 1.15));
   const dl = new THREE.DirectionalLight(0xE8CFA9, 1.9); dl.position.set(-30, 26, 60); scene.add(dl);
   const MAXI = 260, boxG = new THREE.BoxGeometry(1, 1, 1); boxG.translate(0, 0.5, 0);
   const roofG = new THREE.ConeGeometry(0.74, 1, 4); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.5, 0);
   const walls = new THREE.InstancedMesh(boxG, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXI);
   const roofs = new THREE.InstancedMesh(roofG, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXI);
   let wi = 0, rI = 0; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const wallCols = [0xF5F5F5, 0xFFFFFF, 0xE8CFA9], roofCols = [0x7D161D];
+  const wallCols = [0xF5F5F5, 0xFFFFFF, 0xE8CFA9], roofCols = [TEMA.telhado];
   function box(x, y, z, w, h, d, ry, c) { if (wi >= MAXI) return; Q.setFromAxisAngle(UP, ry); M.compose(V.set(x, y, z), Q, SC.set(w, h, d)); walls.setMatrixAt(wi, M); walls.setColorAt(wi, col.setHex(c)); wi++; }
   function roof(x, y, z, w, h, d, ry, c) { if (rI >= MAXI) return; Q.setFromAxisAngle(UP, ry); M.compose(V.set(x, y, z), Q, SC.set(w, h, d)); roofs.setMatrixAt(rI, M); roofs.setColorAt(rI, col.setHex(c)); rI++; }
   function house(x, z, r, big) {
@@ -163,7 +167,7 @@ export function mount(o) {
     const r = rnd(seed); let tries = 0, made = 0;
     while (made < n && tries < n * 14) { tries++; const a = r() * Math.PI * 2, q = Math.sqrt(r()) * rad, x = c.x + Math.cos(a) * q, z = c.z + Math.sin(a) * q; if (nearRoad(x, z) < 1.3) continue; house(x, z, r); made++; }
   }
-  function spire(x, z, h, s) { const y = ground(x, z) - 0.05; box(x, y, z, 0.28 * s, h * 0.62, 0.28 * s, 0.3, 0xF5F5F5); roof(x, y + h * 0.62, z, 0.34 * s, h * 0.6, 0.34 * s, 0.3, 0x7D161D); }
+  function spire(x, z, h, s) { const y = ground(x, z) - 0.05; box(x, y, z, 0.28 * s, h * 0.62, 0.28 * s, 0.3, 0xF5F5F5); roof(x, y + h * 0.62, z, 0.34 * s, h * 0.6, 0.34 * s, 0.3, TEMA.telhado); }
   const stopsW = o.stops.map(s => { const v = W(s.x, s.y); v.y = ground(v.x, v.z); return v; });
   // lado livre da estrada em cada parada
   function sideOf(t) { curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); return new THREE.Vector3(-T.z, 0, T.x).normalize(); }
@@ -174,7 +178,7 @@ export function mount(o) {
   o.stops.forEach((st, i) => {
     const c = vCenters[i], tp = tipos[i];
     village(c, tp.n[mobile ? 1 : 0], tp.rad, 11 + i * 13);
-    if (st.t === 'c') { const y = ground(c.x, c.z) - 0.05; box(c.x, y, c.z, 0.8, 0.9, 2.0, 0.3, 0xE8CFA9); roof(c.x, y + 0.9, c.z, 0.9, 0.55, 2.1, 0.3, 0x7D161D); spire(c.x + 0.25, c.z - 1.2, tp.sp[0], tp.sp[1]); }
+    if (st.t === 'c') { const y = ground(c.x, c.z) - 0.05; box(c.x, y, c.z, 0.8, 0.9, 2.0, 0.3, 0xE8CFA9); roof(c.x, y + 0.9, c.z, 0.9, 0.55, 2.1, 0.3, TEMA.telhado); spire(c.x + 0.25, c.z - 1.2, tp.sp[0], tp.sp[1]); }
     else spire(c.x + (st.t === 'g' ? 0.4 : 0), c.z, tp.sp[0], tp.sp[1]);
     if (st.torre) { const k = c.clone().addScaledVector(sideOf(stopT[i]), -2.6 * MX), y = ground(k.x, k.z); box(k.x, y, k.z, 0.5, 1.5, 0.5, 0.2, 0xE8CFA9); }
   });
@@ -188,7 +192,7 @@ export function mount(o) {
     const c = W(sd.x, sd.y); c.x -= 2.5 * MX; c.y = ground(c.x, c.z);
     if (sd.kind === 'castelo') {
       const y = c.y - 0.1; box(c.x, y, c.z, 1.9, 0.9, 1.1, 0.5, 0xE8CFA9); box(c.x - 0.9, y, c.z + 0.15, 0.55, 1.7, 0.55, 0.5, 0xE8CFA9); box(c.x + 0.8, y, c.z - 0.2, 0.5, 1.4, 0.5, 0.5, 0xE8CFA9);
-      roof(c.x - 0.9, y + 1.7, c.z + 0.15, 0.66, 0.7, 0.66, 0.5, 0x7D161D); roof(c.x + 0.8, y + 1.4, c.z - 0.2, 0.6, 0.6, 0.6, 0.5, 0x7D161D); roof(c.x, y + 0.9, c.z, 2.05, 0.5, 1.25, 0.5, 0x7D161D);
+      roof(c.x - 0.9, y + 1.7, c.z + 0.15, 0.66, 0.7, 0.66, 0.5, TEMA.telhado); roof(c.x + 0.8, y + 1.4, c.z - 0.2, 0.6, 0.6, 0.6, 0.5, TEMA.telhado); roof(c.x, y + 0.9, c.z, 2.05, 0.5, 1.25, 0.5, TEMA.telhado);
     } else { village(c, mobile ? 8 : 12, 2.1, 97 + i * 9); spire(c.x, c.z, 1.3, 0.9); }
     return { pos: c, name: sd.name };
   });
@@ -200,7 +204,7 @@ export function mount(o) {
   if (o.floresta) {
     const fr = rnd(207), TN = mobile ? 520 : 1100;
     const treeG = new THREE.ConeGeometry(0.34, 1, 5); treeG.translate(0, 0.5, 0);
-    const trees = new THREE.InstancedMesh(treeG, new THREE.MeshLambertMaterial({ color: 0x0B2257 }), TN); let ti = 0;
+    const trees = new THREE.InstancedMesh(treeG, new THREE.MeshLambertMaterial({ color: TEMA.morro }), TN); let ti = 0;
     for (let i = 0; i < TN * 8 && ti < TN; i++) {
       const x = X0 + 4 + fr() * (X1 - X0 - 8), z = Z0 + 4 + fr() * (Z1 - Z0 - 8), h = ground(x, z);
       if (h < 2.6 + fr() * 2.4 || nearRoad(x, z) < 1.7) continue;
@@ -216,7 +220,7 @@ export function mount(o) {
     const g = new THREE.Group();
     const frame = new THREE.Mesh(new THREE.PlaneGeometry(CW + 0.34, CH + 0.92), new THREE.MeshBasicMaterial({ color: C.paper }));
     frame.position.y = -0.29;
-    const mat = new THREE.MeshBasicMaterial({ color: 0x0B2257 });
+    const mat = new THREE.MeshBasicMaterial({ color: TEMA.morro });
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), mat); photo.position.z = 0.02;
     loader.load(url, tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
