@@ -352,3 +352,5 @@ body{font-weight:200;font-size:1.1875rem}
 .dep-cta svg{width:16px;height:16px;fill:currentColor;flex:none}
 a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var(--white)}
 @media (max-width:900px){.dep-cta{grid-column:1;justify-self:start;margin-top:8px}}
+/* frase de fecho da chamada final (texto da Melissa de 05/12) */
+.cta-fecho{font-family:var(--f-accent);font-style:italic;font-weight:300;font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.3;color:var(--gold-l);margin:clamp(16px,2vw,26px) auto 0}
