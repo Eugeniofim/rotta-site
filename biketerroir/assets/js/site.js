@@ -417,7 +417,7 @@
   $$('[data-car]').forEach(function (car) {
     var track = $('.car-track', car), prev = $('.car-prev', car), next = $('.car-next', car), items = $$('.car-item', car);
     if (!track || items.length < 2) return;
-    var pausa = 0, naTela = false;
+    var pausa = 0, naTela = false, parou = false;
     function borda() { return parseFloat(w.getComputedStyle(track).paddingLeft) || 0; }
     function fim() { return track.scrollWidth - track.clientWidth; }
     function estado() {
@@ -438,7 +438,7 @@
       }
       track.scrollTo({ left: Math.min(alvo, fim()), behavior: reduce ? 'auto' : 'smooth' });
     }
-    function quieto(ms) { pausa = Math.max(pausa, Date.now() + ms); }
+    function quieto() { parou = true; } /* quem mexe no carrossel passa a mandar nele: ele não anda mais sozinho */
     if (prev) prev.addEventListener('click', function () { quieto(12000); vai(-1); });
     if (next) next.addEventListener('click', function () { quieto(12000); vai(1); });
     track.addEventListener('scroll', estado, { passive: true });
@@ -451,7 +451,7 @@
     estado();
     if (!reduce && !EDIT && 'IntersectionObserver' in w) {
       new IntersectionObserver(function (es) { es.forEach(function (e) { naTela = e.isIntersecting; }); }, { threshold: 0.35 }).observe(track);
-      w.setInterval(function () { if (naTela && !d.hidden && Date.now() > pausa) vai(1, true); }, 4200);
+      w.setInterval(function () { if (naTela && !parou && !d.hidden && Date.now() > pausa) vai(1, true); }, 4200);
     }
   });
 

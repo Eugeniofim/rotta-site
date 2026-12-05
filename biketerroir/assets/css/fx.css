@@ -435,7 +435,7 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 .cta-lado .btns{justify-content:flex-start}
 .cta-lado .eyebrow{justify-content:flex-start}
 .cta-lado .eyebrow::after{display:none}
-@media (max-width:900px){
+@media (max-width:1000px){
   .cta-lado{padding-top:calc(66vw + 44px);padding-bottom:clamp(64px,12vw,100px)}
   .cta-lado .cta-bg{inset:0 0 auto 0;height:70vw}
   .cta-lado .cta-bg img{object-position:50% 50%}
@@ -454,3 +454,18 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 @media (max-width:900px){
   .rota-bordo.rota-live .rota-scrim{background:linear-gradient(0deg,rgba(46,7,10,.97) 0,rgba(46,7,10,.86) 22%,rgba(46,7,10,0) 50%),linear-gradient(180deg,rgba(46,7,10,.72) 0,rgba(46,7,10,0) 22%)}
 }
+
+/* ============ 05/12/2026 19h — pente-fino de UI/UX (só defeitos, nenhum conteúdo) ============ */
+/* Equipe no celular: o perfil invertido (Adriana) ficava em duas colunas espremidas; agora uma coluna só, como o da Melissa */
+@media (max-width:900px){.profile.rev{grid-template-columns:minmax(0,1fr)}}
+/* telas muito estreitas: botão comprido quebra em duas linhas em vez de passar da tela */
+@media (max-width:420px){.btn{white-space:normal;text-align:center;line-height:1.35;max-width:100%}}
+/* áreas de toque no celular: links do rodapé, troca de idioma e "pular o sobrevoo" */
+@media (max-width:900px){
+  .ft-nav a{padding:12px 0}
+  .ft-base{align-items:center}
+  .ft-base a,.ft-lang span{display:inline-block;padding:12px 4px}
+  .rota-live .rota-skip{padding:14px 0}
+}
+/* foco do teclado visível sobre o champanhe */
+.sec-champ :focus-visible{outline-color:var(--navy)}
