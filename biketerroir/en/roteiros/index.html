@@ -27,8 +27,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@200;300;400;500;600&amp;family=Cormorant:ital,wght@0,300;0,400;1,300;1,400;1,500&amp;family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/site.css?v=2612051916">
-<link rel="stylesheet" href="../../assets/css/fx.css?v=2612051916">
+<link rel="stylesheet" href="../../assets/css/site.css?v=2612051934">
+<link rel="stylesheet" href="../../assets/css/fx.css?v=2612051934">
 <script>document.documentElement.className='js'+((function(){try{return sessionStorage.getItem('bt-pre')}catch(e){return 0}})()?' pre-skip':'');</script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.min.js"}}</script>
 
@@ -150,18 +150,19 @@
           <span><b>+33 6 71 50 99 71</b><small>WhatsApp</small></span></a></li>
       </ul>
     </div>
-    <form class="form" id="form-contato" data-email="info@biketerroir.com" novalidate>
+    <form class="form" id="form-contato" data-email="info@biketerroir.com" data-api="https://uopfqlogjzuqpabptxkb.supabase.co/functions/v1/bt-contato" novalidate>
       <p class="form-title">Your next trip starts here.</p>
       <p class="form-sub">Get in touch and discover everything we have prepared for you.</p>
       <div class="form-row">
         <label><span>First name</span><input name="nome" type="text" autocomplete="given-name" required></label>
         <label><span>Last name</span><input name="sobrenome" type="text" autocomplete="family-name"></label>
       </div>
-      <label><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email"></label>
+      <label><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
       <label><span>Subject</span><input name="assunto" type="text"></label>
       <label><span>Message</span><textarea name="mensagem" rows="4" required></textarea></label>
+      <label class="hp" aria-hidden="true"><span>Site</span><input name="site" type="text" tabindex="-1" autocomplete="off"></label>
       <button class="btn btn-gold" type="submit">Send message</button>
-      <p class="form-note" data-ok="We opened your email app with the message ready: just hit send. If nothing opened, write to info@biketerroir.com." data-err="Please fill in your name and message." role="status" aria-live="polite">Your message goes to info@biketerroir.com, through your email app.</p>
+      <p class="form-note" data-ok="Message sent! We will reply to your email soon." data-err="Please fill in your name, email and message." data-env="Sending…" data-falha="We opened your email app with the message ready: just hit send. If nothing opened, write to info@biketerroir.com." role="status" aria-live="polite">Your message goes straight to the Bike &amp; Terroir inbox.</p>
     </form>
   </div>
 </section>
@@ -195,7 +196,7 @@
 <div class="cur" id="cur" aria-hidden="true"></div>
 <div class="peek" id="peek" aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
 <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js" defer></script>
-<script src="../../assets/js/conteudo.js?v=2612051916" defer></script>
-<script src="../../assets/js/site.js?v=2612051916" defer></script>
+<script src="../../assets/js/conteudo.js?v=2612051934" defer></script>
+<script src="../../assets/js/site.js?v=2612051934" defer></script>
 </body>
 </html>

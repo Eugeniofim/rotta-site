@@ -455,27 +455,41 @@
     }
   });
 
-  /* ---------- formulário: a mensagem segue para o e-mail da Bike & Terroir ---------- */
+  /* ---------- formulário: a mensagem vai direto para o e-mail da Bike & Terroir (função bt-contato).
+     Se o envio direto falhar, abre o aplicativo de e-mail do visitante com a mensagem pronta. ---------- */
   var form = $('#form-contato');
   if (form) {
+    var aberto = Date.now(), enviando = false;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var f = form.elements, note = $('.form-note', form);
-      var nome = (f.nome.value + ' ' + f.sobrenome.value).trim(), msg = f.mensagem.value.trim();
-      if (!f.nome.value.trim() || !msg) {
+      if (enviando) return;
+      var f = form.elements, note = $('.form-note', form), bt = $('button[type=submit]', form);
+      var nome = (f.nome.value + ' ' + f.sobrenome.value).trim(), email = f.email.value.trim(), msg = f.mensagem.value.trim();
+      var emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email);
+      if (!f.nome.value.trim() || !emailOk || !msg) {
         note.textContent = note.getAttribute('data-err'); note.classList.add('err');
-        (f.nome.value.trim() ? f.mensagem : f.nome).focus();
+        (!f.nome.value.trim() ? f.nome : !emailOk ? f.email : f.mensagem).focus();
         return;
       }
-      var en = root.lang.indexOf('en') === 0;
-      var assunto = f.assunto.value.trim() || (en ? 'Contact from the Bike & Terroir website' : 'Contato pelo site da Bike & Terroir');
-      var lines = [msg, '', nome];
-      if (f.email.value.trim()) lines.push(f.email.value.trim());
-      lines.push(en ? '(sent from the Bike & Terroir website)' : '(enviado pelo site da Bike & Terroir)');
-      var a = d.createElement('a');
-      a.href = 'mailto:' + form.getAttribute('data-email') + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(lines.join('\n'));
-      a.click();
-      note.textContent = note.getAttribute('data-ok'); note.classList.remove('err');
+      var en = root.lang.indexOf('en') === 0, rotulo = bt.textContent;
+      function porEmail() { /* caminho reserva: o e-mail do próprio visitante */
+        var assunto = f.assunto.value.trim() || (en ? 'Contact from the Bike & Terroir website' : 'Contato pelo site da Bike & Terroir');
+        var lines = [msg, '', nome, email, en ? '(sent from the Bike & Terroir website)' : '(enviado pelo site da Bike & Terroir)'];
+        var a = d.createElement('a');
+        a.href = 'mailto:' + form.getAttribute('data-email') + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(lines.join('\n'));
+        a.click();
+        note.textContent = note.getAttribute('data-falha'); note.classList.remove('err');
+      }
+      function fim() { enviando = false; bt.disabled = false; bt.textContent = rotulo; }
+      var api = form.getAttribute('data-api');
+      if (!api || !w.fetch) { porEmail(); return; }
+      enviando = true; bt.disabled = true; bt.textContent = note.getAttribute('data-env'); note.textContent = ''; note.classList.remove('err');
+      w.fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        nome: f.nome.value.trim(), sobrenome: f.sobrenome.value.trim(), email: email, assunto: f.assunto.value.trim(), mensagem: msg,
+        idioma: en ? 'en' : 'pt', site: f.site ? f.site.value : '', t: Date.now() - aberto }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error('envio'); }); })
+        .then(function () { fim(); form.reset(); aberto = Date.now(); note.textContent = note.getAttribute('data-ok'); })
+        .catch(function () { fim(); porEmail(); });
     });
   }
 

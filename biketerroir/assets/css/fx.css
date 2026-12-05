@@ -469,3 +469,7 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 }
 /* foco do teclado visível sobre o champanhe */
 .sec-champ :focus-visible{outline-color:var(--navy)}
+
+/* ============ 05/12/2026 19h40 — formulário com envio direto ============ */
+.form .hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.form .btn[disabled]{opacity:.6;pointer-events:none}
