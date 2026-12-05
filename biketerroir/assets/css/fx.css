@@ -425,6 +425,24 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 .wa{transform:translateY(calc(var(--sobe,0px) * -1))}
 .ft-base{padding-bottom:64px} /* a última linha do rodapé fica acima do botão */
 
+/* ============ 05/12/2026 17h45 — chamada final com a foto de um lado e o texto do outro (Equipe) ============ */
+.cta-lado{text-align:left;padding-block:clamp(84px,9.5vw,136px)}
+.cta-lado .cta-bg{inset:-9% 0 -9% 38%}
+.cta-lado .cta-bg img{object-position:50% 50%}
+.cta-lado::after{background:linear-gradient(90deg,var(--navy) 0,var(--navy) 38%,rgba(0,20,61,.74) 43%,rgba(0,20,61,.16) 54%,rgba(0,20,61,.05) 100%)}
+.cta-lado h2{margin-inline:0;max-width:min(15ch,33vw);font-size:clamp(2.2rem,3.5vw,3.5rem)}
+.cta-lado .lead{margin-inline:0;max-width:min(36ch,31vw)}
+.cta-lado .btns{justify-content:flex-start}
+.cta-lado .eyebrow{justify-content:flex-start}
+.cta-lado .eyebrow::after{display:none}
+@media (max-width:900px){
+  .cta-lado{padding-top:calc(66vw + 44px);padding-bottom:clamp(64px,12vw,100px)}
+  .cta-lado .cta-bg{inset:0 0 auto 0;height:70vw}
+  .cta-lado .cta-bg img{object-position:50% 50%}
+  .cta-lado::after{background:linear-gradient(180deg,rgba(0,20,61,.1) 0,rgba(0,20,61,.1) 46vw,var(--navy) 66vw,var(--navy) 100%)}
+  .cta-lado h2{max-width:16ch}
+  .cta-lado .lead{max-width:36ch}
+}
 /* ============ 05/12/2026 17h43 — mapa da Alsácia em bordô (o da Floresta Negra segue azul) ============ */
 .rota-bordo{background:var(--bordo)}
 .rota-bordo .eyebrow,.rota-bordo .display em,.rota-bordo .rota-tag,.rota-bordo .rota-stop .rota-num,.rota-bordo .rota-cta{color:var(--gold-l)}
