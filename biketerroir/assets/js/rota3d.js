@@ -321,8 +321,8 @@ export function mount(o) {
       if (i >= sideFrom) op *= Math.max(smooth(0.2, 0.7, cur.f), d < 30 ? 1 : 0.0);
       const rx = (pv.x * 0.5 + 0.5) * w, y = Math.max((-pv.y * 0.5 + 0.5) * h, 96), x = w > 900 ? rx : Math.min(Math.max(rx, 64), w - 64);
       const sx = MX > 0 ? rx : w - rx; // lado do painel de texto (esquerda na Alsácia, direita na Floresta Negra)
-      // 0,41 (era 0,34): o nome é centrado no ponto, e um nome comprido como "Europa-Park" entrava por cima do texto do painel
-      if (w > 900 ? ((sx < w * 0.41 && cur.f < 0.5) || sx > w - 40) : (rx < -50 || rx > w + 50)) op = 0;
+      // 0,46 (era 0,34): o nome é centrado no ponto, e um nome comprido como "Europa-Park" entrava por cima do texto do painel
+      if (w > 900 ? ((sx < w * 0.46 && cur.f < 0.5) || sx > w - 40) : (rx < -50 || rx > w + 50)) op = 0;
       if (op < 0.02) { if (L.shown !== 0) { L.el.style.opacity = 0; L.shown = 0; } continue; }
       L.shown = 1; L.el.style.opacity = op.toFixed(2);
       L.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-100%)';
