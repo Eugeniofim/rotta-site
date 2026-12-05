@@ -13,7 +13,7 @@
   var PAGE = (d.body.className.match(/pg-([\w-]+)/) || [0, 'x'])[1];
   var EN = root.lang.indexOf('en') === 0;
   var OK = { EM: 1, STRONG: 1, B: 1, I: 1, BR: 1, SMALL: 1 };
-  var WA1 = '33682051120', WA2 = '33767138529', IG = 'biketerroir';
+  var WA1 = '33671509971', IG = 'biketerroir'; /* WA1 = o WhatsApp da Bike & Terroir, um número só */
   function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
   function norm(h) { return String(h).replace(/\s+/g, ' ').trim(); }
   function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; } return h.toString(36); }
@@ -79,12 +79,11 @@
   var links = null;
   function contatos(c) {
     c = c || {};
-    var m = String(c.wa1 || '').replace(/\D/g, '') || WA1, a = String(c.wa2 || '').replace(/\D/g, '') || WA2;
+    var m = String(c.wab || '').replace(/\D/g, '') || WA1;
     var ig = String(c.ig || '').replace(/^@/, '').replace(/[^\w.]/g, '') || IG;
-    if (!links) links = $$('a[href*="wa.me/"], a[href*="instagram.com/"], input[name="quem"]').map(function (el) { return { el: el, h: el.getAttribute(el.tagName === 'INPUT' ? 'value' : 'href') }; });
+    if (!links) links = $$('a[href*="wa.me/"], a[href*="instagram.com/"]').map(function (el) { return { el: el, h: el.getAttribute('href') }; });
     links.forEach(function (L) {
-      var v = L.h.replace(WA1, m).replace(WA2, a).replace('instagram.com/' + IG, 'instagram.com/' + ig);
-      if (L.el.tagName === 'INPUT') L.el.value = v; else L.el.setAttribute('href', v);
+      L.el.setAttribute('href', L.h.replace(WA1, m).replace('instagram.com/' + IG, 'instagram.com/' + ig));
       if (L.h.indexOf('instagram.com/') > 0) {
         var tw = d.createTreeWalker(L.el, 4, null), n;
         while ((n = tw.nextNode())) if (/@[\w.]+/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/@[\w.]+/, '@' + ig);
@@ -144,7 +143,7 @@
 
   w.BT = {
     pronto: pronto, editando: editando, T: T, I: I, sane: sane, norm: norm, aplicar: aplicar, contatos: contatos,
-    SB: SB, KEY: KEY, BUCKET: BUCKET, PUB: PUB, RAIZ: RAIZ, PAGE: PAGE, VER: VER, WA1: WA1, WA2: WA2, IG: IG,
+    SB: SB, KEY: KEY, BUCKET: BUCKET, PUB: PUB, RAIZ: RAIZ, PAGE: PAGE, VER: VER, WA1: WA1, IG: IG,
     conteudo: function () { return atual || {}; }, guardar: function (j) { atual = j; gravar('bt-conteudo', { d: j, at: Date.now() }); }, ler: ler, gravar: gravar
   };
   if (editando) root.classList.add('bt-edit');

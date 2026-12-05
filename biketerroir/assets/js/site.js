@@ -102,14 +102,18 @@
   if (reduce) { pending.forEach(function (el) { el.classList.add('in'); }); pending = []; }
 
   /* ---------- cabeçalho, barra de progresso ---------- */
-  var hd = $('#hd'), prog = $('.prog i'), lastY = 0, menuOpen = false, wa = $('#wa'), darks = $$('.rota-stage, .helix');
+  var hd = $('#hd'), prog = $('.prog i'), lastY = 0, menuOpen = false, wa = $('#wa'), darks = $$('.rota-stage, .helix'), h3p = $('.h3-panel'), waSobe = 0;
   function header() {
     var y = w.scrollY || w.pageYOffset;
     hd.classList.toggle('is-solid', y > 48);
     var dk = false;
     for (var i = 0; i < darks.length; i++) { var dr = darks[i].getBoundingClientRect(); if (dr.top <= 34 && dr.bottom >= 34) { dk = true; break; } }
     hd.classList.toggle('is-dark', dk);
-    if (wa) wa.classList.toggle('is-low', y < w.innerHeight * 0.55);
+    if (wa && h3p) { /* na abertura da página inicial, o botão do WhatsApp fica acima da faixa azul, sem cobrir nada */
+      var pr = h3p.getBoundingClientRect(), vh0 = w.innerHeight;
+      var sobe = (pr.top < vh0 - 4 && pr.bottom > vh0 - 96) ? Math.round(vh0 - pr.top) : 0;
+      if (sobe !== waSobe) { waSobe = sobe; wa.style.setProperty('--sobe', sobe + 'px'); }
+    }
     if (prog) prog.style.transform = 'scaleX(' + clamp(y / Math.max(1, root.scrollHeight - w.innerHeight), 0, 1).toFixed(4) + ')';
     if (!menuOpen) {
       if (y > lastY + 4 && y > 560) hd.classList.add('is-hidden');
@@ -118,7 +122,7 @@
     lastY = y;
   }
   w.addEventListener('scroll', function () { header(); request(); }, { passive: true });
-  w.addEventListener('resize', request);
+  w.addEventListener('resize', function () { header(); request(); });
 
   /* ---------- menu do celular ---------- */
   var burger = $('.hd-burger'), menu = $('#menu');
@@ -407,25 +411,51 @@
     }
   }
 
-  /* ---------- WhatsApp flutuante ---------- */
-  var waBtn = $('.wa-btn'), waPop = $('#wa-pop');
-  function closeWa() { if (waPop && !waPop.hidden) { waPop.hidden = true; waBtn.setAttribute('aria-expanded', 'false'); } }
-  if (waBtn) {
-    waBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      waPop.hidden = !waPop.hidden;
-      waBtn.setAttribute('aria-expanded', waPop.hidden ? 'false' : 'true');
-    });
-    d.addEventListener('click', function (e) { if (wa && !wa.contains(e.target)) closeWa(); });
-    var contact = $('#contato');
-    if (contact && 'IntersectionObserver' in w) {
-      new IntersectionObserver(function (es) {
-        es.forEach(function (e) { wa.classList.toggle('is-off', e.isIntersecting); if (e.isIntersecting) closeWa(); });
-      }, { threshold: 0.12 }).observe(contact);
-    }
-  }
+  /* ---------- WhatsApp flutuante: link direto, sempre visível (só sai da frente com o menu aberto) ---------- */
 
-  /* ---------- formulário: abre o WhatsApp com a mensagem pronta ---------- */
+  /* ---------- carrossel de fotos ---------- */
+  $$('[data-car]').forEach(function (car) {
+    var track = $('.car-track', car), prev = $('.car-prev', car), next = $('.car-next', car), items = $$('.car-item', car);
+    if (!track || items.length < 2) return;
+    var pausa = 0, naTela = false;
+    function borda() { return parseFloat(w.getComputedStyle(track).paddingLeft) || 0; }
+    function fim() { return track.scrollWidth - track.clientWidth; }
+    function estado() {
+      var x = track.scrollLeft;
+      if (prev) prev.disabled = x < 4;
+      if (next) next.disabled = x > fim() - 4;
+      if (EDIT && w.BT.aoGirar) w.BT.aoGirar(); /* painel: os botões da foto acompanham */
+    }
+    function vai(dir, volta) {
+      var x = track.scrollLeft, b = borda(), alvo = null, i;
+      if (dir > 0) {
+        if (x > fim() - 4) { if (!volta) return; alvo = 0; }
+        else for (i = 0; i < items.length; i++) if (items[i].offsetLeft - b > x + 8) { alvo = items[i].offsetLeft - b; break; }
+        if (alvo === null) alvo = fim();
+      } else {
+        alvo = 0;
+        for (i = items.length - 1; i >= 0; i--) if (items[i].offsetLeft - b < x - 8) { alvo = items[i].offsetLeft - b; break; }
+      }
+      track.scrollTo({ left: Math.min(alvo, fim()), behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function quieto(ms) { pausa = Math.max(pausa, Date.now() + ms); }
+    if (prev) prev.addEventListener('click', function () { quieto(12000); vai(-1); });
+    if (next) next.addEventListener('click', function () { quieto(12000); vai(1); });
+    track.addEventListener('scroll', estado, { passive: true });
+    /* gesto de lado no trackpad: a rolagem suave da página não entra no meio */
+    track.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.stopPropagation(); quieto(9000); } }, { passive: true });
+    ['pointerdown', 'touchstart', 'keydown', 'focusin'].forEach(function (ev) { car.addEventListener(ev, function () { quieto(9000); }, { passive: true }); });
+    car.addEventListener('mouseenter', function () { pausa = Infinity; });
+    car.addEventListener('mouseleave', function () { pausa = Date.now() + 2500; });
+    w.addEventListener('resize', estado);
+    estado();
+    if (!reduce && !EDIT && 'IntersectionObserver' in w) {
+      new IntersectionObserver(function (es) { es.forEach(function (e) { naTela = e.isIntersecting; }); }, { threshold: 0.35 }).observe(track);
+      w.setInterval(function () { if (naTela && !d.hidden && Date.now() > pausa) vai(1, true); }, 4200);
+    }
+  });
+
+  /* ---------- formulário: a mensagem segue para o e-mail da Bike & Terroir ---------- */
   var form = $('#form-contato');
   if (form) {
     form.addEventListener('submit', function (e) {
@@ -438,12 +468,13 @@
         return;
       }
       var en = root.lang.indexOf('en') === 0;
-      var lines = [(en ? 'Hello! My name is ' : 'Olá! Meu nome é ') + nome + '.'];
-      if (f.assunto.value.trim()) lines.push((en ? 'Subject: ' : 'Assunto: ') + f.assunto.value.trim());
-      lines.push(msg);
-      if (f.email.value.trim()) lines.push('Email: ' + f.email.value.trim());
+      var assunto = f.assunto.value.trim() || (en ? 'Contact from the Bike & Terroir website' : 'Contato pelo site da Bike & Terroir');
+      var lines = [msg, '', nome];
+      if (f.email.value.trim()) lines.push(f.email.value.trim());
       lines.push(en ? '(sent from the Bike & Terroir website)' : '(enviado pelo site da Bike & Terroir)');
-      w.open('https://wa.me/' + f.quem.value + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+      var a = d.createElement('a');
+      a.href = 'mailto:' + form.getAttribute('data-email') + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(lines.join('\n'));
+      a.click();
       note.textContent = note.getAttribute('data-ok'); note.classList.remove('err');
     });
   }

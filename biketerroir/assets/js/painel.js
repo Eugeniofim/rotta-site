@@ -289,14 +289,13 @@
   }
   function contatos() {
     var c = sujo.c || BT.conteudo().c || {};
-    janela('Contatos do site', '<p class="bt-dica">Esses números e o Instagram aparecem nos botões do site inteiro. No WhatsApp, escreva com o código do país, só números (ex.: 33682051120).</p>' +
-      '<label class="bt-campo"><span>WhatsApp da Melissa</span><input name="wa1" inputmode="numeric" value="' + esc(c.wa1 || BT.WA1) + '"></label>' +
-      '<label class="bt-campo"><span>WhatsApp da Adriana</span><input name="wa2" inputmode="numeric" value="' + esc(c.wa2 || BT.WA2) + '"></label>' +
+    janela('Contatos do site', '<p class="bt-dica">O WhatsApp e o Instagram aparecem nos botões do site inteiro. No WhatsApp, escreva com o código do país, só números (ex.: 33671509971).</p>' +
+      '<label class="bt-campo"><span>WhatsApp da Bike &amp; Terroir</span><input name="wab" inputmode="numeric" value="' + esc(c.wab || BT.WA1) + '"></label>' +
       '<label class="bt-campo"><span>Instagram</span><input name="ig" value="@' + esc(c.ig || BT.IG) + '"></label><p class="bt-erro" hidden></p>', [
       { txt: 'Cancelar' },
       { txt: 'Usar esses contatos', forte: true, faz: function (cx) {
-        var n = { wa1: $('[name=wa1]', cx).value.replace(/\D/g, ''), wa2: $('[name=wa2]', cx).value.replace(/\D/g, ''), ig: $('[name=ig]', cx).value.trim().replace(/^@/, '').replace(/[^\w.]/g, '') }, er = $('.bt-erro', cx);
-        if (n.wa1.length < 10 || n.wa2.length < 10) { er.textContent = 'O WhatsApp precisa do código do país e do número completo.'; er.hidden = false; return false; }
+        var n = { wab: $('[name=wab]', cx).value.replace(/\D/g, ''), ig: $('[name=ig]', cx).value.trim().replace(/^@/, '').replace(/[^\w.]/g, '') }, er = $('.bt-erro', cx);
+        if (n.wab.length < 10) { er.textContent = 'O WhatsApp precisa do código do país e do número completo.'; er.hidden = false; return false; }
         if (!n.ig) { er.textContent = 'Escreva o nome do Instagram.'; er.hidden = false; return false; }
         sujo.c = n; BT.contatos(n); marca(); aviso('Contatos trocados. Aperte “Salvar” para valer no site.');
       } }]);
