@@ -186,7 +186,7 @@
       }, 'top', 0.2);
     }
     $$('.px').forEach(function (box) {
-      var img = $('img', box); if (!img) return;
+      var img = $('img', box); if (!img || img.hasAttribute('data-fixa')) return; /* data-fixa: retrato inteiro, sem corte nem movimento */
       scrub(box, function (p) { img.style.transform = 'translate3d(0,' + ((p - 0.5) * 13).toFixed(2) + '%,0)'; });
     });
     $$('.cta').forEach(function (c) {

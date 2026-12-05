@@ -414,6 +414,9 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 @media (max-width:900px){.dep{grid-template-columns:minmax(0,1fr)}}
 .sec-bordo .deps,.sec-bordo .dep{border-color:var(--line-w)}
 .sec-bordo .dep-date small,.sec-bordo .deps-title p{color:var(--gold-l)}
+.deps-intro{max-width:62ch;margin:clamp(16px,2vw,26px) 0 clamp(30px,4vw,60px)}
+/* retrato que aparece inteiro na moldura (Adriana, na Equipe) */
+.px img[data-fixa]{top:0;height:100%}
 /* contato: e-mail, WhatsApp e Instagram da Bike */
 .person b{overflow-wrap:anywhere}
 @media (max-width:520px){.person b{font-size:1.45rem}}
