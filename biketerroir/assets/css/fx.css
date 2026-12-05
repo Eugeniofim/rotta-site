@@ -334,3 +334,21 @@ body{font-weight:200;font-size:1.1875rem}
 .ft-painel a{text-decoration:none}
 .ft-painel a:hover{color:var(--gold)}
 @media (max-width:1080px){.hd-painel{display:none}}
+
+/* ---------- 05/12/2026 — pedidos da Melissa ---------- */
+/* Roteiros: uma frase só depois do título, maior e centralizada */
+.roteiros-intro{max-width:min(100%,900px);margin:0 auto clamp(44px,6vw,88px);text-align:center}
+.roteiros-intro .lead{font-size:clamp(1.35rem,2.25vw,2rem);line-height:1.45;margin:0;max-width:none;text-wrap:balance}
+/* os dois mapinhas na página inicial: cada sobrevoo um pouco mais curto */
+.pg-index .rota-live .rota-stage{height:470vh}
+.pg-index .rota-inv.rota-live .rota-stage{height:400vh}
+.pg-floresta-negra .rota-cta{display:none}
+/* galeria com 24 fotos (entraram as da Floresta Negra): mais rolagem para o giro não ficar corrido */
+.helix.is-live{height:520vh}
+@media (max-width:900px){.helix.is-live{height:460vh}}
+/* calendário: no lugar da seta solta, um botão que diz para onde vai */
+.deps-hint{margin:clamp(14px,1.6vw,22px) 0 clamp(30px,4vw,60px);max-width:60ch;opacity:.82}
+.dep-cta{grid-column:3/5;justify-self:end;display:inline-flex;align-items:center;gap:9px;margin:0;padding:11px 18px;border:1px solid currentColor;border-radius:999px;font:500 .72rem/1 var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--bordo);white-space:nowrap;transition:background-color .3s,color .3s,border-color .3s}
+.dep-cta svg{width:16px;height:16px;fill:currentColor;flex:none}
+a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var(--white)}
+@media (max-width:900px){.dep-cta{grid-column:1;justify-self:start;margin-top:8px}}
