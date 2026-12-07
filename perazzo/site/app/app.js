@@ -511,11 +511,14 @@ function viewHub() {
   const foto = st.homePhoto || '';
   const mesAno = (iso) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG === 'es' ? 'es-ES' : 'pt-BR', { month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
 
+  /* HOME LIMPA (07/12/2026, pedido do Igor): "uma pequena chamada no topo e o restante bem
+     objetivo, porque a ideia é que as pessoas comprem: a oferta já no primeiro passo" — como a
+     vitrine de Londres. Topo curto, depois os serviços com valor (reserva online), as
+     categorias, e o atendimento em linhas. Sem porta, sem seções longas. */
   const MENU = [
+    ['reservar', L3('Reservar online', 'Book online', 'Reservar en línea')],
     ['experiencias', L3('Serviços', 'Services', 'Servicios')],
-    ['apoio', L3('Transfers', 'Transfers', 'Traslados')],
     ['sob-medida', L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida')],
-    ['concierge', L3('Concierge', 'Concierge', 'Concierge')],
     ['sobre', L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)],
     ['contato', L3('Contato', 'Contact', 'Contacto')],
   ];
@@ -523,24 +526,22 @@ function viewHub() {
   const idiomas = (cls) => `<div class="vt-idiomas ${cls || ''}" role="group" aria-label="${L3('Idioma', 'Language', 'Idioma')}">${linguasCliente().map(c =>
     `<button type="button" data-lang="${c}" lang="${c}" class="${LANG === c ? 'on' : ''}" aria-pressed="${LANG === c}">${c.toUpperCase()}</button>`).join('')}</div>`;
   const rot = (s) => `<span class="vt-rot">${s}</span>`;
-  const DIFS = [
-    [YL.fala, L3('Atendimento em português', 'Service in Portuguese', 'Atención en portugués'), L3('garantido nos passeios regionais', 'guaranteed on regional tours', 'garantizado en los paseos regionales')],
-    [YL.selo, L3('Motoristas licenciados', 'Licensed drivers', 'Choferes con licencia'), L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')],
-    [YL.sino, L3('WhatsApp de plantão', 'On-call WhatsApp', 'WhatsApp de guardia'), L3('para atrasos, imprevistos e emergências', 'for delays, mishaps and emergencies', 'para retrasos, imprevistos y emergencias')],
-    [YL.roteiro, L3('Empresa familiar', 'Family business', 'Empresa familiar'), L3('fundada em 1997 como DUGA Paris', 'founded in 1997 as DUGA Paris', 'fundada en 1997 como DUGA Paris')],
-  ];
-  /* cada botão leva ao serviço (valor por serviço) ou ao pedido de cotação */
-  const APOIO = [
-    [YL.carro, L3('Transfers privativos', 'Private transfers', 'Traslados privados'), L3('Aeroportos CDG, Orly e Le Bourget, estações de trem e hotéis da Disney, porta a porta.', 'CDG, Orly and Le Bourget airports, train stations and Disney hotels, door to door.', 'Aeropuertos CDG, Orly y Le Bourget, estaciones de tren y hoteles de Disney, puerta a puerta.'),
-      L3('Ver transfers', 'See transfers', 'Ver traslados'), temTransfer ? 'data-transfer="1"' : 'data-rt-precisa="transfer"'],
-    [YL.volante, L3('Chauffeur', 'Chauffeur', 'Chófer'), L3('4, 6 ou 8 horas, ou por hora, para passeio, compras ou negócios.', '4, 6 or 8 hours, or by the hour, for sightseeing, shopping or business.', '4, 6 u 8 horas, o por hora, para paseos, compras o negocios.'),
-      L3('Ver valores', 'See prices', 'Ver precios'), live.some(x => x.id === 'motorista-disposicao') ? 'data-tour="motorista-disposicao"' : 'data-rt-precisa="motorista"'],
-    [YL.sino, L3('Assistência no aeroporto', 'Airport assistance', 'Asistencia en el aeropuerto'), L3('Meet & Greet na chegada, na partida e nas conexões, Sky Concierge para a bagagem e apoio no check-in ou na detaxe.', 'Meet & Greet on arrival, departure and connections, Sky Concierge for your luggage and help with check-in or tax-free.', 'Meet & Greet en la llegada, la salida y las conexiones, Sky Concierge para el equipaje y apoyo en el check-in o el détaxe.'),
-      L3('Ver opções', 'See options', 'Ver opciones'), live.some(x => x.id === 'meet-greet') ? 'data-tour="meet-greet"' : 'data-rt-precisa="vip"'],
-  ];
+  const seta = `<span class="vh-seta" aria-hidden="true">${YL.seta}</span>`;
+  /* o valor do serviço numa linha: "a partir de € 160 · por serviço" ou "sob consulta" */
+  const valorLinha = (x) => ehSobConsulta(x) ? `<span class="vh-sob">${t('sobConsulta')}</span>`
+    : `<span class="vh-pr">${aPartirDe(x) ? t('fromPrice') + ' ' : ''}<b>${valorTour(x, precoVitrine(x))}</b> · ${esc(unidadePreco(x))}</span>`;
+  /* os mais pedidos: os serviços próprios com valor, reserváveis online */
+  const DESTAQUE = ['transfer-cdg', 'transfer-orly', 'transfer-disney', 'motorista-disposicao', 'city-tour-paris', 'versalhes', 'paris-by-night', 'mont-saint-michel'];
+  const top = DESTAQUE.map(id => live.find(x => x.id === id)).filter(x => x && !ehSobConsulta(x)).slice(0, 6);
+  /* a categoria: o menor valor dos serviços dela (ou "sob consulta") */
+  const catValor = (id) => {
+    const vs = live.filter(x => x.categoria === id && !ehSobConsulta(x)).map(precoVitrine).filter(v => v > 0);
+    return vs.length ? `<span class="vh-pr">${t('fromPrice')} <b>${valorTour(live.find(x => x.categoria === id) || {}, Math.min(...vs))}</b></span>` : `<span class="vh-sob">${t('sobConsulta')}</span>`;
+  };
+  const nLive = live.length;
 
   app.innerHTML = `
-  <div class="vt">
+  <div class="vt vh">
   <header class="vt-top${scrollY > 40 ? ' solido' : ''}">
     <div class="vt-wrap">
       <a class="vt-marca" href="#/" aria-label="${esc(guiaNegocio())} — ${L3('início', 'home', 'inicio')}">
@@ -548,7 +549,6 @@ function viewHub() {
       </a>
       <nav class="vt-menu" aria-label="${L3('Menu principal', 'Main menu', 'Menú principal')}">${MENU.map(([id, n]) => `<button type="button" data-vai="${id}">${n}</button>`).join('')}</nav>
       ${idiomas('vt-so-grande')}
-      <a class="vt-btn vt-btn-ouro vt-cta-top" href="#/roteiro">${planejar}</a>
       <button type="button" class="vt-burger" id="vtAbre" aria-label="${L3('Abrir o menu', 'Open menu', 'Abrir el menú')}" aria-expanded="false" aria-controls="vtGaveta">${YL.menu}</button>
     </div>
   </header>
@@ -562,173 +562,71 @@ function viewHub() {
   </div>
 
   <main>
-  <section class="vt-hero" aria-labelledby="vtTit">
+  <section class="vh-capa" aria-labelledby="vtTit">
     <picture>${foto ? '' : '<source media="(max-width:700px)" srcset="fotos/paris-panorama-mob.webp">'}
       <img src="${esc(foto || 'fotos/paris-panorama-1440.webp')}" alt="${L3('Paris vista do alto, com a Torre Eiffel', 'Paris from above, with the Eiffel Tower', 'París desde lo alto, con la Torre Eiffel')}" fetchpriority="high"></picture>
-    <div class="vt-wrap">
+    <div class="vh-col">
       <span class="vt-olho">${L3('Paris · França · Bélgica', 'Paris · France · Belgium', 'París · Francia · Bélgica')}</span>
       <h1 id="vtTit">${L3('Paris, no seu ritmo.', 'Paris, at your pace.', 'París, a tu ritmo.')}</h1>
-      <p class="vt-sub">${L3('Transfers privativos, carro com motorista, passeios e concierge em português, com atenção pessoal e discrição. Empresa familiar desde 1997.',
-        'Private transfers, car with driver, tours and concierge in Portuguese, with personal attention and discretion. A family business since 1997.',
-        'Traslados privados, auto con chofer, paseos y concierge en portugués, con atención personal y discreción. Empresa familiar desde 1997.')}</p>
-      <div class="vt-acoes">
-        <button type="button" class="vt-btn vt-btn-ouro" data-vai="experiencias">${L3('Ver os serviços', 'See the services', 'Ver los servicios')}</button>
-        <a class="vt-btn vt-btn-claro" href="#/roteiro">${planejar}</a>
+      <p class="vt-sub">${L3('Transfers privativos, chauffeur e experiências em português. Escolha o serviço e reserve online.',
+        'Private transfers, chauffeur and experiences in Portuguese. Pick a service and book online.',
+        'Traslados privados, chófer y experiencias en portugués. Elige el servicio y reserva en línea.')}</p>
+      <div class="vh-redes">
+        <a href="${esc(waLink(t('waHello')))}" target="_blank" rel="noopener" aria-label="WhatsApp">${ICONE_WA}</a>
+        ${insta ? `<a href="https://instagram.com/${esc(insta)}" target="_blank" rel="noopener" aria-label="Instagram">${ICONE_IG}</a>` : ''}
+        ${email ? `<a href="mailto:${esc(email)}" aria-label="E-mail">${YL.fala}</a>` : ''}
       </div>
     </div>
   </section>
 
-  <section class="vt-difs" aria-label="${L3('Diferenciais', 'Why us', 'Por qué nosotros')}">
-    <div class="vt-wrap">${DIFS.map(([ic, b, s]) => `<div class="vt-dif"><span class="vt-ic">${ic}</span><span><b>${b}</b><small>${s}</small></span></div>`).join('')}</div>
-  </section>
-
-  ${cats.length ? `<section class="vt-sec" id="experiencias" aria-labelledby="vtCat">
-    <div class="vt-wrap">
-      <div class="vt-cab">${rot(L3('Experiências', 'Experiences', 'Experiencias'))}
-        <h2 id="vtCat">${L3('Do aeroporto ao Monte Saint-Michel.', 'From the airport to Mont-Saint-Michel.', 'Del aeropuerto al Monte Saint-Michel.')}</h2>
-        <p>${L3('Transfers, carro com motorista e passeios com valor por serviço, conforme o número de passageiros, e reserva pelo site com 3 dias de antecedência. Guias oficiais, experiências e Concierge Plus, sob consulta.',
-          'Transfers, car with driver and tours priced per service, by number of passengers, bookable on the site 3 days ahead. Official guides, experiences and Concierge Plus, on request.',
-          'Traslados, auto con chofer y paseos con precio por servicio, según el número de pasajeros, y reserva por el sitio con 3 días de antelación. Guías oficiales, experiencias y Concierge Plus, a consultar.')}</p></div>
-      <div class="vt-cats">${cats.map(c => `<button type="button" class="vt-cat" data-cat="${esc(c.id)}">
-        <img src="${esc(c.foto)}" alt="" loading="lazy">
-        <span><b>${esc(txt(c.nome))}</b><small>${esc(txt(c.desc))}</small>
-        <span class="vt-seta">${temCat(c.id) ? L3('Ver experiências', 'See experiences', 'Ver experiencias') : L3('Pedir uma proposta', 'Request a proposal', 'Pedir una propuesta')} →</span></span></button>`).join('')}</div>
-      <!-- a capa sem a lista inteira: os serviços abrem em "Serviços" e nas categorias -->
-      ${live.length ? `<p class="vt-mais"><a class="vt-btn vt-btn-preto" href="#/tours">${L3('Ver todos os serviços', 'See all services', 'Ver todos los servicios')} →</a></p>` : ''}
-    </div>
+  <div class="vh-col vh-corpo">
+  ${top.length ? `<section class="vh-bloco" id="reservar" aria-labelledby="vhRes">
+    ${rot(L3('Reserve online', 'Book online', 'Reserva en línea'))}
+    <h2 id="vhRes" class="sr-only">${L3('Os mais pedidos', 'Most requested', 'Los más pedidos')}</h2>
+    <div class="vh-lista">${top.map(x => `<button type="button" class="vh-it vh-prod" data-tour="${esc(x.id)}">
+      <img src="${esc(x.photo || '')}" alt="" loading="lazy">
+      <span class="vh-txt"><b>${esc(tl(x.name))}</b>${valorLinha(x)}</span>${seta}</button>`).join('')}</div>
+    <a class="vt-btn vt-btn-preto vh-todos" href="#/tours">${L3('Ver todos os serviços', 'See all services', 'Ver todos los servicios')} (${nLive}) →</a>
   </section>` : ''}
 
-  <section class="vt-sec" id="sob-medida" aria-labelledby="vtSob">
-    <div class="vt-wrap vt-sob">
-      <div>
-        ${rot(L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida'))}
-        <h2 id="vtSob">${L3('Você conta como quer viajar. A gente cuida dos detalhes.', 'Tell us how you want to travel. We take care of the details.', 'Cuéntanos cómo quieres viajar. Nosotros cuidamos los detalles.')}</h2>
-        <p class="vt-lead">${L3('Da chegada no aeroporto ao último jantar, ou um circuito de vários dias pela França com o mesmo motorista. Montamos transfers, passeios e reservas de acordo com o seu tempo, seus interesses e seu ritmo.',
-          'From your airport arrival to the last dinner, or a multi-day circuit across France with the same driver. We arrange transfers, tours and bookings around your time, your interests and your pace.',
-          'De la llegada al aeropuerto a la última cena, o un circuito de varios días por Francia con el mismo chofer. Organizamos traslados, paseos y reservas según tu tiempo, tus intereses y tu ritmo.')}</p>
-        <ol class="vt-passos">
-          <li><b>1</b>${L3('Você conta datas, quem vem e o que gostaria de viver.', 'You tell us your dates, who is coming and what you would like to experience.', 'Nos cuentas fechas, quién viene y qué te gustaría vivir.')}</li>
-          <li><b>2</b>${L3(`A equipe ${marca} envia a cotação por escrito, sob medida.`, `The ${marca} team sends a written, tailor-made quote.`, `El equipo ${marca} envía la cotización por escrito, a medida.`)}</li>
-          <li><b>3</b>${L3('Você confirma, e cuidamos das reservas e dos detalhes.', 'You confirm, and we handle the bookings and the details.', 'Tú confirmas y nos ocupamos de las reservas y los detalles.')}</li>
-        </ol>
-        <a class="vt-btn vt-btn-ouro" href="#/roteiro">${L3('Conte-nos suas preferências', 'Tell us your preferences', 'Cuéntenos sus preferencias')}</a>
-      </div>
-      <div class="vt-sob-img"><img src="fotos/cat-motorista-torre.webp" alt="${L3('Motorista Perazzo diante da Torre Eiffel', 'A Perazzo chauffeur in front of the Eiffel Tower', 'Chofer Perazzo frente a la Torre Eiffel')}" loading="lazy"></div>
-    </div>
-  </section>
-
-  <section class="vt-sec vt-branca" aria-labelledby="vtAval">
-    <div class="vt-wrap">
-      <div class="vt-cab">${rot(L3('Avaliações', 'Reviews', 'Opiniones'))}<h2 id="vtAval">${L3('Quem viveu, conta.', 'Those who lived it, tell it.', 'Quien lo vivió, lo cuenta.')}</h2></div>
-      ${depo.length ? `<div class="vt-avals">${depo.map(a => `<figure class="vt-aval">
-        ${+a.nota ? `<span class="vt-estrelas" aria-label="${a.nota} ${L3('de 5 estrelas', 'of 5 stars', 'de 5 estrellas')}">${'★'.repeat(+a.nota)}</span>` : ''}
-        <blockquote>“${esc(a.texto)}”</blockquote>
-        <figcaption>${esc(a.nome)}${a.data ? ` · ${esc(mesAno(a.data))}` : ''}</figcaption></figure>`).join('')}</div>` : ''}
-      <p class="vt-mais">
-        ${Avaliacoes.all().length > depo.length ? `<a class="vt-btn vt-btn-linha" href="#/avaliacoes">${L3('Ver todas as avaliações', 'See all reviews', 'Ver todas las opiniones')}</a>` : ''}
-        <a class="vt-btn vt-btn-linha" href="#/avaliacoes">${L3('Deixar minha avaliação', 'Leave a review', 'Dejar mi opinión')}</a>
-      </p>
-      ${fbIg ? `<div class="vt-indica"><a href="${esc(fbIg)}" target="_blank" rel="noopener"><span class="vt-ic vt-ig">${ICONE_IG}</span>
-        <span><b>${L3('Relatos de quem viajou com a ' + marca, 'Stories from people who travelled with ' + marca, 'Relatos de quienes viajaron con ' + marca)}</b><small>${L3('Nos destaques do Instagram', 'In our Instagram highlights', 'En los destacados de Instagram')}${insta ? ' @' + esc(insta) : ''}</small></span>
-        <span class="vt-ir" aria-hidden="true">${YL.fora}</span><span class="sr-only">${L3('(abre em outra aba)', '(opens in a new tab)', '(abre en otra pestaña)')}</span></a></div>` : ''}
-    </div>
-  </section>
-
-  <section class="vt-sec" id="sobre" aria-labelledby="vtSobre">
-    <div class="vt-wrap vt-sobre">
-      <div class="vt-sobre-foto"><img src="${esc(((typeof CONTEUDO !== 'undefined' && CONTEUDO.sobre) || {}).foto || 'fotos/irmaos.webp')}" alt="${L3('Os irmãos Perazzo', 'The Perazzo brothers', 'Los hermanos Perazzo')}" loading="lazy"></div>
-      <div>
-        ${rot(L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca))}
-        <h2 id="vtSobre" class="vt-serif">${L3('Pontualidade, conforto e discrição.', 'Punctuality, comfort and discretion.', 'Puntualidad, comodidad y discreción.')}</h2>
-        <p class="vt-lead">${L3('Fundada em 1997 como DUGA Paris pelos irmãos Durval e Gabriel Perazzo, evoluiu para Perazzo Paris — empresa familiar hoje pertencente a Rodrigo Perazzo. Uma equipe de 5 pessoas, com motoristas habilitados pela Prefeitura de Paris: o que foi combinado é o que se realiza.',
-          'Founded in 1997 as DUGA Paris by the brothers Durval and Gabriel Perazzo, it grew into Perazzo Paris — a family business now owned by Rodrigo Perazzo. A team of 5, with drivers licensed by the Paris Prefecture: what is agreed is what is done.',
-          'Fundada en 1997 como DUGA Paris por los hermanos Durval y Gabriel Perazzo, evolucionó a Perazzo Paris — empresa familiar hoy perteneciente a Rodrigo Perazzo. Un equipo de 5 personas, con choferes habilitados por la Prefectura de París: lo acordado es lo que se realiza.')}</p>
-        <div class="vt-fatos">
-          <div><b>1997</b><small>${L3('fundada como DUGA Paris', 'founded as DUGA Paris', 'fundada como DUGA Paris')}</small></div>
-          <div><b>${L3('Licenciados', 'Licensed', 'Con licencia')}</b><small>${L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')}</small></div>
-          <div><b>5</b><small>${L3('pessoas na equipe', 'people on the team', 'personas en el equipo')}</small></div>
-        </div>
-        <a class="vt-btn vt-btn-linha" href="#/about">${L3('Conheça a família Perazzo', 'Meet the Perazzo family', 'Conoce a la familia Perazzo')}</a>
-        ${videoEmbed(st.videoApresentacao) ? `<div class="vt-sobre-video">${videoEmbed(st.videoApresentacao)}</div>` : ''}
-      </div>
-    </div>
-  </section>
-
-  <section class="vt-sec vt-branca" id="concierge" aria-labelledby="vtEmp">
-    <div class="vt-wrap">
-      <div class="vt-emp">
-        <img src="fotos/petit-palais.webp" alt="" loading="lazy">
-        <div class="vt-emp-txt">
-          ${rot(L3('Concierge', 'Concierge', 'Concierge'))}
-          <h2 id="vtEmp">${L3('Tudo o que vai além do transporte.', 'Everything beyond transport.', 'Todo lo que va más allá del transporte.')}</h2>
-          <p>${L3('Resposta rápida, adaptada às suas exigências, e acompanhamento discreto nos momentos mais importantes da sua viagem.',
-            'A quick answer adapted to your requirements, and discreet support at the most important moments of your trip.',
-            'Respuesta rápida, adaptada a tus exigencias, y acompañamiento discreto en los momentos más importantes de tu viaje.')}</p>
-          <ul>${[L3('Restaurantes e espetáculos', 'Restaurants and shows', 'Restaurantes y espectáculos'), L3('Bilheteria de eventos', 'Event tickets', 'Entradas para eventos'),
-            L3('Guias oficiais e intérpretes', 'Official guides and interpreters', 'Guías oficiales e intérpretes'), L3('Carros de alto padrão e aviação executiva', 'High-end cars and private aviation', 'Autos de alta gama y aviación ejecutiva')].map(s => `<li>${s}</li>`).join('')}</ul>
-          <button type="button" class="vt-btn vt-btn-ouro" ${live.some(x => x.id === 'concierge-plus') ? 'data-tour="concierge-plus"' : 'data-rt-precisa="concierge"'}>${L3('Solicite uma proposta', 'Request a proposal', 'Solicite una propuesta')}</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="vt-sec" id="apoio" aria-labelledby="vtApoio">
-    <div class="vt-wrap">
-      <div class="vt-cab">${rot(L3('Apoio à viagem', 'Travel support', 'Apoyo al viaje'))}
-        <h2 id="vtApoio">${L3('Chegada e partida acompanhadas.', 'Arrivals and departures, accompanied.', 'Llegada y salida acompañadas.')}</h2>
-        <p>${L3('Seu motorista espera na saída do desembarque com uma placa com o seu nome, com 60 minutos de espera incluídos nos aeroportos CDG e Orly. Atraso, imprevisto ou desencontro: chame o WhatsApp de plantão e emergências.',
-          'Your driver waits at the arrivals exit with a sign bearing your name, with 60 minutes of waiting included at CDG and Orly. Delay, mishap or missed meeting: call the on-call and emergency WhatsApp.',
-          'Tu chofer espera en la salida de llegadas con un cartel con tu nombre, con 60 minutos de espera incluidos en CDG y Orly. Retraso, imprevisto o desencuentro: llama al WhatsApp de guardia y emergencias.')}</p></div>
-      <div class="vt-apoio">${APOIO.map(([ic, b, p, a, attr]) => `<button type="button" class="vt-ap" ${attr}>
-        <span class="vt-ic">${ic}</span><b>${b}</b><span class="vt-ap-txt">${p}</span><span class="vt-ap-link">${a} →</span></button>`).join('')}</div>
-      ${links.length ? `<div class="vt-indica">
-        ${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener sponsored"><span class="vt-ic">${YL.link}</span>
-          <span><b>${esc(txt(l.titulo))}</b>${txt(l.sub) ? `<small>${esc(txt(l.sub))}</small>` : ''}</span>
-          <span class="vt-ir" aria-hidden="true">${YL.fora}</span><span class="sr-only">${L3('(abre em outra aba)', '(opens in a new tab)', '(abre en otra pestaña)')}</span></a>`).join('')}
-      </div>` : ''}
-    </div>
-  </section>
-
-  ${faq.length ? `<section class="vt-sec vt-branca" aria-labelledby="vtFaq">
-    <div class="vt-wrap">
-      <div class="vt-cab">${rot(L3('Dúvidas', 'Questions', 'Dudas'))}<h2 id="vtFaq">${L3('Perguntas frequentes', 'Frequently asked questions', 'Preguntas frecuentes')}</h2></div>
-      <div class="vt-faq">${faq.map(f => `<details><summary>${esc(txt(f.p))}</summary><p>${esc(txt(f.r)).replace(/\n/g, '<br>')}</p></details>`).join('')}</div>
-    </div>
+  ${cats.length ? `<section class="vh-bloco" id="experiencias" aria-labelledby="vtCat">
+    ${rot(L3('Por categoria', 'By category', 'Por categoría'))}
+    <h2 id="vtCat" class="sr-only">${L3('Serviços por categoria', 'Services by category', 'Servicios por categoría')}</h2>
+    <div class="vh-lista">${cats.map(c => `<button type="button" class="vh-it" data-cat="${esc(c.id)}">
+      <img src="${esc(c.foto)}" alt="" loading="lazy">
+      <span class="vh-txt"><b>${esc(txt(c.nome))}</b>${temCat(c.id) ? catValor(c.id) : `<span class="vh-sob">${L3('Pedir uma proposta', 'Request a proposal', 'Pedir una propuesta')}</span>`}</span>${seta}</button>`).join('')}</div>
   </section>` : ''}
 
-  <section class="vt-final" id="contato" aria-labelledby="vtFinal">
-    <img src="fotos/sena-torre.webp" alt="" loading="lazy">
-    <div class="vt-wrap">
-      <h2 id="vtFinal">${L3('Vamos planejar a sua chegada a Paris?', 'Shall we plan your arrival in Paris?', '¿Planificamos tu llegada a París?')}</h2>
-      <p>${L3('Conte quando você chega, com quantas pessoas e malas, e o que gostaria de viver. A equipe responde com a cotação por escrito.',
-        'Tell us when you arrive, how many people and bags, and what you would like to experience. The team replies with a written quote.',
-        'Cuéntanos cuándo llegas, con cuántas personas y maletas, y qué te gustaría vivir. El equipo responde con la cotización por escrito.')}</p>
-      <div class="vt-acoes">
-        <a class="vt-btn vt-btn-ouro" href="${esc(waLink(t('waHello')))}" target="_blank" rel="noopener">${ICONE_WA} ${L3('Falar com o plantão', 'Talk to the on-call team', 'Hablar con la guardia')}</a>
-        <a class="vt-btn vt-btn-claro" href="https://rottaguide.com/perazzo/chat/" target="_blank" rel="noopener">${L3('Conversar pelo chat', 'Chat with us', 'Conversar por chat')}</a>
-      </div>
+  <section class="vh-bloco" id="sob-medida" aria-labelledby="vtSob">
+    ${rot(L3('Sob medida e atendimento', 'Tailor-made and support', 'A medida y atención'))}
+    <h2 id="vtSob" class="sr-only">${L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida')}</h2>
+    <div class="vh-lista" id="contato">
+      <a class="vh-it vh-ic" href="#/roteiro"><span class="vt-ic">${YL.roteiro}</span>
+        <span class="vh-txt"><b>${L3('Viagem sob medida', 'Tailor-made trip', 'Viaje a medida')}</b><small>${L3('Conte datas e gostos; a equipe envia a cotação por escrito', 'Share dates and tastes; the team sends a written quote', 'Cuenta fechas y gustos; el equipo envía la cotización por escrito')}</small></span>${seta}</a>
+      <a class="vh-it vh-ic" href="https://rottaguide.com/perazzo/chat/" target="_blank" rel="noopener"><span class="vt-ic">${YL.fala}</span>
+        <span class="vh-txt"><b>${L3('Conversar pelo chat', 'Chat with us', 'Conversar por chat')}</b><small>${L3('Tire dúvidas e receba um resumo do seu pedido', 'Ask anything and get a summary of your request', 'Resuelve dudas y recibe un resumen de tu pedido')}</small></span>${seta}</a>
+      <a class="vh-it vh-ic" id="apoio" href="${esc(waLink(t('waHello')))}" target="_blank" rel="noopener"><span class="vt-ic vh-wa">${ICONE_WA}</span>
+        <span class="vh-txt"><b>${L3('WhatsApp de plantão', 'On-call WhatsApp', 'WhatsApp de guardia')}</b><small>${esc(foneBonito(waNum()))}</small></span>${seta}</a>
+      <a class="vh-it vh-ic" href="#/avaliacoes"><span class="vt-ic">${YL.estrela}</span>
+        <span class="vh-txt"><b>${L3('Avaliações', 'Reviews', 'Opiniones')}</b><small>${depo.length ? Avaliacoes.all().length + ' ' + L3('avaliações · deixe a sua', 'reviews · leave yours', 'opiniones · deja la tuya') : L3('Deixar minha avaliação', 'Leave a review', 'Dejar mi opinión')}</small></span>${seta}</a>
+      <a class="vh-it vh-ic" id="sobre" href="#/about"><span class="vt-ic">${YL.selo}</span>
+        <span class="vh-txt"><b>${L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)}</b><small>${L3('Empresa familiar fundada em 1997 como DUGA Paris', 'Family business founded in 1997 as DUGA Paris', 'Empresa familiar fundada en 1997 como DUGA Paris')}</small></span>${seta}</a>
     </div>
   </section>
+
+  ${faq.length ? `<section class="vh-bloco" aria-labelledby="vtFaq">
+    ${rot(L3('Dúvidas', 'Questions', 'Dudas'))}
+    <h2 id="vtFaq" class="sr-only">${L3('Perguntas frequentes', 'Frequently asked questions', 'Preguntas frecuentes')}</h2>
+    <div class="vt-faq">${faq.map(f => `<details><summary>${esc(txt(f.p))}</summary><p>${esc(txt(f.r)).replace(/\n/g, '<br>')}</p></details>`).join('')}</div>
+  </section>` : ''}
+  </div>
   </main>
 
-  <footer class="vt-rodape">
-    <div class="vt-wrap">
-      <div>
-        <a class="vt-marca vt-marca-pe" href="#/">${GUIA_CFG.logoCompleto ? `<picture>${GUIA_CFG.logoHorizontal ? `<source media="(max-width:479px)" srcset="${esc(GUIA_CFG.logoHorizontal)}">` : ''}<img src="${esc(GUIA_CFG.logoCompleto)}" alt="${esc(guiaNegocio())}"></picture>`
-          : `<img src="${esc(GUIA_CFG.logo || '')}" alt="${esc(guiaNegocio())}">`}</a>
-        <p>${L3('Transfers privativos, carro com motorista, passeios e concierge em português: Paris, França e Bélgica (Bruges ou Bruxelas). Reservas: reservas@perazzoparis.com.', 'Private transfers, car with driver, tours and concierge in Portuguese: Paris, France and Belgium (Bruges or Brussels). Bookings: reservas@perazzoparis.com.', 'Traslados privados, auto con chofer, paseos y concierge en portugués: París, Francia y Bélgica (Brujas o Bruselas). Reservas: reservas@perazzoparis.com.')}</p>
-        ${st.razaoSocial || st.licenca ? `<p class="vt-legal">${esc([st.razaoSocial, st.licenca].filter(Boolean).join(' · '))}</p>` : ''}
-      </div>
-      <div><h3>${L3('Serviços', 'Services', 'Servicios')}</h3>${cats.slice(0, 4).map(c => `<button type="button" data-cat="${esc(c.id)}">${esc(txt(c.nome))}</button>`).join('')}</div>
-      <div><h3>${marca}</h3>
-        <button type="button" data-vai="sobre">${L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)}</button>
-        <a href="#/roteiro">${L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida')}</a>
-        <button type="button" data-vai="concierge">${L3('Concierge', 'Concierge', 'Concierge')}</button></div>
-      <div><h3>${L3('Contato', 'Contact', 'Contacto')}</h3>
-        <a href="${esc(waLink(t('waHello')))}" target="_blank" rel="noopener">WhatsApp ${esc(foneBonito(waNum()))}</a>
-        ${email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}
-        ${insta ? `<a href="https://instagram.com/${esc(insta)}" target="_blank" rel="noopener">@${esc(insta)}</a>` : ''}
-        <a href="https://rottaguide.com/perazzo/chat/" target="_blank" rel="noopener">${L3('Chat do site', 'Site chat', 'Chat del sitio')}</a></div>
+  <footer class="vt-rodape vh-rodape">
+    <div class="vh-col">
+      <p>${L3('Transfers privativos, chauffeur, concierge e experiências em português: Paris, França e Bélgica (Bruges ou Bruxelas).', 'Private transfers, chauffeur, concierge and experiences in Portuguese: Paris, France and Belgium (Bruges or Brussels).', 'Traslados privados, chófer, concierge y experiencias en portugués: París, Francia y Bélgica (Brujas o Bruselas).')}
+        ${email ? `<br><a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}</p>
+      ${st.razaoSocial || st.licenca ? `<p class="vt-legal">${esc([st.razaoSocial, st.licenca].filter(Boolean).join(' · '))}</p>` : ''}
       <div class="vt-base"><span>© ${new Date().getFullYear()} ${esc(guiaNegocio())}</span>
         <span class="vt-base-links"><a href="privacidade.html">${L3('Privacidade', 'Privacy', 'Privacidad')}</a>
         <!-- o painel visível, mas só no rodapé (fora do menu do cliente) -->
