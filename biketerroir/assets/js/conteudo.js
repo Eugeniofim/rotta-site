@@ -84,7 +84,7 @@
     if (!links) links = $$('a[href*="wa.me/"], a[href*="instagram.com/"]').map(function (el) { return { el: el, h: el.getAttribute('href') }; });
     links.forEach(function (L) {
       L.el.setAttribute('href', L.h.replace(WA1, m).replace('instagram.com/' + IG, 'instagram.com/' + ig));
-      if (L.h.indexOf('instagram.com/') > 0) {
+      if (L.h.indexOf('instagram.com/' + IG) > 0) { /* só o perfil da Bike acompanha o painel */
         var tw = d.createTreeWalker(L.el, 4, null), n;
         while ((n = tw.nextNode())) if (/@[\w.]+/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/@[\w.]+/, '@' + ig);
       }
