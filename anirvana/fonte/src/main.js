@@ -353,6 +353,11 @@ const ACT = {
   agendaTodos:() => { $$('.opt[data-grp="agSel"]').forEach(o => o.classList.add('on')); $('#agSel').value = $$('.opt[data-grp="agSel"]').map(o => o.dataset.v).join(','); },
   agendaTrazer:() => trazerAgenda(),
   editarAluno:(d) => folhaEditarAluno(d.v),
+  apagarAluno:(d) => folhaApagarAluno(d.v),
+  confirmarApagarAluno:(d) => apagarAluno(d.v),
+  marcarSaiu:(d) => { const a = alunoPor(S, d.v); if (!a) return; marcarSaida(a, 'inativo'); salvar(); reRender(); folhaAluno(a.id); avisar(`${a.nome.split(' ')[0]} saiu do Espaço: não entra mais na chamada nem nas cobranças`, 'log-out'); },
+  descartarInsc:(d) => folhaDescartarInsc(d.v),
+  confirmarDescarte:(d) => { const i = (S.inscricoes || []).find(x => x.id === d.v); if (!i) return; S.inscricoes = S.inscricoes.filter(x => x.id !== d.v); salvar(); fecharFolha(); reRender(); avisar(`Inscrição de ${String(i.dados.nome || '').split(' ')[0]} descartada`, 'trash-2'); },
   editarMat:(d) => folhaMat(d.v, d.x || null),
   matNova:(d) => folhaMat(d.v, null, d.x),
   editarPag:(d) => folhaPag(d.v),
@@ -554,7 +559,7 @@ const ACT = {
     if (!VALENDO) setTimeout(() => mostrarPush('Nova inscrição', `${d.nome} quer ${ATIV[d.atv].curto.toLowerCase()}. A ficha já está no painel.`), 900);
     if (UI.role) setTimeout(reRender, 400);
   },
-  verInscricao:(d) => { const i = S.inscricoes.find(x => x.id === d.v), x = i.dados, F = FORMULARIOS[formDe(x.atv)];
+  verInscricao:(d) => { const i = S.inscricoes.find(x => x.id === d.v); if (!i) return; const x = i.dados, F = FORMULARIOS[formDe(x.atv)], rep = i.estado === 'nova' ? inscRepetida(i) : null;
     const a = {id:'_', nome:x.nome, mats:[{atv:x.atv}], ficha:{form:F.id, respostas:x, saudeOk:x.saudeOk !== false}};
     const contato = F.crianca ? x.tel : x.tel;
     abrirFolha(`${folhaCab(escapeH(x.nome), `${escapeH(tituloForm(F, x.atv))} · inscrição de ${dataBR(i.d)}${i.origem === 'forms' ? ' · veio do Google Forms' : ' · pelo app'}`)}<div class="stack">
@@ -565,7 +570,8 @@ const ACT = {
       ${x.atv === 'yoga' && i.estado === 'nova' ? `<div class="field"><label>Plano</label><div class="optgrid">${[...PLANOS_MENSAIS, 'wellhub', 'gogood'].map(k => `<button type="button" class="opt ${(x.plano || '2x') === k ? 'on' : ''}" data-act="opt" data-grp="cPlano" data-v="${k}">${PLANOS_YOGA[k].nome}<br><b class="num">${brl(S.regras.planos[k])}</b></button>`).join('')}</div><input type="hidden" id="cPlano" value="${escapeH(x.plano || '2x')}"></div>` : ''}
       ${(x.conferir || []).length && i.estado === 'nova' ? `<div class="alert warn"><span class="ib">${ic('circle-alert')}</span><div><div class="t">Conferir</div><div class="s">${x.conferir.map(escapeH).join(' · ')}</div></div></div>` : ''}
       ${x.atv === 'particular' && i.estado === 'nova' ? `<div class="field"><label>Quem vai dar a aula particular</label><div class="optgrid">${EQUIPE.filter(p => p.atvs.includes('particular')).map(p => `<button type="button" class="opt ${x.instr === p.id ? 'on' : ''}" data-act="opt" data-grp="cInstr" data-v="${p.id}">${av(p.nome)}${escapeH(p.nome)}</button>`).join('')}</div><input type="hidden" id="cInstr" value="${escapeH(x.instr || '')}"><span class="help">${x.modo === 'online' ? 'Pediu online.' : 'Pediu presencial.'} O aluno só aparece para a professora escolhida.</span></div>` : ''}
-      <div class="sheet-foot"><button class="btn sec" data-act="fechar">Depois</button><button class="btn pri" data-act="confirmarInscricao" data-v="${i.id}">${ic('check')}Confirmar matrícula</button></div></div>`); },
+      ${rep ? `<div class="alert warn"><span class="ib">${ic('users')}</span><div><div class="t">Parece repetida</div><div class="s">${rep.aluno ? `${escapeH(rep.aluno.nome)} já é aluno de ${escapeH(ATIV[x.atv].curto)} desde ${dataBR(rep.aluno.desde)}.` : `Chegou outra inscrição igual em ${dataBR(rep.insc.d)}, esperando confirmação.`} Se for a mesma pessoa, descarte esta.</div></div></div>` : ''}
+      <div class="sheet-foot">${i.estado === 'nova' ? `<button class="btn ${rep ? 'pri' : 'ghost'}" data-act="descartarInsc" data-v="${i.id}"${rep ? ' style="background:var(--bad)"' : ''}>${ic('trash-2','sm')}Descartar</button>` : ''}<button class="btn sec" data-act="fechar">Depois</button><button class="btn ${rep ? 'sec' : 'pri'}" data-act="confirmarInscricao" data-v="${i.id}">${ic('check')}${rep ? 'Confirmar mesmo assim' : 'Confirmar matrícula'}</button></div></div>`); },
   confirmarInscricao:(d) => { const ii = S.inscricoes.find(x => x.id === d.v); if (ii && ii.dados.atv === 'particular' && !ii.dados.instr){ const sel = $('#cInstr')?.value; if (!sel){ ACT.verInscricao(d); setTimeout(() => avisar('Escolha quem vai dar a aula particular', 'circle-alert'), 300); return; } ii.dados.instr = sel; }
     if (ii && ii.dados.atv === 'yoga' && $('#cPlano')) ii.dados.plano = $('#cPlano').value;
     const r = confirmarInscricao(d.v); salvar(); fecharFolha(); reRender(); avisar(`Matrícula confirmada. A ficha já aparece para ${r.quem.join(', ') || 'a equipe'}, e a família recebeu o WhatsApp de boas-vindas.`, 'user-plus'); },

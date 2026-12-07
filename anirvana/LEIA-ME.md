@@ -151,3 +151,17 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - Pagamentos já registrados antes desta versão (sem o campo) são reconhecidos sozinhos: pelo aviso do aluno com a taxa, ou porque o valor é exatamente a mensalidade + a taxa. O pagamento de teste de dezembro já aparece certo.
 - **Registrar pagamento à mão:** "Valor da mensalidade" + (no cartão) "Taxa do cartão", que já vem com o valor das Regras. Confirmar o aviso do aluno leva a taxa junto.
 - Teste: `fonte/teste-taxa-cartao-v22.js` (14).
+
+## v23 (saiu do Espaço de verdade + apagar cadastro repetido, 07/12)
+- **"Saiu do Espaço" agora funciona.** Antes a marcação era salva no banco, mas o app quase não olhava para ela: a pessoa continuava na lista, na chamada e nas cobranças. Agora quem saiu:
+  - sai da lista de alunos e vai para o filtro "Saíram do Espaço";
+  - sai da chamada, das cobranças, de "alunos sumindo", da lista da professora e dos públicos dos avisos;
+  - tem as matrículas paradas (o app lembra como estavam: se a pessoa voltar, voltam iguais);
+  - tem o horário combinado tirado da agenda.
+  Os pagamentos e as aulas que fez continuam no histórico. Os lembretes automáticos do servidor já ignoravam quem saiu.
+- **Apagar cadastro (repetido ou feito por engano):** Editar cadastro → "Apagar cadastro". Mostra se existe outro cadastro igual. Apaga a ficha, a matrícula, a inscrição, os aceites, a caixa de avisos e o horário combinado. Só apaga se não houver histórico (pagamento, aviso de pagamento, aula na chamada, troca de pontos); com histórico, oferece "Marcar que saiu".
+- **Inscrição repetida:** uma inscrição nova é marcada "repetida" quando a mesma pessoa já é aluna da mesma atividade ou quando chegou outra igual antes. "Mesma pessoa" quer dizer mesmo CPF, ou mesmo nome com o mesmo WhatsApp ou a mesma data de nascimento.
+  - Na lista, o botão vira "Descartar".
+  - Na ficha aparece "Parece repetida", com "Descartar" e "Confirmar mesmo assim".
+  - Toda inscrição nova pode ser descartada (teste, engano), e os dados dela saem do app.
+- Testes: `fonte/teste-saiu-apagar-v23.js` (24) e `fonte/teste-saiu-combinado-v23.js` (4).

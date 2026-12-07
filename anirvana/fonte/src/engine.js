@@ -366,6 +366,7 @@ const alunoPor = (S,id) => S.alunos.find(a => a.id === id);
 function presencasDoAluno(S, aid){ return S.presencas.filter(p => p.a === aid).map(p => ({...p, aula:S.aulas[p.s]})).filter(p => p.aula).sort((a,b) => a.aula.d < b.aula.d ? 1 : -1); }
 function ultimaVinda(S, aid){ const p = presencasDoAluno(S, aid)[0]; return p ? p.aula.d : null; }
 function freqStatus(S, a){
+  if (saiu(a)) return {st:'ok', dias:null, txt:'Saiu do Espaço'};
   const turma = a.mats.some(m => m.turmas.some(t => ATIV[TURMA[t].atv].turma));
   if (!turma) return {st:'ok', dias:null, txt:'Hora marcada'};
   const u = ultimaVinda(S, a.id);
@@ -375,6 +376,8 @@ function freqStatus(S, a){
   if (dias > 7)    return {st:'warn', dias, txt:`Sem vir há ${dias} dias`};
   return {st:'ok', dias, txt: dias === 0 ? 'Veio hoje' : dias === 1 ? 'Veio ontem' : `Veio há ${dias} dias`};
 }
+/* aluno que saiu do Espaço (cadastro → Situação → Saiu do Espaço): some das listas, da chamada e das cobranças; o histórico fica */
+const saiu = a => !!a && a.status === 'inativo';
 function statusPagamento(S, a, m, mes = MES_ATUAL){
   const pg = S.pagamentos.find(p => p.mat === m.id && cobre(p, mes));
   const venc = `${mes}-${pad(Math.min(m.venc,28))}`;
@@ -382,6 +385,7 @@ function statusPagamento(S, a, m, mes = MES_ATUAL){
   if (pg) return {st:'pago', pg, venc, txt: (pg.meses || 1) > 1 ? `Pacote de ${pg.meses} meses pago em ${dataBR(pg.d)} (até ${nomeMes(somaMes(pg.mes, pg.meses - 1)).toLowerCase()})` : `Pago em ${dataBR(pg.d)}`};
   const av_ = (S.avisosPag || []).find(x => x.mat === m.id && x.mes === mes && x.estado === 'aguardando');
   if (av_) return {st:'analise', aviso:av_, venc, txt:`Avisou que pagou em ${dataBR(av_.d)} · ${av_.metodo === 'cartao' ? 'cartão' : 'Pix'} · falta a administração confirmar`};
+  if (saiu(a)) return {st:'cancelado', venc, txt:`Saiu do Espaço${a.saiuEm ? ' em ' + dataBR(a.saiuEm) : ''}`};
   if (m.status === 'cancelado') return {st:'cancelado', venc, txt:`Cancelado em ${dataBR(m.fim || HOJE_ISO)}`};
   if (m.status === 'pausado') return {st:'pausado', venc, txt:'Plano pausado'};
   if (a && a.desde > venc){ const d0 = pd(venc); const prox = iso(new Date(d0.getFullYear(), d0.getMonth()+1, Math.min(m.venc,28))); return {st:'avencer', venc:prox, dias:diasEntre(HOJE, pd(prox)), txt:`Primeira cobrança ${dataBR(prox)}`}; }
@@ -399,10 +403,10 @@ function proximaCobranca(S, m){
 }
 function alunosVisiveis(S, instrId){
   const p = PESSOA[instrId];
-  return S.alunos.filter(a => a.mats.some(m => (m.instr ? m.instr === instrId : p.atvs.includes(m.atv) && ATIV[m.atv].vis === 'todos')));
+  return S.alunos.filter(a => !saiu(a) && a.mats.some(m => (m.instr ? m.instr === instrId : p.atvs.includes(m.atv) && ATIV[m.atv].vis === 'todos')));
 }
 function turmasDoInstr(instrId){ return TURMAS.filter(t => t.instr === instrId); }
-function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
+function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
 
 /* ---------- receitas por atividade no mês ---------- */
 function receitaMes(S, mes){

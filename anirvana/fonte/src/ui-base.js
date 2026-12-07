@@ -56,7 +56,9 @@ function ligarAtividades(){
   const aj = S.turmaAjuste || {};
   const todas = [...BASE.turmasLista.map(t => ({...t})), ...S.turmasNovas.map(t => ({...t}))].map(t => aj[t.id] ? {...t, ...aj[t.id]} : t);
   Object.keys(TURMA).forEach(k => delete TURMA[k]); todas.forEach(t => { TURMA[t.id] = t; });
-  TURMAS.splice(0, TURMAS.length, ...todas.filter(t => !S.turmasFora.includes(t.id) && ATIV[t.atv]).sort((a, b) => ordemTurma(a) - ordemTurma(b)));
+  /* horário combinado de quem saiu do Espaço não fica na agenda da professora */
+  const saiuDaTurma = t => !!t.aluno && (S.alunos || []).some(a => a.id === t.aluno && a.status === 'inativo');
+  TURMAS.splice(0, TURMAS.length, ...todas.filter(t => !S.turmasFora.includes(t.id) && ATIV[t.atv] && !saiuDaTurma(t)).sort((a, b) => ordemTurma(a) - ordemTurma(b)));
 }
 ligarCats();
 ligarAtividades();

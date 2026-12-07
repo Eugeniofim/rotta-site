@@ -1,0 +1,20 @@
+// v23: horário combinado (particular) de quem saiu some da agenda; volta quando a pessoa volta
+const { chromium } = require('playwright');
+const ok = [], falhas = [], erros = []; const conf = (c, t) => (c ? ok : falhas).push(t);
+(async () => { const b = await chromium.launch(); const c = await b.newContext({viewport:{width:390, height:844}}); await c.route('**/*supabase.co/**', r => r.abort());
+  const p = await c.newPage(); p.on('pageerror', e => erros.push(e.message));
+  await p.goto('file:///home/user/anirvana-app/dist/anirvana/index.html'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('anirvana_sessao', JSON.stringify({token:'x', papel:'dono', quem:'dessa', nome:'Andressa'})); localStorage.setItem('anirvana_emdia', 'true'); });
+  await p.reload(); await p.waitForTimeout(400);
+  await p.evaluate(() => { const pr = EQUIPE.find(x => x.atvs.includes('particular'));
+    S.alunos.push({id:'aP9', nome:'Ciclana Teste', desde:HOJE_ISO, status:'ativo', tel:'41900000000', ficha:{form:'yoga', respostas:{}}, mats:[{id:'aP9-0', atv:'particular', planoPart:'1x', turmas:['cb-aP9-0-21000'], instr:pr.id, venc:10, status:'ativo', metodo:'pix'}]});
+    S.turmasNovas.push({id:'cb-aP9-0-21000', atv:'particular', dia:2, h:'10:00', instr:pr.id, sala:'Casa 1', aluno:'aP9', nome:'Particular · Ciclana'}); ligarAtividades(); ligarEquipe(); salvar(); });
+  conf(await p.evaluate(() => TURMAS.some(t => t.id === 'cb-aP9-0-21000')), 'antes: aula combinada na agenda');
+  await p.evaluate(() => { folhaEditarAluno('aP9'); document.querySelector('.opt[data-grp="eaSt"][data-v="inativo"]').click(); $('#fEdAluno').requestSubmit(); }); await p.waitForTimeout(150);
+  conf(await p.evaluate(() => !TURMAS.some(t => t.id === 'cb-aP9-0-21000') && S.turmasNovas.some(t => t.id === 'cb-aP9-0-21000')), 'saiu: some da agenda (o horário fica guardado)');
+  await p.evaluate(() => { folhaEditarAluno('aP9'); document.querySelector('.opt[data-grp="eaSt"][data-v="ativo"]').click(); $('#fEdAluno').requestSubmit(); }); await p.waitForTimeout(150);
+  conf(await p.evaluate(() => TURMAS.some(t => t.id === 'cb-aP9-0-21000')), 'voltou: a aula combinada volta para a agenda');
+  await p.evaluate(() => { fecharFolha(); folhaApagarAluno('aP9'); document.querySelector('[data-act="confirmarApagarAluno"]').click(); }); await p.waitForTimeout(150);
+  conf(await p.evaluate(() => !TURMAS.some(t => t.id === 'cb-aP9-0-21000') && !S.turmasNovas.some(t => t.id === 'cb-aP9-0-21000')), 'apagado: o horário combinado sai junto');
+  await c.close(); await b.close();
+  console.log('OK', ok.length, '\nFALHAS', JSON.stringify(falhas, null, 1), '\nERROS', JSON.stringify([...new Set(erros)]));
+})();

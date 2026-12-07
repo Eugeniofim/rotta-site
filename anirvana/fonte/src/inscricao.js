@@ -138,11 +138,19 @@ function blocoFicha(a, modo){
 }
 
 /* ---------- administração: inscrições novas ---------- */
+/* a mesma pessoa já é aluna da mesma atividade, ou mandou a mesma inscrição duas vezes */
+function inscRepetida(i){
+  const d = i.dados, todas = S.inscricoes || [];
+  const aluno = S.alunos.find(a => !saiu(a) && a.mats.some(m => m.atv === d.atv && m.status !== 'cancelado') && mesmaPessoa(d, a));
+  if (aluno) return {aluno};
+  const antes = todas.slice(0, todas.indexOf(i)).find(j => j.estado === 'nova' && j.dados.atv === d.atv && mesmaPessoa(d, j.dados));
+  return antes ? {insc:antes} : null;
+}
 function cardInscricoes(){
   const novas = (S.inscricoes || []).filter(i => i.estado === 'nova');
   return `<div class="card" style="border-top:4px solid var(--sol)"><div class="card-h"><div><h3>Novas inscrições</h3><span class="sub">${novas.length ? `${novas.length} esperando confirmação` : 'Nenhuma esperando'}</span></div>
     <div class="row wrap"><button class="btn sec sm" data-act="linkInscricao">${ic('copy','sm')}Link da inscrição</button><button class="btn ghost sm" data-act="importarForms">${ic('layers','sm')}Importar do Google Forms</button><button class="btn ghost sm" data-act="formsEditar">${ic('pencil','sm')}Editar formulários</button></div></div>
-    <div class="list">${novas.map(i => { const x = i.dados; return `<div class="li">${av(x.nome)}<div class="main-c"><span class="t">${escapeH(x.nome)}${i.origem === 'forms' ? ' <span class="tag">Google Forms</span>' : ''}${(x.conferir || []).length ? ' <span class="tag warn">conferir</span>' : ''}</span><span class="s">${ATIV[x.atv]?.nome || x.atv}${x.plano && x.atv === 'yoga' ? ' · ' + x.plano : ''} · ${dataBR(i.d)}${x.respNome && FORMULARIOS[formDe(x.atv)].crianca ? ' · resp. ' + escapeH(x.respNome) : ''}${x.experimental ? ' · quer aula experimental' : ''}</span></div><div class="end"><button class="btn ghost sm" data-act="verInscricao" data-v="${i.id}">Ver ficha</button><button class="btn pri sm" data-act="confirmarInscricao" data-v="${i.id}">Confirmar</button></div></div>`; }).join('') || '<p class="small muted">Quando alguém se inscrever pelo link, aparece aqui com a ficha completa.</p>'}</div></div>`;
+    <div class="list">${novas.map(i => { const x = i.dados; return `<div class="li">${av(x.nome)}<div class="main-c"><span class="t">${escapeH(x.nome)}${i.origem === 'forms' ? ' <span class="tag">Google Forms</span>' : ''}${(x.conferir || []).length ? ' <span class="tag warn">conferir</span>' : ''}${inscRepetida(i) ? ' <span class="tag warn">repetida</span>' : ''}</span><span class="s">${ATIV[x.atv]?.nome || x.atv}${x.plano && x.atv === 'yoga' ? ' · ' + x.plano : ''} · ${dataBR(i.d)}${x.respNome && FORMULARIOS[formDe(x.atv)].crianca ? ' · resp. ' + escapeH(x.respNome) : ''}${x.experimental ? ' · quer aula experimental' : ''}</span></div><div class="end"><button class="btn ghost sm" data-act="verInscricao" data-v="${i.id}">Ver ficha</button>${inscRepetida(i) ? `<button class="btn sec sm" data-act="descartarInsc" data-v="${i.id}">${ic('trash-2','sm')}Descartar</button>` : `<button class="btn pri sm" data-act="confirmarInscricao" data-v="${i.id}">Confirmar</button>`}</div></div>`; }).join('') || '<p class="small muted">Quando alguém se inscrever pelo link, aparece aqui com a ficha completa.</p>'}</div></div>`;
 }
 function folhaImportar(){
   abrirFolha(`${folhaCab('Importar do Google Forms', 'Para trazer quem já se inscreveu pelos formulários antigos')}
@@ -284,6 +292,15 @@ function folhaRelatorioImport(rel, atv){
     <div class="sheet-foot"><button class="btn pri" data-act="fecharImport">${ic('check')}Ver as inscrições</button></div>
   </div>`);
 }
+function folhaDescartarInsc(id){
+  const i = (S.inscricoes || []).find(x => x.id === id); if (!i) return;
+  const x = i.dados, r = inscRepetida(i);
+  abrirFolha(`${folhaCab(`Descartar a inscrição de ${escapeH(String(x.nome || '').split(' ')[0])}?`, `${escapeH(ATIV[x.atv]?.nome || x.atv)} · ${dataBR(i.d)}`)}<div class="stack">
+    ${r ? `<div class="alert pri"><span class="ib">${ic('users')}</span><div><div class="t">${r.aluno ? `${escapeH(r.aluno.nome)} já é aluno de ${escapeH(ATIV[x.atv]?.curto || x.atv)}` : 'Chegou outra inscrição igual antes desta'}</div><div class="s">${r.aluno ? `Desde ${dataBR(r.aluno.desde)}. O cadastro dela continua como está.` : `Em ${dataBR(r.insc.d)}. A outra continua esperando confirmação.`}</div></div></div>` : ''}
+    <p class="small">Use para inscrição <b>repetida</b>, teste ou engano. Os dados desta inscrição saem do app. Não dá para desfazer.</p>
+    <div class="sheet-foot"><button class="btn sec" data-act="verInscricao" data-v="${i.id}">Voltar</button><button class="btn pri" data-act="confirmarDescarte" data-v="${i.id}" style="background:var(--bad)">${ic('trash-2')}Descartar</button></div>
+  </div>`);
+}
 function confirmarInscricao(id){
   const i = S.inscricoes.find(x => x.id === id), d = i.dados, F = FORMULARIOS[formDe(d.atv)];
   const aid = 'a' + novoId(), plano = d.atv === 'yoga' ? (PLANOS_MENSAIS.includes(d.plano) || ehPlataforma(d.plano) ? d.plano : '2x') : null, crianca = F.crianca || ehMenor(d);
@@ -308,7 +325,7 @@ function confirmarInscricao(id){
 
 /* ---------- administração: tela de inscrições (botão no topo) ---------- */
 function vInscricoes(){
-  const ok = (S.inscricoes || []).filter(i => i.estado === 'confirmada').slice(-8).reverse();
+  const ok = (S.inscricoes || []).filter(i => i.estado === 'confirmada' && alunoPor(S, i.aluno)).slice(-8).reverse();
   return `<div class="pagehead"><div><h1>Inscrições</h1><p>Quem quer começar no Espaço. Confirme a matrícula e a ficha vai direto para a professora.</p></div>
     <button class="btn sol" data-act="inscricaoBalcao">${ic('user-plus')}Nova inscrição</button></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))">

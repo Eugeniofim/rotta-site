@@ -17,7 +17,7 @@ function vAdmin(){
 function vAdminInicio(){
   const b = balancoMes(S, MES_ATUAL);
   let devidos = 0, pagos = 0;
-  S.alunos.forEach(a => a.mats.forEach(m => { if (m.status !== 'ativo' || a.desde > HOJE_ISO) return; devidos++; if (statusPagamento(S,a,m).st === 'pago') pagos++; }));
+  S.alunos.forEach(a => a.mats.forEach(m => { if (m.status !== 'ativo' || a.desde > HOJE_ISO || saiu(a)) return; devidos++; if (statusPagamento(S,a,m).st === 'pago') pagos++; }));
   const contas = contasDoMes(S, MES_ATUAL), cPagas = contas.filter(c => c.pago).length;
   const aulasMes = Object.values(S.aulas).filter(a => mesDe(a.d) === MES_ATUAL), feitas = aulasMes.filter(a => a.feita).length;
   const diasFalta = diasEntre(HOJE, pd(fimDoMes(MES_ATUAL)));
@@ -292,13 +292,16 @@ function vEscola(){
 }
 function vEscolaAlunos(){
   const q = UI.busca.trim().toLowerCase();
-  const lista = S.alunos.filter(a => (!q || a.nome.toLowerCase().includes(q)) && (UI.escAtv === 'todas' || a.mats.some(m => m.atv === UI.escAtv)));
-  const atvs = Object.keys(ATIV).filter(k => S.alunos.some(a => a.mats.some(m => m.atv === k)));
+  const ficam = S.alunos.filter(a => !saiu(a)), sairam = S.alunos.filter(saiu);
+  if (UI.escAtv === 'sairam' && !sairam.length) UI.escAtv = 'todas';
+  const lista = (UI.escAtv === 'sairam' ? sairam : ficam).filter(a => (!q || a.nome.toLowerCase().includes(q)) && (UI.escAtv === 'todas' || UI.escAtv === 'sairam' || a.mats.some(m => m.atv === UI.escAtv)));
+  const atvs = Object.keys(ATIV).filter(k => ficam.some(a => a.mats.some(m => m.atv === k)));
   return `${cardInscricoes()}<div class="card">
-    <div class="row wrap" style="margin-bottom:10px"><input class="inp" style="max-width:360px" id="busca" placeholder="Buscar aluno" value="${escapeH(UI.busca)}" data-act-in="busca" aria-label="Buscar aluno"><span class="small muted">${lista.length} de ${S.alunos.length} alunos</span></div>
-    <div class="chips" style="margin-bottom:6px">${['todas',...atvs].map(k => `<button class="chip ${UI.escAtv===k?'on':''}" data-act="escAtv" data-v="${k}">${k==='todas'?'Todas':ATIV[k].curto} <span class="n">${k==='todas'?S.alunos.length:S.alunos.filter(a=>a.mats.some(m=>m.atv===k)).length}</span></button>`).join('')}</div>
+    <div class="row wrap" style="margin-bottom:10px"><input class="inp" style="max-width:360px" id="busca" placeholder="Buscar aluno" value="${escapeH(UI.busca)}" data-act-in="busca" aria-label="Buscar aluno"><span class="small muted">${UI.escAtv === 'sairam' ? `${lista.length} ${lista.length === 1 ? 'saiu' : 'saíram'} do Espaço` : `${lista.length} de ${ficam.length} alunos`}</span></div>
+    <div class="chips" style="margin-bottom:6px">${['todas',...atvs].map(k => `<button class="chip ${UI.escAtv===k?'on':''}" data-act="escAtv" data-v="${k}">${k==='todas'?'Todas':ATIV[k].curto} <span class="n">${k==='todas'?ficam.length:ficam.filter(a=>a.mats.some(m=>m.atv===k)).length}</span></button>`).join('')}${sairam.length ? `<button class="chip ${UI.escAtv==='sairam'?'on':''}" data-act="escAtv" data-v="sairam">Saíram do Espaço <span class="n">${sairam.length}</span></button>` : ''}</div>
     <div class="list">${lista.map(a => { const f = freqStatus(S,a); const sts = a.mats.map(m => statusPagamento(S,a,m).st); const pior = sts.includes('atrasado') ? 'atrasado' : sts.includes('avencer') ? 'avencer' : sts.includes('pausado') ? 'pausado' : 'pago';
-      return `<div class="li tap" data-act="verAluno" data-v="${a.id}" role="button" tabindex="0">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${a.mats.map(nomePlano).join(' + ')} · desde ${dataBR(a.desde)}/${a.desde.slice(2,4)}</span></div><div class="end">${pillPag(pior)}${pillFreq(f)}</div></div>`; }).join('')}</div></div>`;
+      return `<div class="li tap" data-act="verAluno" data-v="${a.id}" role="button" tabindex="0">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${a.mats.map(nomePlano).join(' + ')} · desde ${dataBR(a.desde)}/${a.desde.slice(2,4)}</span></div><div class="end">${saiu(a) ? `<span class="pill neu">${ic('log-out')}saiu${a.saiuEm ? ' em ' + dataBR(a.saiuEm) : ''}</span>` : pillPag(pior) + pillFreq(f)}</div></div>`; }).join('') || `<p class="small muted">${UI.escAtv === 'sairam' ? 'Ninguém saiu do Espaço.' : 'Nenhum aluno por aqui.'}</p>`}</div>
+    ${UI.escAtv === 'sairam' ? '<p class="tiny muted" style="margin-top:8px">Quem saiu não entra na chamada nem nas cobranças. Para voltar: abra a ficha → Editar cadastro → Aluno do Espaço.</p>' : ''}</div>`;
 }
 function vGrade(meu){
   const dias = [1,2,3,4,5,6];

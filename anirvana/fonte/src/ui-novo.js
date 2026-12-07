@@ -79,9 +79,9 @@ function proximosEnvios(){
   const Q = id => regraAviso(id).q || {};
   if (!semAula(HOJE_ISO)) TURMAS.filter(t => t.dia === HOJE.getDay() && vale(t, HOJE_ISO)).forEach(t => { const [h,m] = t.h.split(':').map(Number), ant = Q('lembrete').h * 60; if (h*60+m - ant > agoraMin){ const n = matriculadosNaTurma(S, t.id).length, x = h*60 + m - ant; if (n) out.push({quando:`hoje ${pad(Math.floor(x/60))}:${pad(x%60)}`, regra:'lembrete', txt:`${nomeTurma(t)} ${t.h} · ${n} ${n===1?'aluno':'alunos'}`}); } });
   const alvo = addD(HOJE, Q('vence').d + 1);
-  const vencem = S.alunos.filter(a => a.mats.some(m => m.status === 'ativo' && !ehPlataforma(m.plano) && Math.min(m.venc,28) === alvo.getDate()));
+  const vencem = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status === 'ativo' && !ehPlataforma(m.plano) && Math.min(m.venc,28) === alvo.getDate()));
   if (vencem.length) out.push({quando:`amanhã ${pad(Q('vence').hora)}:00`, regra:'vence', txt:vencem.map(a => a.nome.split(' ')[0]).join(', ')});
-  const sumidos = S.alunos.map(a => ({a, f:freqStatus(S,a)})).filter(x => x.f.dias === Q('saudade').d);
+  const sumidos = S.alunos.filter(a => !saiu(a)).map(a => ({a, f:freqStatus(S,a)})).filter(x => x.f.dias === Q('saudade').d);
   if (sumidos.length) out.push({quando:`amanhã ${pad(Q('saudade').hora)}:00`, regra:'saudade', txt:sumidos.map(x => x.a.nome.split(' ')[0]).join(', ')});
   proximosSemAula(Q('feriado').d + 7).forEach(f => { const n = TURMAS.filter(t => t.dia === pd(f.d).getDay() && !t.aluno).reduce((s, t) => s + matriculadosNaTurma(S, t.id).length, 0); if (n) out.push({quando:`${dataBR(iso(addD(pd(f.d), -Q('feriado').d)))} ${pad(Q('feriado').hora)}:00`, regra:'feriado', txt:`${f.nome} · ${n} alunos sem aula`}); });
   (S.eventos || []).filter(e => e.data > HOJE_ISO && e.inscritos.length).forEach(e => out.push({quando:`${dataBR(iso(addD(pd(e.data), -Q('evento').d)))} ${pad(Q('evento').hora)}:00`, regra:'evento', txt:`${e.nome} · ${e.inscritos.length} inscritos`}));
@@ -89,8 +89,8 @@ function proximosEnvios(){
 }
 function vAvisos(cab = true){
   const comPush = Object.values(S.pontosAcoes || {}).filter(x => x.notif).length;
-  const comWhats = S.alunos.filter(a => (((S.consent || {})[a.id] || {whatsapp:true}).whatsapp)).length;
-  const comEmail = S.alunos.filter(a => a.email).length;
+  const comWhats = S.alunos.filter(a => !saiu(a) && (((S.consent || {})[a.id] || {whatsapp:true}).whatsapp)).length;
+  const comEmail = S.alunos.filter(a => !saiu(a) && a.email).length;
   const prox = proximosEnvios();
   return `${cab ? '<div class="pagehead"><div><h1>Avisos automáticos</h1><p>O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p></div></div>' : '<p class="small muted" style="margin-top:-6px">O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p>'}
   ${VALENDO ? `<div class="card"><div class="card-h"><div><h3>O que o app mandou</h3><span class="sub">Avisos no celular e e-mails que saíram sozinhos. WhatsApp continua pelos botões de WhatsApp do app.</span></div></div><div id="histCarteiro"><p class="small muted">Carregando…</p></div></div>` : ''}
@@ -155,7 +155,7 @@ const ALVOS = {
 const ICONES_EV = [['coffee','Café'],['sun','Sol'],['music','Música'],['flower-2','Flor'],['moon','Lua'],['leaf','Natureza'],['heart','Coração'],['sparkles','Festa']];
 UI.div = {vis:'escrever', alvo:'todos', canais:['push','whatsapp']};
 const alcance = (alvo, canais) => {
-  const al = S.alunos.filter(a => a.mats.some(m => m.status !== 'cancelado') && ALVOS[alvo].f(a));
+  const al = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado') && ALVOS[alvo].f(a));
   const c = {
     push: al.filter(a => ((S.pontosAcoes || {})[a.id] || {}).notif),
     whatsapp: al.filter(a => ((S.consent || {})[a.id] || {}).whatsapp),
@@ -681,7 +681,7 @@ function alvosAviso(){
 }
 function destinatarios(alvo){
   if (alvo === 'equipe') return {equipe:EQUIPE.slice(), alunos:[]};
-  const al = S.alunos.filter(a => a.mats.some(m => m.status !== 'cancelado'));
+  const al = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado'));
   if (alvo === 'todos') return {equipe:[], alunos:al};
   if (alvo === 'sumidos') return {equipe:[], alunos:al.filter(a => freqStatus(S, a).st !== 'ok')};
   if (alvo.startsWith('atv:')){ const k = alvo.slice(4); return {equipe:[], alunos:al.filter(a => a.mats.some(m => m.atv === k && m.status !== 'cancelado'))}; }
@@ -813,16 +813,66 @@ function folhaEditarAluno(aid){
       <div class="field"><label for="eaRespTel">WhatsApp do responsável</label><input class="inp num" id="eaRespTel" type="tel" inputmode="tel" value="${escapeH(a.respTel || '')}"></div>
     </div>
     <div class="field"><label for="eaObs">Observação</label><input class="inp" id="eaObs" maxlength="160" value="${escapeH(a.obs || '')}"></div>
-    <div class="field"><label>Situação</label><div class="optgrid">${[['ativo','Aluno do Espaço'],['inativo','Saiu do Espaço']].map(([k, l]) => `<button type="button" class="opt ${st === k ? 'on' : ''}" data-act="opt" data-grp="eaSt" data-v="${k}"><span>${l}</span></button>`).join('')}</div><input type="hidden" id="eaSt" value="${st}"><span class="help">Quem saiu some das listas e da chamada. O histórico fica.</span></div>
+    <div class="field"><label>Situação</label><div class="optgrid">${[['ativo','Aluno do Espaço'],['inativo','Saiu do Espaço']].map(([k, l]) => `<button type="button" class="opt ${st === k ? 'on' : ''}" data-act="opt" data-grp="eaSt" data-v="${k}"><span>${l}</span></button>`).join('')}</div><input type="hidden" id="eaSt" value="${st}"><span class="help">Quem saiu some da lista de alunos, da chamada e das cobranças. Os pagamentos e as aulas que fez continuam no histórico.</span></div>
     <span class="help">A data de nascimento e o WhatsApp são o login do aluno no app.</span>
+    <button type="button" class="btn ghost sm" data-act="apagarAluno" data-v="${a.id}" style="justify-self:start;color:var(--bad)">${ic('trash-2','sm')}Apagar cadastro (repetido ou feito por engano)</button>
     <div class="sheet-foot"><button type="button" class="btn sec" data-act="verAluno" data-v="${a.id}">Voltar</button><button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
   </form>`);
+}
+/* ---------- apagar um cadastro repetido ou feito por engano ----------
+   Só quando não tem histórico (pagamento, aviso de pagamento, aula na chamada, troca de pontos).
+   Com histórico, o certo é "Saiu do Espaço": some das listas e o histórico fica. */
+const normNome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+/* mesma pessoa: mesmo primeiro nome + (mesmo CPF ou mesmo WhatsApp), ou nome inteiro igual + mesma data de nascimento.
+   Só CPF ou só WhatsApp não basta: irmãos costumam vir com o CPF e o celular da mãe */
+function mesmaPessoa(x, y){
+  const dg = s => String(s || '').replace(/\D/g, ''), n1 = normNome(x.nome), n2 = normNome(y.nome);
+  if (!n1 || n1.split(' ')[0] !== n2.split(' ')[0]) return false;
+  const cpf = dg(x.cpf), tel = dg(x.tel || x.respTel).slice(-11);
+  return (cpf.length === 11 && dg(y.cpf) === cpf) || (tel.length >= 10 && dg(y.tel || y.respTel).slice(-11) === tel) || (n1 === n2 && !!x.nasc && x.nasc === y.nasc);
+}
+function historicoAluno(aid){
+  return {pag:S.pagamentos.filter(p => p.a === aid).length, aviso:(S.avisosPag || []).filter(x => x.a === aid).length,
+    aulas:(S.presencas || []).filter(p => p.a === aid).length, trocas:(S.trocas || []).filter(t => t.a === aid).length};
+}
+function folhaApagarAluno(aid){
+  const a = alunoPor(S, aid); if (!a) return;
+  const h = historicoAluno(aid), tem = h.pag + h.aviso + h.aulas + h.trocas, gemeos = S.alunos.filter(x => x.id !== aid && mesmaPessoa(a, x));
+  const partes = [h.pag && `${h.pag} ${h.pag === 1 ? 'pagamento' : 'pagamentos'}`, h.aviso && `${h.aviso} ${h.aviso === 1 ? 'aviso de pagamento' : 'avisos de pagamento'}`, h.aulas && `${h.aulas} ${h.aulas === 1 ? 'aula na chamada' : 'aulas na chamada'}`, h.trocas && `${h.trocas} ${h.trocas === 1 ? 'troca de pontos' : 'trocas de pontos'}`].filter(Boolean);
+  abrirFolha(`${folhaCab(`Apagar o cadastro de ${escapeH(a.nome.split(' ')[0])}?`, escapeH(a.nome))}<div class="stack">
+    ${gemeos.length ? `<div class="alert pri"><span class="ib">${ic('users')}</span><div><div class="t">Tem outro cadastro igual</div><div class="s">${gemeos.map(x => `${escapeH(x.nome)} · ${x.mats.map(nomePlano).join(' + ')} · desde ${dataBR(x.desde)}`).join('<br>')}<br>Esse outro continua como está.</div></div></div>` : ''}
+    ${tem ? `<div class="alert warn"><span class="ib">${ic('circle-alert')}</span><div><div class="t">Esse cadastro tem histórico</div><div class="s">${partes.join(', ')}. Para não perder as contas, ele não pode ser apagado. Marque "Saiu do Espaço": some da lista de alunos, da chamada e das cobranças, e o histórico fica.${h.pag ? ' Se o pagamento foi lançado no cadastro errado, apague o pagamento primeiro (ficha → toque no pagamento → Apagar).' : ''}</div></div></div>
+      <div class="sheet-foot"><button class="btn sec" data-act="editarAluno" data-v="${a.id}">Voltar</button><button class="btn pri" data-act="marcarSaiu" data-v="${a.id}">${ic('log-out')}Marcar que saiu</button></div>`
+    : `<p class="small">Use para cadastro <b>repetido</b> ou feito <b>por engano</b>. Sai do app a ficha, a matrícula, a inscrição e os aceites desse cadastro. Não dá para desfazer.</p>
+      <div class="sheet-foot"><button class="btn sec" data-act="editarAluno" data-v="${a.id}">Voltar</button><button class="btn pri" data-act="confirmarApagarAluno" data-v="${a.id}" style="background:var(--bad)">${ic('trash-2')}Apagar cadastro</button></div>`}
+  </div>`);
+}
+function apagarAluno(aid){
+  const a = alunoPor(S, aid); if (!a) return;
+  const h = historicoAluno(aid); if (h.pag + h.aviso + h.aulas + h.trocas){ folhaApagarAluno(aid); return; }
+  S.alunos = S.alunos.filter(x => x.id !== aid);
+  ['consent', 'pontosAcoes'].forEach(k => { if (S[k]) delete S[k][aid]; });
+  if (S.caixa) delete S.caixa['a:' + aid];
+  S.inscricoes = (S.inscricoes || []).filter(i => i.aluno !== aid);
+  if ((S.turmasNovas || []).some(t => t.aluno === aid)){ S.turmasNovas = S.turmasNovas.filter(t => t.aluno !== aid); ligarAtividades(); ligarEquipe(); }
+  if (UI.who && UI.who.aluno === aid) UI.who.aluno = null;
+  salvar(); fecharFolha(); reRender(); avisar(`Cadastro de ${a.nome.split(' ')[0]} apagado`, 'trash-2');
+}
+/* saiu do Espaço: as matrículas param (e voltam como estavam se a pessoa voltar) */
+function marcarSaida(a, st){
+  const antes = a.status === 'inativo' ? 'inativo' : 'ativo';
+  a.status = st;
+  if (st === 'inativo' && antes !== 'inativo'){ a.saiuEm = HOJE_ISO; a.mats.forEach(m => { if (m.status !== 'cancelado'){ m.saiuDe = m.status || 'ativo'; m.status = 'cancelado'; m.fim = HOJE_ISO; } }); }
+  if (st !== 'inativo' && antes === 'inativo'){ delete a.saiuEm; a.mats.forEach(m => { if (m.saiuDe){ m.status = m.saiuDe; delete m.saiuDe; delete m.fim; } }); }
+  if (st !== antes && (S.turmasNovas || []).some(t => t.aluno === a.id)){ ligarAtividades(); ligarEquipe(); }
 }
 function gravarEdAluno(f){
   const a = alunoPor(S, f.dataset.id); if (!a) return;
   const nome = $('#eaNome').value.trim(); if (!nome){ $('#eaNome').focus(); avisar('Digite o nome', 'circle-alert'); return; }
-  Object.assign(a, {nome, tel:$('#eaTel').value.trim(), nasc:$('#eaNasc').value || '', email:$('#eaEmail').value.trim(), cpf:$('#eaCpf').value.trim(), resp:$('#eaResp').value.trim() || undefined, respTel:$('#eaRespTel').value.trim() || undefined, obs:$('#eaObs').value.trim(), status:$('#eaSt').value});
-  salvar(); reRender(); folhaAluno(a.id); avisar(`Cadastro de ${nome.split(' ')[0]} salvo`, 'check');
+  const st = $('#eaSt').value === 'inativo' ? 'inativo' : 'ativo', mudou = (a.status === 'inativo' ? 'inativo' : 'ativo') !== st;
+  Object.assign(a, {nome, tel:$('#eaTel').value.trim(), nasc:$('#eaNasc').value || '', email:$('#eaEmail').value.trim(), cpf:$('#eaCpf').value.trim(), resp:$('#eaResp').value.trim() || undefined, respTel:$('#eaRespTel').value.trim() || undefined, obs:$('#eaObs').value.trim()});
+  marcarSaida(a, st);
+  salvar(); reRender(); folhaAluno(a.id); avisar(mudou ? (st === 'inativo' ? `${nome.split(' ')[0]} saiu do Espaço: não entra mais na chamada nem nas cobranças` : `${nome.split(' ')[0]} voltou para o Espaço`) : `Cadastro de ${nome} salvo`, mudou && st === 'inativo' ? 'log-out' : 'check');
 }
 /* opções de plano de cada atividade */
 /* horário combinado com o professor (aquarela, particular, violão…): marcado na ficha de cada aluno */
