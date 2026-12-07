@@ -375,7 +375,8 @@ function vSubsAdmin(){
 function folhaAluno(aid, modo='admin'){
   const a = alunoPor(S, aid), f = freqStatus(S, a), pres = presencasDoAluno(S, aid);
   const pags = S.pagamentos.filter(p => p.a === aid).sort((x,y) => x.d < y.d ? 1 : -1).slice(0,6);
-  abrirFolha(`${folhaCab(escapeH(a.nome), `Aluno desde ${dataBR(a.desde)}/${a.desde.slice(0,4)}${a.obs?' · '+escapeH(a.obs):''}`)}
+  const anos = a.nasc ? idade(a.nasc) : null;
+  abrirFolha(`${folhaCab(escapeH(a.nome), `Aluno desde ${dataBR(a.desde)}/${a.desde.slice(0,4)}${a.obs?' · '+escapeH(a.obs):''}${anos !== null && anos < 18 ? ` · ${anos} ${anos === 1 ? 'ano' : 'anos'}` : ''}`)}
   <div class="stack">
     <div class="row wrap">${pillFreq(f)}<span class="sp"></span><span class="small muted">${pres.length} aulas desde agosto</span></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Presença nas últimas 12 semanas</div>${pontosSemanas(aid, 12)}</div>

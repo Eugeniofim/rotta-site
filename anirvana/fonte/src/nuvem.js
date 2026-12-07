@@ -235,7 +235,7 @@ async function sincronizarAoAbrir(){
     if (UI.role) reRender();
     if (SESSAO.papel === 'dono' || SESSAO.papel === 'adm') avisar('Tudo em dia com a nuvem', 'cloud');
   }
-  if (SESSAO && (SESSAO.papel === 'dono' || SESSAO.papel === 'adm')){ try { if (migrarCasas()) reRender(); } catch(e){ console.warn(e); } }
+  if (SESSAO && (SESSAO.papel === 'dono' || SESSAO.papel === 'adm')){ try { if (migrarCasas()) reRender(); } catch(e){ console.warn(e); } try { if (alinharCadastros()) reRender(); } catch(e){ console.warn(e); } }
   nuvemMexeu(); enviarFila(); ligarOrelha();
   if (pushLigadoAqui()) assinarPush(false).catch(() => {});      /* renova: o aviso vai para quem está neste aparelho */
 }

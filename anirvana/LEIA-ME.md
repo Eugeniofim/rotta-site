@@ -165,3 +165,11 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
   - Na ficha aparece "Parece repetida", com "Descartar" e "Confirmar mesmo assim".
   - Toda inscrição nova pode ser descartada (teste, engano), e os dados dela saem do app.
 - Testes: `fonte/teste-saiu-apagar-v23.js` (24) e `fonte/teste-saiu-combinado-v23.js` (4).
+
+## v24 (data de nascimento com o ano errado, 07/12)
+- **O problema:** no celular é fácil acertar o dia e o mês no calendário e deixar o ano de hoje. Duas inscrições chegaram assim. O formulário achou que eram menores: pediu responsável (elas puseram a si mesmas) e a observação ficou "Responsável: … · 0 anos". A administração corrigiu a data no cadastro, mas a ficha da inscrição e a observação continuaram com a data antiga.
+- **O cadastro é a fonte.** Corrigir nome, nascimento, WhatsApp, e-mail ou CPF em "Editar cadastro" corrige também a ficha da inscrição (`alinharCadastro`). A ficha mostra sempre o dado do cadastro. Para adulto, o "responsável" que era a própria pessoa sai.
+- **A idade não fica mais gravada em texto.** A observação guarda só "Responsável: X". A idade da criança aparece no topo da ficha, calculada na hora, e muda sozinha no aniversário.
+- **Cadastros antigos:** quando a administração abre o app (depois de baixar tudo da nuvem), o app acerta uma vez os cadastros com a ficha diferente ou com a idade gravada no texto.
+- **Formulário de inscrição:** a idade aparece embaixo da data de nascimento. Se o ano parece errado, aparece em vermelho "0 anos? Confira o ano de nascimento" e não deixa continuar. O critério: data no futuro; menos de 4 anos nos formulários de adulto; menos de 1 ano nos que aceitam criança. "Editar cadastro" também não aceita essas datas.
+- Teste: `fonte/teste-data-nascimento-v24.js` (14).

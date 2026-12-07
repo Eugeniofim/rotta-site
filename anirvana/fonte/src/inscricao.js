@@ -35,9 +35,11 @@ function campoHTML(c, d){
     <label class="aceite-op"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span>${escapeH(c.op)}</span></label></div>`;
   if (c.tipo === 'check') return `<label class="insc-check"><input type="checkbox" id="${id}" ${(v === '' ? c.padrao : v) ? 'checked' : ''}><span>${escapeH(c.l)}${obr}</span></label>`;
   const attrs = {data:'type="date" data-act-in="inscNasc"', tel:'type="tel" inputmode="tel" placeholder="(41) 9 0000-0000" autocomplete="tel"', email:'type="email" autocomplete="email"', cpf:'inputmode="numeric" placeholder="000.000.000-00" data-act-in="cpf"'}[c.tipo] || `type="text"${c.auto ? ` autocomplete="${c.auto}"` : ''}`;
-  const campo = c.area ? `<textarea class="inp" id="${id}" rows="3">${escapeH(v)}</textarea>` : `<input class="inp" id="${id}" ${attrs} value="${escapeH(v)}">`;
+  const campo = (c.area ? `<textarea class="inp" id="${id}" rows="3">${escapeH(v)}</textarea>` : `<input class="inp" id="${id}" ${attrs} value="${escapeH(v)}">`) + (c.tipo === 'data' && c.k === 'nasc' ? `<span class="help nasc-idade" id="nascIdade">${idadeAviso(v)}</span>` : '');
   return `<div class="field ${c.menor ? 'menor-f' : ''}" ${c.menor && !ehMenor(d) ? 'hidden' : ''}>${lab}${campo}</div>`;
 }
+/* embaixo da data de nascimento: a idade, e um alerta se o ano parece errado */
+const idadeAviso = v => { if (!v) return ''; const i = idade(v); if (v > HOJE_ISO || i === null) return ''; return idadeEstranha(v, formAtual()) ? `<b style="color:var(--bad)">${Math.max(0, i)} ${i === 1 ? 'ano' : 'anos'}? Confira o ano de nascimento.</b>` : `${i} ${i === 1 ? 'ano' : 'anos'}`; };
 /* aquarela e violão: vale a resposta "é menor de idade?"; no yoga, a data de nascimento */
 const ehMenor = d => { if (d.menor === 'sim') return true; if (d.menor === 'nao') return false; const i = idade(d.nasc); return i !== null && i < 18; };
 /* passo do responsável só aparece para menor de idade */
@@ -69,6 +71,7 @@ function inscValida(p){
     else if (c.tipo === 'cpf' && !cpfOk(v)) falta.push('um CPF válido');
     else if (c.tipo === 'tel' && String(v).replace(/\D/g, '').length < 10) falta.push(`${(c.c || 'telefone').toLowerCase()} com DDD`);
     else if (c.tipo === 'data' && v > HOJE_ISO) falta.push('uma data de nascimento válida');
+    else if (c.tipo === 'data' && c.k === 'nasc' && idadeEstranha(v, formAtual())) falta.push(`conferir o ano de nascimento (assim fica com ${Math.max(0, idade(v))} anos)`);
   });
   return falta;
 }
@@ -119,7 +122,8 @@ function folhaTermos(){
 /* ---------- ficha do aluno (administração e professora) ---------- */
 function fichaDe(a){ return a.ficha || {}; }
 function blocoFicha(a, modo){
-  const f = fichaDe(a), F = FORMULARIOS[f.form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)], r = f.respostas || {};
+  const f = fichaDe(a), F = FORMULARIOS[f.form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)], r = {...(f.respostas || {})};
+  if (a.id !== '_') ['nome', 'nasc', 'tel', 'email', 'cpf'].forEach(k => { if (a[k] && k in r) r[k] = a[k]; });   /* o cadastro vale mais */
   const verSaude = modo === 'admin' || f.saudeOk;
   const campos = [...camposTodos(F), CAMPOS_APP.find(c => c.k === 'indicou')];
   const fora = ['nome', 'termos', 'ciente', 'imagem', 'saudeOk', 'priv', 'whats'];
@@ -308,7 +312,7 @@ function confirmarInscricao(id){
   const pAtv = PLANOS_ATV[d.atv] ? (PLANOS_ATV[d.atv][d.plano] ? d.plano : Object.keys(PLANOS_ATV[d.atv])[0]) : null, vAtv = pAtv ? ((S.regras.planosAtv || {})[d.atv] || {})[pAtv] : null;
   const resp = crianca ? d.respNome || '' : '';
   const respostas = Object.fromEntries(Object.entries(d).filter(([k]) => !['atv','plano','modo','turmas','instr','experimental','conferir'].includes(k)));
-  S.alunos.push({id:aid, nome:d.nome, desde:HOJE_ISO, obs: resp ? `Responsável: ${resp}${d.nasc ? ` · ${idade(d.nasc)} anos` : ''}` : '', status:'ativo', tel:d.tel || d.respTel || '', email:d.email || '', nasc:d.nasc || '', cpf:d.cpf || '', resp, respTel: F.crianca ? d.tel : crianca ? d.respTel || '' : '',
+  S.alunos.push({id:aid, nome:d.nome, desde:HOJE_ISO, obs: resp ? `Responsável: ${resp}` : '', status:'ativo', tel:d.tel || d.respTel || '', email:d.email || '', nasc:d.nasc || '', cpf:d.cpf || '', resp, respTel: F.crianca ? d.tel : crianca ? d.respTel || '' : '',
     ficha:{form:F.id, respostas, saudeOk: d.saudeOk !== false, completa: camposForm(F).every(c => !c.obr || c.menor && !crianca || d[c.k])},
     mats:[{id:aid + '-0', atv:d.atv, plano, planoPart:part, planoAtv:pAtv || undefined, online: part ? d.modo === 'online' : undefined, valor: plano ? null : part ? ((S.regras.planosPart || {})[part] ?? PLANOS_PART[part].preco) : vAtv ? vAtv : (+ATIV[d.atv].valor || S.alunos.flatMap(a => a.mats).find(m => m.atv === d.atv)?.valor || 150), turmas:(d.turmas || '').split(',').filter(Boolean), venc:Math.min(28, HOJE.getDate()), metodo:'pix', cartaoFim:null, instr:d.instr || null, status:'ativo', inicio:HOJE_ISO}]});
   (S.consent = S.consent || {})[aid] = {whatsapp: d.whats !== false, imagem: d.imagem === 'sim', whatsappEm: HOJE_ISO, imagemEm: HOJE_ISO};

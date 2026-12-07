@@ -2420,7 +2420,8 @@ function vSubsAdmin(){
 function folhaAluno(aid, modo='admin'){
   const a = alunoPor(S, aid), f = freqStatus(S, a), pres = presencasDoAluno(S, aid);
   const pags = S.pagamentos.filter(p => p.a === aid).sort((x,y) => x.d < y.d ? 1 : -1).slice(0,6);
-  abrirFolha(`${folhaCab(escapeH(a.nome), `Aluno desde ${dataBR(a.desde)}/${a.desde.slice(0,4)}${a.obs?' · '+escapeH(a.obs):''}`)}
+  const anos = a.nasc ? idade(a.nasc) : null;
+  abrirFolha(`${folhaCab(escapeH(a.nome), `Aluno desde ${dataBR(a.desde)}/${a.desde.slice(0,4)}${a.obs?' · '+escapeH(a.obs):''}${anos !== null && anos < 18 ? ` · ${anos} ${anos === 1 ? 'ano' : 'anos'}` : ''}`)}
   <div class="stack">
     <div class="row wrap">${pillFreq(f)}<span class="sp"></span><span class="small muted">${pres.length} aulas desde agosto</span></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Presença nas últimas 12 semanas</div>${pontosSemanas(aid, 12)}</div>
@@ -3494,9 +3495,11 @@ function campoHTML(c, d){
     <label class="aceite-op"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}><span>${escapeH(c.op)}</span></label></div>`;
   if (c.tipo === 'check') return `<label class="insc-check"><input type="checkbox" id="${id}" ${(v === '' ? c.padrao : v) ? 'checked' : ''}><span>${escapeH(c.l)}${obr}</span></label>`;
   const attrs = {data:'type="date" data-act-in="inscNasc"', tel:'type="tel" inputmode="tel" placeholder="(41) 9 0000-0000" autocomplete="tel"', email:'type="email" autocomplete="email"', cpf:'inputmode="numeric" placeholder="000.000.000-00" data-act-in="cpf"'}[c.tipo] || `type="text"${c.auto ? ` autocomplete="${c.auto}"` : ''}`;
-  const campo = c.area ? `<textarea class="inp" id="${id}" rows="3">${escapeH(v)}</textarea>` : `<input class="inp" id="${id}" ${attrs} value="${escapeH(v)}">`;
+  const campo = (c.area ? `<textarea class="inp" id="${id}" rows="3">${escapeH(v)}</textarea>` : `<input class="inp" id="${id}" ${attrs} value="${escapeH(v)}">`) + (c.tipo === 'data' && c.k === 'nasc' ? `<span class="help nasc-idade" id="nascIdade">${idadeAviso(v)}</span>` : '');
   return `<div class="field ${c.menor ? 'menor-f' : ''}" ${c.menor && !ehMenor(d) ? 'hidden' : ''}>${lab}${campo}</div>`;
 }
+/* embaixo da data de nascimento: a idade, e um alerta se o ano parece errado */
+const idadeAviso = v => { if (!v) return ''; const i = idade(v); if (v > HOJE_ISO || i === null) return ''; return idadeEstranha(v, formAtual()) ? `<b style="color:var(--bad)">${Math.max(0, i)} ${i === 1 ? 'ano' : 'anos'}? Confira o ano de nascimento.</b>` : `${i} ${i === 1 ? 'ano' : 'anos'}`; };
 /* aquarela e violão: vale a resposta "é menor de idade?"; no yoga, a data de nascimento */
 const ehMenor = d => { if (d.menor === 'sim') return true; if (d.menor === 'nao') return false; const i = idade(d.nasc); return i !== null && i < 18; };
 /* passo do responsável só aparece para menor de idade */
@@ -3528,6 +3531,7 @@ function inscValida(p){
     else if (c.tipo === 'cpf' && !cpfOk(v)) falta.push('um CPF válido');
     else if (c.tipo === 'tel' && String(v).replace(/\D/g, '').length < 10) falta.push(`${(c.c || 'telefone').toLowerCase()} com DDD`);
     else if (c.tipo === 'data' && v > HOJE_ISO) falta.push('uma data de nascimento válida');
+    else if (c.tipo === 'data' && c.k === 'nasc' && idadeEstranha(v, formAtual())) falta.push(`conferir o ano de nascimento (assim fica com ${Math.max(0, idade(v))} anos)`);
   });
   return falta;
 }
@@ -3578,7 +3582,8 @@ function folhaTermos(){
 /* ---------- ficha do aluno (administração e professora) ---------- */
 function fichaDe(a){ return a.ficha || {}; }
 function blocoFicha(a, modo){
-  const f = fichaDe(a), F = FORMULARIOS[f.form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)], r = f.respostas || {};
+  const f = fichaDe(a), F = FORMULARIOS[f.form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)], r = {...(f.respostas || {})};
+  if (a.id !== '_') ['nome', 'nasc', 'tel', 'email', 'cpf'].forEach(k => { if (a[k] && k in r) r[k] = a[k]; });   /* o cadastro vale mais */
   const verSaude = modo === 'admin' || f.saudeOk;
   const campos = [...camposTodos(F), CAMPOS_APP.find(c => c.k === 'indicou')];
   const fora = ['nome', 'termos', 'ciente', 'imagem', 'saudeOk', 'priv', 'whats'];
@@ -3767,7 +3772,7 @@ function confirmarInscricao(id){
   const pAtv = PLANOS_ATV[d.atv] ? (PLANOS_ATV[d.atv][d.plano] ? d.plano : Object.keys(PLANOS_ATV[d.atv])[0]) : null, vAtv = pAtv ? ((S.regras.planosAtv || {})[d.atv] || {})[pAtv] : null;
   const resp = crianca ? d.respNome || '' : '';
   const respostas = Object.fromEntries(Object.entries(d).filter(([k]) => !['atv','plano','modo','turmas','instr','experimental','conferir'].includes(k)));
-  S.alunos.push({id:aid, nome:d.nome, desde:HOJE_ISO, obs: resp ? `Responsável: ${resp}${d.nasc ? ` · ${idade(d.nasc)} anos` : ''}` : '', status:'ativo', tel:d.tel || d.respTel || '', email:d.email || '', nasc:d.nasc || '', cpf:d.cpf || '', resp, respTel: F.crianca ? d.tel : crianca ? d.respTel || '' : '',
+  S.alunos.push({id:aid, nome:d.nome, desde:HOJE_ISO, obs: resp ? `Responsável: ${resp}` : '', status:'ativo', tel:d.tel || d.respTel || '', email:d.email || '', nasc:d.nasc || '', cpf:d.cpf || '', resp, respTel: F.crianca ? d.tel : crianca ? d.respTel || '' : '',
     ficha:{form:F.id, respostas, saudeOk: d.saudeOk !== false, completa: camposForm(F).every(c => !c.obr || c.menor && !crianca || d[c.k])},
     mats:[{id:aid + '-0', atv:d.atv, plano, planoPart:part, planoAtv:pAtv || undefined, online: part ? d.modo === 'online' : undefined, valor: plano ? null : part ? ((S.regras.planosPart || {})[part] ?? PLANOS_PART[part].preco) : vAtv ? vAtv : (+ATIV[d.atv].valor || S.alunos.flatMap(a => a.mats).find(m => m.atv === d.atv)?.valor || 150), turmas:(d.turmas || '').split(',').filter(Boolean), venc:Math.min(28, HOJE.getDate()), metodo:'pix', cartaoFim:null, instr:d.instr || null, status:'ativo', inicio:HOJE_ISO}]});
   (S.consent = S.consent || {})[aid] = {whatsapp: d.whats !== false, imagem: d.imagem === 'sim', whatsappEm: HOJE_ISO, imagemEm: HOJE_ISO};
@@ -4788,6 +4793,31 @@ function apagarAluno(aid){
   if (UI.who && UI.who.aluno === aid) UI.who.aluno = null;
   salvar(); fecharFolha(); reRender(); avisar(`Cadastro de ${a.nome.split(' ')[0]} apagado`, 'trash-2');
 }
+/* o cadastro é a fonte: a ficha da inscrição acompanha (nome, nascimento, WhatsApp, e-mail, CPF).
+   A idade nunca fica guardada em texto (é calculada na hora). Adulto não tem "responsável" que é ele mesmo
+   (acontece quando o ano de nascimento veio errado na inscrição e o formulário achou que era menor).
+   Devolve true se mudou alguma coisa. */
+function alinharCadastro(a){
+  let mudou = false; const por = (o, k, v) => { if (o[k] !== v){ o[k] = v; mudou = true; } }, tirar = (o, k) => { if (o && k in o){ delete o[k]; mudou = true; } };
+  const r = a.ficha && a.ficha.respostas;
+  if (r) ['nome', 'nasc', 'tel', 'email', 'cpf'].forEach(k => { if (a[k] && k in r && r[k] !== a[k]) por(r, k, a[k]); });
+  const m = /^Responsável: (.*?)(?: · \d+ anos?)?$/.exec(a.obs || '');
+  if (m){
+    const i = idade(a.nasc), F = FORMULARIOS[(a.ficha || {}).form] || {}, dg = s => String(s || '').replace(/\D/g, '').slice(-11);
+    const ele = normNome(m[1]).split(' ')[0] === normNome(a.nome).split(' ')[0] || (!!a.respTel && dg(a.respTel) === dg(a.tel));
+    if (i !== null && i >= 18 && !F.crianca && ele){
+      por(a, 'obs', ''); if (a.resp) por(a, 'resp', ''); if (a.respTel && dg(a.respTel) === dg(a.tel)) por(a, 'respTel', '');
+      if (r){ if (r.menor === 'sim') por(r, 'menor', 'nao'); ['respNome', 'respTel', 'respParentesco'].forEach(k => tirar(r, k)); }
+    } else if (a.obs !== `Responsável: ${m[1]}`) por(a, 'obs', `Responsável: ${m[1]}`);
+  }
+  return mudou;
+}
+/* ao abrir (administração, depois de baixar tudo): acerta os cadastros antigos uma vez */
+function alinharCadastros(){ let n = 0; (S.alunos || []).forEach(a => { if (alinharCadastro(a)) n++; }); if (n) salvar(); return n; }
+/* data de nascimento que não pode ser: futuro, ou idade baixa demais (no celular é fácil deixar o ano de hoje) */
+/* formulário que aceita criança (musicalização, aquarela/violão com "é menor?"): só barra menos de 1 ano; os outros, menos de 4 */
+const aceitaCrianca = F => !!F && (!!F.crianca || camposTodos(F).some(c => c.k === 'menor'));
+const idadeEstranha = (nasc, F) => { const i = idade(nasc); return !!nasc && (nasc > HOJE_ISO || (i !== null && i < (aceitaCrianca(F) ? 1 : 4))); };
 /* saiu do Espaço: as matrículas param (e voltam como estavam se a pessoa voltar) */
 function marcarSaida(a, st){
   const antes = a.status === 'inativo' ? 'inativo' : 'ativo';
@@ -4799,9 +4829,11 @@ function marcarSaida(a, st){
 function gravarEdAluno(f){
   const a = alunoPor(S, f.dataset.id); if (!a) return;
   const nome = $('#eaNome').value.trim(); if (!nome){ $('#eaNome').focus(); avisar('Digite o nome', 'circle-alert'); return; }
+  const nasc = $('#eaNasc').value || '';
+  if (idadeEstranha(nasc, FORMULARIOS[(a.ficha || {}).form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)]) && nasc !== a.nasc){ $('#eaNasc').focus(); avisar(`Confira o ano de nascimento: assim ${nome.split(' ')[0]} ficaria com ${Math.max(0, idade(nasc))} anos`, 'circle-alert'); return; }
   const st = $('#eaSt').value === 'inativo' ? 'inativo' : 'ativo', mudou = (a.status === 'inativo' ? 'inativo' : 'ativo') !== st;
   Object.assign(a, {nome, tel:$('#eaTel').value.trim(), nasc:$('#eaNasc').value || '', email:$('#eaEmail').value.trim(), cpf:$('#eaCpf').value.trim(), resp:$('#eaResp').value.trim() || undefined, respTel:$('#eaRespTel').value.trim() || undefined, obs:$('#eaObs').value.trim()});
-  marcarSaida(a, st);
+  marcarSaida(a, st); alinharCadastro(a);
   salvar(); reRender(); folhaAluno(a.id); avisar(mudou ? (st === 'inativo' ? `${nome.split(' ')[0]} saiu do Espaço: não entra mais na chamada nem nas cobranças` : `${nome.split(' ')[0]} voltou para o Espaço`) : `Cadastro de ${nome} salvo`, mudou && st === 'inativo' ? 'log-out' : 'check');
 }
 /* opções de plano de cada atividade */
@@ -5415,7 +5447,7 @@ async function sincronizarAoAbrir(){
     if (UI.role) reRender();
     if (SESSAO.papel === 'dono' || SESSAO.papel === 'adm') avisar('Tudo em dia com a nuvem', 'cloud');
   }
-  if (SESSAO && (SESSAO.papel === 'dono' || SESSAO.papel === 'adm')){ try { if (migrarCasas()) reRender(); } catch(e){ console.warn(e); } }
+  if (SESSAO && (SESSAO.papel === 'dono' || SESSAO.papel === 'adm')){ try { if (migrarCasas()) reRender(); } catch(e){ console.warn(e); } try { if (alinharCadastros()) reRender(); } catch(e){ console.warn(e); } }
   nuvemMexeu(); enviarFila(); ligarOrelha();
   if (pushLigadoAqui()) assinarPush(false).catch(() => {});      /* renova: o aviso vai para quem está neste aparelho */
 }
@@ -6281,7 +6313,7 @@ $('#scrim').addEventListener('click', fecharFolha);
 let _buscaT;
 document.addEventListener('input', e => {
   const el = e.target, k = el.dataset.actIn; if (!k) return;
-  if (k === 'inscNasc'){ const i = idade(el.value), m = i !== null && i < 18; $$('.menor-f').forEach(f => { f.hidden = !m; });
+  if (k === 'inscNasc'){ const i = idade(el.value), m = i !== null && i < 18; $$('.menor-f').forEach(f => { f.hidden = !m; }); const ia = $('#nascIdade'); if (ia) ia.innerHTML = idadeAviso(el.value);
     const h = $('#f_menor'); if (h && i !== null && !h.dataset.mexeu){ h.value = m ? 'sim' : 'nao'; $$('.opt[data-grp="f_menor"]').forEach(o => o.classList.toggle('on', o.dataset.v === h.value)); } return; }
   if (k === 'celMask'){ const d = soDig(el.value); if (d.length >= 10) el.value = mascCel(d); return; }
   if (k === 'cpf'){ el.value = cpfMascara(el.value); return; }

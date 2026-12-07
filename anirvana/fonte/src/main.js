@@ -690,7 +690,7 @@ $('#scrim').addEventListener('click', fecharFolha);
 let _buscaT;
 document.addEventListener('input', e => {
   const el = e.target, k = el.dataset.actIn; if (!k) return;
-  if (k === 'inscNasc'){ const i = idade(el.value), m = i !== null && i < 18; $$('.menor-f').forEach(f => { f.hidden = !m; });
+  if (k === 'inscNasc'){ const i = idade(el.value), m = i !== null && i < 18; $$('.menor-f').forEach(f => { f.hidden = !m; }); const ia = $('#nascIdade'); if (ia) ia.innerHTML = idadeAviso(el.value);
     const h = $('#f_menor'); if (h && i !== null && !h.dataset.mexeu){ h.value = m ? 'sim' : 'nao'; $$('.opt[data-grp="f_menor"]').forEach(o => o.classList.toggle('on', o.dataset.v === h.value)); } return; }
   if (k === 'celMask'){ const d = soDig(el.value); if (d.length >= 10) el.value = mascCel(d); return; }
   if (k === 'cpf'){ el.value = cpfMascara(el.value); return; }

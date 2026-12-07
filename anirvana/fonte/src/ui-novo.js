@@ -858,6 +858,31 @@ function apagarAluno(aid){
   if (UI.who && UI.who.aluno === aid) UI.who.aluno = null;
   salvar(); fecharFolha(); reRender(); avisar(`Cadastro de ${a.nome.split(' ')[0]} apagado`, 'trash-2');
 }
+/* o cadastro é a fonte: a ficha da inscrição acompanha (nome, nascimento, WhatsApp, e-mail, CPF).
+   A idade nunca fica guardada em texto (é calculada na hora). Adulto não tem "responsável" que é ele mesmo
+   (acontece quando o ano de nascimento veio errado na inscrição e o formulário achou que era menor).
+   Devolve true se mudou alguma coisa. */
+function alinharCadastro(a){
+  let mudou = false; const por = (o, k, v) => { if (o[k] !== v){ o[k] = v; mudou = true; } }, tirar = (o, k) => { if (o && k in o){ delete o[k]; mudou = true; } };
+  const r = a.ficha && a.ficha.respostas;
+  if (r) ['nome', 'nasc', 'tel', 'email', 'cpf'].forEach(k => { if (a[k] && k in r && r[k] !== a[k]) por(r, k, a[k]); });
+  const m = /^Responsável: (.*?)(?: · \d+ anos?)?$/.exec(a.obs || '');
+  if (m){
+    const i = idade(a.nasc), F = FORMULARIOS[(a.ficha || {}).form] || {}, dg = s => String(s || '').replace(/\D/g, '').slice(-11);
+    const ele = normNome(m[1]).split(' ')[0] === normNome(a.nome).split(' ')[0] || (!!a.respTel && dg(a.respTel) === dg(a.tel));
+    if (i !== null && i >= 18 && !F.crianca && ele){
+      por(a, 'obs', ''); if (a.resp) por(a, 'resp', ''); if (a.respTel && dg(a.respTel) === dg(a.tel)) por(a, 'respTel', '');
+      if (r){ if (r.menor === 'sim') por(r, 'menor', 'nao'); ['respNome', 'respTel', 'respParentesco'].forEach(k => tirar(r, k)); }
+    } else if (a.obs !== `Responsável: ${m[1]}`) por(a, 'obs', `Responsável: ${m[1]}`);
+  }
+  return mudou;
+}
+/* ao abrir (administração, depois de baixar tudo): acerta os cadastros antigos uma vez */
+function alinharCadastros(){ let n = 0; (S.alunos || []).forEach(a => { if (alinharCadastro(a)) n++; }); if (n) salvar(); return n; }
+/* data de nascimento que não pode ser: futuro, ou idade baixa demais (no celular é fácil deixar o ano de hoje) */
+/* formulário que aceita criança (musicalização, aquarela/violão com "é menor?"): só barra menos de 1 ano; os outros, menos de 4 */
+const aceitaCrianca = F => !!F && (!!F.crianca || camposTodos(F).some(c => c.k === 'menor'));
+const idadeEstranha = (nasc, F) => { const i = idade(nasc); return !!nasc && (nasc > HOJE_ISO || (i !== null && i < (aceitaCrianca(F) ? 1 : 4))); };
 /* saiu do Espaço: as matrículas param (e voltam como estavam se a pessoa voltar) */
 function marcarSaida(a, st){
   const antes = a.status === 'inativo' ? 'inativo' : 'ativo';
@@ -869,9 +894,11 @@ function marcarSaida(a, st){
 function gravarEdAluno(f){
   const a = alunoPor(S, f.dataset.id); if (!a) return;
   const nome = $('#eaNome').value.trim(); if (!nome){ $('#eaNome').focus(); avisar('Digite o nome', 'circle-alert'); return; }
+  const nasc = $('#eaNasc').value || '';
+  if (idadeEstranha(nasc, FORMULARIOS[(a.ficha || {}).form] || FORMULARIOS[formDe(a.mats?.[0]?.atv)]) && nasc !== a.nasc){ $('#eaNasc').focus(); avisar(`Confira o ano de nascimento: assim ${nome.split(' ')[0]} ficaria com ${Math.max(0, idade(nasc))} anos`, 'circle-alert'); return; }
   const st = $('#eaSt').value === 'inativo' ? 'inativo' : 'ativo', mudou = (a.status === 'inativo' ? 'inativo' : 'ativo') !== st;
   Object.assign(a, {nome, tel:$('#eaTel').value.trim(), nasc:$('#eaNasc').value || '', email:$('#eaEmail').value.trim(), cpf:$('#eaCpf').value.trim(), resp:$('#eaResp').value.trim() || undefined, respTel:$('#eaRespTel').value.trim() || undefined, obs:$('#eaObs').value.trim()});
-  marcarSaida(a, st);
+  marcarSaida(a, st); alinharCadastro(a);
   salvar(); reRender(); folhaAluno(a.id); avisar(mudou ? (st === 'inativo' ? `${nome.split(' ')[0]} saiu do Espaço: não entra mais na chamada nem nas cobranças` : `${nome.split(' ')[0]} voltou para o Espaço`) : `Cadastro de ${nome} salvo`, mudou && st === 'inativo' ? 'log-out' : 'check');
 }
 /* opções de plano de cada atividade */
