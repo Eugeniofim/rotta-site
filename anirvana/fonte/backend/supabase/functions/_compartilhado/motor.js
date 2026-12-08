@@ -39,8 +39,12 @@ const FORMACAO = {
   ],
 };
 
-const HOJE = cfg.HOJE || new Date(2026, 9, 29, 10, 50);   /* data da demonstração: qui 29/10/2026 */
-const MES_ATUAL = cfg.MES_ATUAL || '2026-10';
+/* MODO vem da montagem: 'valendo' = o app de verdade (data de hoje, sem nada de exemplo); 'demo' = a demonstração */
+const VALENDO = typeof MODO !== 'undefined' && MODO === 'valendo';
+const HOJE = cfg.HOJE || new Date(2026, 9, 29, 10, 50);   /* demonstração: qui 29/10/2026 */
+/* a chamada pelo app começou a valer nesta data: aula antes dela sem chamada não conta como pendente */
+const CHAMADA_DESDE = VALENDO ? '2026-12-08' : '2026-08-01';
+const MES_ATUAL = cfg.MES_ATUAL || `${HOJE.getFullYear()}-${String(HOJE.getMonth() + 1).padStart(2, '0')}`;
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -58,7 +62,9 @@ const EQUIPE = cfg.EQUIPE || [
   {id:'brunos',   nome:'Bruno S.',  atvs:['musicalizacao','violao'], cor:'#6A55C9', pix:'(41) 9••••-0098'},
 ];
 /* dois logins na administração (a porta não mostra os nomes) */
-const ADMINS = [{id:'dessa', nome:'Andressa', curto:'Dessa'},{id:'saraadm', nome:'Sara', curto:'Sara'}];
+const ADMINS = [{id:'dessa', nome:'Andressa', curto:'Dessa'},{id:'vitor', nome:'Vitor', curto:'Vitor'},{id:'saraadm', nome:'Sara', curto:'Sara'}];
+/* as casas do Espaço (a administração muda no lápis de cada horário) */
+const SALAS = ['CasAmor', 'Casa Luz', 'Casa Nutrir'];
 
 /* ---------- atividades ----------
    repasse = parte do instrutor. vis:'todos' -> aparece pra todo instrutor da atividade;
@@ -110,24 +116,24 @@ const PLANOS_MENSAIS = ['1x','2x','3x','4x'];
 const ehPlataforma = k => !!(PLANOS_YOGA[k] && PLANOS_YOGA[k].plataforma);
 const REGRAS_PADRAO = {aulaVazia:10, aulaVaziaFerias:25, piso:false};
 
-/* ---------- grade semanal (exemplo — ajustar com a grade real) ---------- */
+/* ---------- grade semanal (a administração ajusta no lápis de cada horário) ---------- */
 const TURMAS = cfg.TURMAS || [
-  {id:'seg0700', atv:'yoga', dia:1, h:'07:00', instr:'anajulia', sala:'Sala Sol'},
-  {id:'qua0700', atv:'yoga', dia:3, h:'07:00', instr:'anajulia', sala:'Sala Sol'},
-  {id:'seg1830', atv:'yoga', dia:1, h:'18:30', instr:'kamala',   sala:'Sala Sol'},
-  {id:'qua1830', atv:'yoga', dia:3, h:'18:30', instr:'kamala',   sala:'Sala Sol'},
-  {id:'qui0800', atv:'yoga', dia:4, h:'08:00', instr:'kamala',   sala:'Sala Sol'},
-  {id:'ter1900', atv:'yoga', dia:2, h:'19:00', instr:'sara',     sala:'Sala Sol'},
-  {id:'qui1900', atv:'yoga', dia:4, h:'19:00', instr:'sara',     sala:'Sala Sol'},
-  {id:'sab0900', atv:'yoga', dia:6, h:'09:00', instr:'kamala', sala:'Deck', nome:'AcroYoga'},
-  {id:'sab1030', atv:'gestantes', dia:6, h:'10:30', instr:'kamala', sala:'Sala Lua'},
-  {id:'seg2000', atv:'meditacao', dia:1, h:'20:00', instr:'kamala', sala:'Sala Lua'},
-  {id:'qua1500', atv:'aquarela', dia:3, h:'15:00', instr:'bruno', sala:'Ateliê'},
-  {id:'qui1700', atv:'violao', dia:4, h:'17:00', instr:'brunos', sala:'Sala Lua'},
-  {id:'sab1000', atv:'musicalizacao', dia:6, h:'10:00', instr:'brunos', sala:'Ateliê'},
-  {id:'ter1000p', atv:'particular', dia:2, h:'10:00', instr:'kamala', sala:'Sala Lua', aluno:'a02'},
-  {id:'sex1600p', atv:'particular', dia:5, h:'16:00', instr:'anajulia', sala:'Sala Sol', aluno:'a03'},
-  {id:'sex0900', atv:'yoga', dia:5, h:'09:00', instr:'sara', sala:'Sala Sol', nome:'Movimento consciente', desde:'2026-10-30'},
+  {id:'seg0700', atv:'yoga', dia:1, h:'07:00', instr:'anajulia', sala:'CasAmor'},
+  {id:'qua0700', atv:'yoga', dia:3, h:'07:00', instr:'anajulia', sala:'CasAmor'},
+  {id:'seg1830', atv:'yoga', dia:1, h:'18:30', instr:'kamala',   sala:'CasAmor'},
+  {id:'qua1830', atv:'yoga', dia:3, h:'18:30', instr:'kamala',   sala:'CasAmor'},
+  {id:'qui0800', atv:'yoga', dia:4, h:'08:00', instr:'kamala',   sala:'CasAmor'},
+  {id:'ter1900', atv:'yoga', dia:2, h:'19:00', instr:'sara',     sala:'CasAmor'},
+  {id:'qui1900', atv:'yoga', dia:4, h:'19:00', instr:'sara',     sala:'CasAmor'},
+  {id:'sab0900', atv:'yoga', dia:6, h:'09:00', instr:'kamala', sala:'CasAmor', nome:'AcroYoga'},
+  {id:'sab1030', atv:'gestantes', dia:6, h:'10:30', instr:'kamala', sala:'Casa Luz'},
+  {id:'seg2000', atv:'meditacao', dia:1, h:'20:00', instr:'kamala', sala:'CasAmor'},
+  {id:'qua1500', atv:'aquarela', dia:3, h:'15:00', instr:'bruno', sala:'Casa Nutrir'},
+  {id:'qui1700', atv:'violao', dia:4, h:'17:00', instr:'brunos', sala:'Casa Luz'},
+  {id:'sab1000', atv:'musicalizacao', dia:6, h:'10:00', instr:'brunos', sala:'CasAmor'},
+  {id:'ter1000p', atv:'particular', dia:2, h:'10:00', instr:'kamala', sala:'Casa Luz', aluno:'a02'},
+  {id:'sex1600p', atv:'particular', dia:5, h:'16:00', instr:'anajulia', sala:'Casa Luz', aluno:'a03'},
+  {id:'sex0900', atv:'yoga', dia:5, h:'09:00', instr:'sara', sala:'CasAmor', nome:'Movimento consciente', desde:'2026-10-30'},
 ];
 
 /* ---------- alunos (nomes fictícios: a planilha veio sem nomes) ----------
@@ -360,12 +366,24 @@ const CONTAS_FIXAS = [
   {id:'cf-tx',   nome:'Taxas bancárias',      cat:'Despesa Fixa', valor:32.50, dia:30},
 ];
 
+/* ---------- APP VALENDO: tira tudo o que era exemplo ---------- */
+if (VALENDO){
+  EQUIPE.forEach(p => { p.pix = ''; });                                       /* chaves Pix eram de mentira */
+  TURMAS.splice(0, TURMAS.length, ...TURMAS.filter(t => !t.aluno));            /* particulares de alunos de exemplo */
+  EVENTOS.splice(0, EVENTOS.length);
+  FORMACAO.formandos = [];
+  [FECH_PLANILHA, MENSAL_EXEMPLO].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  CONTAS_FIXAS.forEach(c => { c.valor = null; });                             /* o valor de verdade entra na primeira vez que pagar */
+}
+
 /* ============================================================
    MOTOR — gera a demonstração e faz todas as contas
    (as mesmas regras da planilha, agora automáticas)
    ============================================================ */
-const VERSAO = 'proto-1.3';
-const CHAVE = 'anirvana_proto_v1';
+const VERSAO = VALENDO ? 'app-1.0' : 'proto-1.3';
+const CHAVE = VALENDO ? 'anirvana_app_v1' : 'anirvana_proto_v1';   /* o app de verdade não mistura com a demonstração */
+/* ids novos: aleatórios, para dois aparelhos nunca criarem o mesmo */
+const novoId = () => Date.now().toString(36).slice(-7) + Math.random().toString(36).slice(2, 7);
 
 /* ---------- utilidades ---------- */
 const pad = n => String(n).padStart(2,'0');
@@ -417,9 +435,27 @@ const nomeTurma = t => t.nome || ATIV[t.atv].curto;
 /* ============================================================
    SEMENTE — monta a demonstração (sempre igual pra todo mundo)
    ============================================================ */
+const regrasIniciais = () => ({...REGRAS_PADRAO, planos:Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k,p])=>[k,p.preco])), planosPart:Object.fromEntries(Object.entries(PLANOS_PART).map(([k,p])=>[k,p.preco])), planosAtv:Object.fromEntries(Object.entries(PLANOS_ATV).map(([a,ps]) => [a, Object.fromEntries(Object.keys(ps).map(k => [k, null]))])), taxaCartao:TAXA_CARTAO, pct:Object.fromEntries(Object.entries(ATIV).map(([k,a])=>[k,a.repasse]))});
+const TERAPIAS_INICIAIS = () => [
+  {id:'tp1', nome:'Terapias integrais', quem:'Kamala', desc:'Terapia sistêmica e integrativa, com hora marcada.', whats:ESPACO.whats, icon:'heart'},
+  {id:'tp2', nome:'Massagem terapêutica', quem:'', desc:'Sessões com hora marcada, no Espaço.', whats:ESPACO.whats, icon:'hand-heart'},
+];
+/* ============================================================
+   APP VALENDO — começa vazio: só as regras, a equipe, a grade e os fornecedores
+   ============================================================ */
+function semearVazio(){
+  const S = {v:VERSAO, regras:regrasIniciais(), config:{pontos:false, linkCartao:'', chavePix:'', drive:null}, feriados:{extra:[], comAula:[]},
+    pacotes:[], cats:{novas:[], fora:[]}, alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:{}, seq:1000,
+    formandos:[], consent:{}, pontosAcoes:{}, trocas:[], avisos:{}, caixa:{}, produtos:[], avisosPag:[], backups:[], enviados:[], inscricoes:[], eventos:[], descontos:[], avisosLivres:[], periodos:[],
+    terapias:TERAPIAS_INICIAIS()};
+  /* PIN de 6 números de cada instrutor: sorteado, um diferente do outro (a administração manda para cada um) */
+  const usados = new Set(), sorteia = () => { let c; do { c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); } while (usados.has(c)); usados.add(c); return c; };
+  S.codigos = Object.fromEntries(EQUIPE.map(p => [p.id, {c:sorteia(), v:1, em:HOJE_ISO}]));
+  return S;
+}
 function semear(){
   const R = rng(20261029);
-  const S = {v:VERSAO, regras:{...REGRAS_PADRAO, planos:Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k,p])=>[k,p.preco])), planosPart:Object.fromEntries(Object.entries(PLANOS_PART).map(([k,p])=>[k,p.preco])), planosAtv:Object.fromEntries(Object.entries(PLANOS_ATV).map(([a,ps]) => [a, Object.fromEntries(Object.keys(ps).map(k => [k, null]))])), taxaCartao:TAXA_CARTAO, pct:Object.fromEntries(Object.entries(ATIV).map(([k,a])=>[k,a.repasse]))},
+  const S = {v:VERSAO, regras:regrasIniciais(),
     config:{pontos:false, linkCartao:'', chavePix:'', drive:null}, feriados:{extra:[], comAula:[]},
     pacotes:[], cats:{novas:[], fora:[]},
     alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:{}, seq:1000};
@@ -616,12 +652,9 @@ function semear(){
   S.avisosPag = [{id:'ap1', a:'a29', mat:'a29-0', mes:'2026-10', valor:130, d:'2026-10-28', h:'19:42', metodo:'pix', estado:'aguardando'}];
   S.backups = [{mes:'2026-08', d:'2026-09-15', h:'03:00', por:'automático'}, {mes:'2026-09', d:'2026-10-15', h:'03:00', por:'automático'}];
   /* terapias com hora marcada: aparecem na aba Terapias do aluno, com o contato de quem atende */
-  S.terapias = [
-    {id:'tp1', nome:'Terapias integrais', quem:'Kamala', desc:'Terapia sistêmica e integrativa, com hora marcada.', whats:ESPACO.whats, icon:'heart'},
-    {id:'tp2', nome:'Massagem terapêutica', quem:'', desc:'Sessões com hora marcada, no Espaço.', whats:ESPACO.whats, icon:'hand-heart'},
-  ];
+  S.terapias = TERAPIAS_INICIAIS();
   /* PIN do painel da administração (no app de verdade: Google + PIN, guardado embaralhado) */
-  S.pinAdmin = {dessa:'2580', saraadm:'1470'};
+  S.pinAdmin = {dessa:'2580', vitor:'3690', saraadm:'1470'};
   S.enviados = [
     {para:'Débora Martins', canal:'whatsapp', regra:'atraso', quando:'27/10 09:00'},
     {para:'Gabriel Lima', canal:'whatsapp', regra:'saudade', quando:'27/10 10:00'},
@@ -665,9 +698,30 @@ function valorMat(S, m){
 }
 /* pacote: um pagamento cobre vários meses seguidos (ex.: 3 meses de yoga) */
 const somaMes = (mes, n) => { const d = pd(mes + '-01'); d.setMonth(d.getMonth() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+/* os últimos n meses até o mês de hoje (no app valendo); na demonstração, os meses da planilha + ago–out */
+const mesesRecentes = (n, demo) => VALENDO ? Array.from({length:n}, (_, i) => somaMes(MES_ATUAL, i - n + 1)) : demo;
+/* aula avulsa ou experimental: yoga e particular têm o seu; as outras, o que a administração pôs em Regras */
+function valorAvulsa(atv){
+  if (atv === 'particular') return (S.regras.planosPart || {}).avulsa ?? PLANOS_PART.avulsa.preco;
+  const v = atv && atv !== 'yoga' ? (S.regras.avulsaAtv || {})[atv] : null;
+  return v > 0 ? +v : S.regras.planos.avulsa;
+}
+const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
-function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => cobre(p, mes) ? [(p.meses || 1) > 1 ? {...p, mes, valor:r2(p.valor / p.meses)} : p] : []); }
+/* taxa do cartão: o pagamento guarda quanto foi taxa (p.taxa). Pagamento antigo sem o campo: descobre pelo aviso do aluno
+   ou porque veio exatamente a mensalidade + a taxa */
+function taxaDoPag(S, p){
+  if (p.taxa !== undefined && p.taxa !== null) return Math.max(0, +p.taxa || 0);
+  if (p.metodo !== 'cartao' || p.avulsa) return 0;
+  const av = (S.avisosPag || []).find(x => x.a === p.a && x.mat === p.mat && x.mes === p.mes && x.metodo === 'cartao' && x.taxa > 0 && Math.abs(x.valor - p.valor) < 0.02);
+  if (av) return +av.taxa;
+  const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat), t = S.regras.taxaCartao ?? TAXA_CARTAO;
+  return m && t > 0 && Math.abs(p.valor - (p.meses || 1) * valorMat(S, m) - t) < 0.02 ? t : 0;
+}
+/* o que entra na conta do mês: valor SEM a taxa do cartão (é sobre ele que sai a parte da equipe); pago = o que a pessoa pagou */
+function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (!cobre(p, mes)) return []; const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
+const taxasCartaoMes = (S, mes) => r2(pagamentosDoMes(S, mes).reduce((s, p) => s + (p.taxa || 0), 0));
 /* Wellhub e GoGood: aulas do mês × valor por aula (quem paga é a plataforma) */
 function presencasPlataforma(S, mes, plano){ return S.presencas.filter(p => p.t === plano && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes); }
 function plataformaMes(S, mes){
@@ -690,15 +744,18 @@ const alunoPor = (S,id) => S.alunos.find(a => a.id === id);
 function presencasDoAluno(S, aid){ return S.presencas.filter(p => p.a === aid).map(p => ({...p, aula:S.aulas[p.s]})).filter(p => p.aula).sort((a,b) => a.aula.d < b.aula.d ? 1 : -1); }
 function ultimaVinda(S, aid){ const p = presencasDoAluno(S, aid)[0]; return p ? p.aula.d : null; }
 function freqStatus(S, a){
+  if (saiu(a)) return {st:'ok', dias:null, txt:'Saiu do Espaço'};
   const turma = a.mats.some(m => m.turmas.some(t => ATIV[TURMA[t].atv].turma));
   if (!turma) return {st:'ok', dias:null, txt:'Hora marcada'};
   const u = ultimaVinda(S, a.id);
-  if (!u) return {st:'bad', dias:null, txt:'Ainda não veio'};
+  if (!u) return diasEntre(pd(CHAMADA_DESDE), HOJE) <= 7 ? {st:'ok', dias:null, txt:'Chamadas começando'} : {st:'bad', dias:null, txt:'Ainda não veio'};
   const dias = diasEntre(pd(u), HOJE);
   if (dias > 10.5) return {st:'bad', dias, txt:`Faltando há ${dias} dias`};
   if (dias > 7)    return {st:'warn', dias, txt:`Sem vir há ${dias} dias`};
   return {st:'ok', dias, txt: dias === 0 ? 'Veio hoje' : dias === 1 ? 'Veio ontem' : `Veio há ${dias} dias`};
 }
+/* aluno que saiu do Espaço (cadastro → Situação → Saiu do Espaço): some das listas, da chamada e das cobranças; o histórico fica */
+const saiu = a => !!a && a.status === 'inativo';
 function statusPagamento(S, a, m, mes = MES_ATUAL){
   const pg = S.pagamentos.find(p => p.mat === m.id && cobre(p, mes));
   const venc = `${mes}-${pad(Math.min(m.venc,28))}`;
@@ -706,6 +763,7 @@ function statusPagamento(S, a, m, mes = MES_ATUAL){
   if (pg) return {st:'pago', pg, venc, txt: (pg.meses || 1) > 1 ? `Pacote de ${pg.meses} meses pago em ${dataBR(pg.d)} (até ${nomeMes(somaMes(pg.mes, pg.meses - 1)).toLowerCase()})` : `Pago em ${dataBR(pg.d)}`};
   const av_ = (S.avisosPag || []).find(x => x.mat === m.id && x.mes === mes && x.estado === 'aguardando');
   if (av_) return {st:'analise', aviso:av_, venc, txt:`Avisou que pagou em ${dataBR(av_.d)} · ${av_.metodo === 'cartao' ? 'cartão' : 'Pix'} · falta a administração confirmar`};
+  if (saiu(a)) return {st:'cancelado', venc, txt:`Saiu do Espaço${a.saiuEm ? ' em ' + dataBR(a.saiuEm) : ''}`};
   if (m.status === 'cancelado') return {st:'cancelado', venc, txt:`Cancelado em ${dataBR(m.fim || HOJE_ISO)}`};
   if (m.status === 'pausado') return {st:'pausado', venc, txt:'Plano pausado'};
   if (a && a.desde > venc){ const d0 = pd(venc); const prox = iso(new Date(d0.getFullYear(), d0.getMonth()+1, Math.min(m.venc,28))); return {st:'avencer', venc:prox, dias:diasEntre(HOJE, pd(prox)), txt:`Primeira cobrança ${dataBR(prox)}`}; }
@@ -723,10 +781,35 @@ function proximaCobranca(S, m){
 }
 function alunosVisiveis(S, instrId){
   const p = PESSOA[instrId];
-  return S.alunos.filter(a => a.mats.some(m => (m.instr ? m.instr === instrId : p.atvs.includes(m.atv) && ATIV[m.atv].vis === 'todos')));
+  return S.alunos.filter(a => !saiu(a) && a.mats.some(m => (m.instr ? m.instr === instrId : p.atvs.includes(m.atv) && ATIV[m.atv].vis === 'todos')));
 }
 function turmasDoInstr(instrId){ return TURMAS.filter(t => t.instr === instrId); }
-function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
+/* ---------- chamada ----------
+   As aulas de um dia saem da grade (não precisam existir antes): a aula só é gravada quando alguém salva a chamada.
+   Troca aceita passa a aula para quem cobre. */
+function aulasDoDia(S, di, pid){
+  if (semAula(di)) return [];
+  const dia = pd(di).getDay();
+  return TURMAS.filter(t => t.dia === dia && vale(t, di)).map(t => {
+    const sid = `${di}_${t.id}`, au = S.aulas[sid], s = (S.subs || []).find(x => x.turma === t.id && x.d === di && x.status === 'aceito' && x.para);
+    const quem = (au && au.instr) || (s ? s.para : t.instr);
+    return {t, d:di, sid, au, quem, sub:quem !== t.instr};
+  }).filter(x => !pid || x.quem === pid).sort((a, b) => a.t.h.localeCompare(b.t.h));
+}
+const minAgora = () => { const n = VALENDO ? new Date() : HOJE; return n.getHours() * 60 + n.getMinutes(); };
+/* a chamada abre 15 minutos antes da aula */
+const jaComecou = (t, di) => { if (di !== HOJE_ISO) return di < HOJE_ISO; const [h, m] = t.h.split(':').map(Number); return h * 60 + m - 15 <= minAgora(); };
+/* chamadas por fazer: as de hoje que já começaram e as dos últimos 7 dias que ficaram sem chamada (só mês aberto) */
+function chamadasPorFazer(S, pid){
+  const out = [];
+  for (let i = 7; i >= 0; i--){
+    const di = iso(addD(HOJE, -i));
+    if (di < CHAMADA_DESDE || (S.fechados || {})[mesDe(di)]) continue;
+    aulasDoDia(S, di, pid).forEach(x => { if ((!x.au || !x.au.feita) && jaComecou(x.t, di)) out.push(x); });
+  }
+  return out;
+}
+function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
 
 /* ---------- receitas por atividade no mês ---------- */
 function receitaMes(S, mes){
@@ -751,7 +834,8 @@ function receitaMes(S, mes){
     Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
   }
   const tot = linhas.reduce((t,l) => ({bruto:t.bruto+l.bruto, ea:t.ea+l.ea, instr:t.instr+l.instr}), {bruto:0, ea:0, instr:0});
-  return {linhas, ...tot, fonte: F ? 'planilha' : MENSAL_EXEMPLO[mes] ? 'exemplo' : 'app'};
+  const taxasCartao = !F && !MENSAL_EXEMPLO[mes] ? taxasCartaoMes(S, mes) : 0;   /* 100% do Espaço */
+  return {linhas, bruto:r2(tot.bruto + taxasCartao), ea:r2(tot.ea + taxasCartao), instr:tot.instr, taxasCartao, fonte: F ? 'planilha' : MENSAL_EXEMPLO[mes] ? 'exemplo' : 'app'};
 }
 function lojaMes(S, mes){
   const vs = S.vendas.filter(v => mesDe(v.d) === mes);
@@ -775,7 +859,7 @@ function balancoMes(S, mes){
 const TIPOS_PRESENCA = ['4x','3x','2x','1x','avulsa','wellhub','gogood'];
 function fechamentoYoga(S, mes){
   const F = FECH_PLANILHA[mes];
-  let bruto, aulaVazia, instrs = {}, extras = {}, fonte, taxas;
+  let bruto, aulaVazia, instrs = {}, extras = {}, fonte, taxas, taxaCartao = 0;
   const P = F ? Object.fromEntries(Object.entries(ATIV).map(([k,a]) => [k, a.repasse])) : S.regras.pct;   /* % da equipe */
   if (F){
     fonte = 'planilha'; bruto = F.yogaBruto; aulaVazia = F.aulaVazia;
@@ -785,7 +869,7 @@ function fechamentoYoga(S, mes){
   } else {
     fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga') bruto += p.valor; });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
     bruto += plataformaMes(S, mes).reduce((s, x) => s + x.valor, 0);   /* o que o Wellhub e o GoGood pagam entra na conta da yoga */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
@@ -821,7 +905,7 @@ function fechamentoYoga(S, mes){
   });
   Object.entries(extras).forEach(([id,ex]) => { if (PESSOA[id] && !linhas.find(l => l.id === id)){ const e = {particular:(ex.particular||0)*P.particular, gestantes:(ex.gestantes||0)*P.gestantes, meditacao:(ex.meditacao||0)*P.meditacao}; linhas.push({id, nome:PESSOA[id].nome, aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}, aReceber:0, ajuste:0, yoga:0, yogaFinal:0, piso:0, extras:e, total:e.particular+e.gestantes+e.meditacao}); }});
   linhas.sort((a,b) => b.total - a.total);
-  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, obsVazia: F && F.obsVazia, taxas, linhas, somaAR, totalAulas, excedente, porAula};
+  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, obsVazia: F && F.obsVazia, taxas, taxaCartao:r2(taxaCartao), linhas, somaAR, totalAulas, excedente, porAula};
 }
 /* quem dá a aula desta matrícula: o escolhido, o da turma ou o único da atividade */
 function responsavelMat(m){
@@ -878,8 +962,8 @@ function alertasAdmin(S){
   if (fiado.length) A.push({cls:'pri', icon:'receipt', t:`${brl(fiado.reduce((s,f) => s+f.valor,0))} a receber da lojinha`, s:`${fiado.length} compras fiadas ou parceladas`, go:'admin-lojinha', sub:'receber'});
   const subs = S.subs.filter(s => s.status === 'aberto');
   if (subs.length) A.push({cls:'warn', icon:'repeat', t:`${subs.length} pedido de substituição sem resposta`, s:subs.map(s => `${PESSOA[s.de].nome} · ${nomeTurma(TURMA[s.turma])} ${DIAS[pd(s.d).getDay()]} ${dataBR(s.d)}`).join(' · '), go:'admin-mais'});
-  const pend = Object.values(S.aulas).filter(a => !a.feita);
-  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} chamadas de hoje por fazer`, s:pend.map(a => `${nomeTurma(TURMA[a.turma])} ${TURMA[a.turma].h} · ${PESSOA[a.instr].nome}`).join(' · '), go:'admin-mais'});
+  const pend = chamadasPorFazer(S);
+  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} ${pend.length === 1 ? 'chamada' : 'chamadas'} por fazer`, s:pend.map(x => `${nomeTurma(x.t)} ${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} ${x.t.h} · ${PESSOA[x.quem] ? PESSOA[x.quem].nome : ''}`).join(' · '), go:'admin-mais'});
   return A;
 }
 /* ---------- formação ---------- */
@@ -896,7 +980,7 @@ function formandoSituacao(f, st){
   return {pct, faltas, sobra, st:estado, ok: sobra >= 0, txt: sobra < 0 ? 'passou do limite de faltas: precisa repor' : sobra === 0 ? 'não pode mais faltar' : `pode faltar mais ${sobra} ${sobra===1?'dia':'dias'} no curso`};
 }
 function contasDoMes(S, mes){
-  return CONTAS_FIXAS.map(c => ({...c, pago: S.lanc.find(l => l.conta === c.id && mesDe(l.d) === mes)}));
+  return (S.contas || CONTAS_FIXAS).map(c => ({...c, pago: S.lanc.find(l => l.conta === c.id && mesDe(l.d) === mes)}));
 }
 
 /* ============================================================
@@ -911,6 +995,29 @@ function contasDoMes(S, mes){
    ============================================================ */
 const PROF_FORM = {aquarela:'Bruno Costa', musicalizacao:'Bruno Saes', violao:'Bruno Saes'};
 const IMAGEM_TXT = 'AUTORIZO SEM QUALQUER ÔNUS ECONÔMICO/FINANCEIRO extra ao Espaço Anirvana utilizar a imagem de minha pessoa, bem como a voz, minha ou de quem represento, inseridas uma ou ambas, no material a ser transmitido ao vivo ou gravado e em qualquer tipo de mídia e veículo de comunicação, para os fins que a Instituição acima citada lhe pretender dar, do qual declaro estar plenamente ciente, especialmente quanto ao fato de que esta imagem poderá ser utilizada em aulas, palestras ou outros usos, comerciais ou não.';
+/* termo de responsabilidade das aulas de yoga (o mesmo texto que o Espaço já usa) */
+const TERMO_YOGA = `Namaskar! Primeiramente, seja bem vindo (a) às nossas aulas de yoga! Procuramos proporcionar, com as devidas medidas de segurança para a saúde de todos, as melhores condições para a realização de nossas atividades presenciais. Esse espaço também é seu, por isso, procure aproveitar ao máximo as atividades, aprendendo, evoluindo e desfrutando dos benefícios do yoga. Contudo, para que seja leve e para que nosso trabalho se desenvolva bem, precisamos que todos colaborem:
+
+REGRAS BÁSICAS
+• Para dar início à prática e ter acesso ao grupo dos alunos no WhatsApp (para troca de informações e experiências) é necessário realizar o pagamento.
+• Os alunos têm acesso a duas ou três aulas semanais, sendo de livre escolha (dentro das ofertadas) o horário e dia da semana.
+• O pagamento das mensalidades deverá ser feito mensalmente no mesmo dia do primeiro pagamento realizado. Caso tenha alguma dificuldade de pagamento neste dia, entre em contato conosco para que haja um acordo com relação à data.
+• Para participar de nossas aulas, também é necessário preencher o formulário de inscrição e assinalar ciência do Termo de Responsabilidade.
+• Lembre-se: O CORPO É SEU e VOCÊ, melhor do que ninguém, sabe até onde consegue, por isso saiba pôr limites durante a prática para que evite lesões. A função do instrutor é orientá-lo quanto às técnicas de movimento e respiração do Yoga. Às vezes podem ser necessários leves ajustes, contudo é fundamental que você reconheça e não exceda seus limites.
+• É importante que você informe suas dificuldades ou problemas de saúde que possam ter relevância para a sua prática. Não nos responsabilizamos por possíveis lesões, todavia daremos todo apoio, suporte e instrução necessários para que sua prática ocorra de maneira segura e saudável.
+• Seja pontual. Caso nenhum aluno chegue no Espaço Anirvana após 10 minutos do início da aula, a mesma será cancelada.
+• Sugerimos que você chegue no Espaço pelo menos 5 minutos antes da aula iniciar e DESLIGUE aparelhos que possam interferir na sua concentração e de seus colegas.
+• Recomendamos jejum ou alimentação leve (frutas, chás, sucos, similares) no mínimo 1 hora antes da prática.
+
+Qualquer dúvida estamos abertos para maiores esclarecimentos. A equipe do Espaço Anirvana deseja boas práticas a todos!`;
+/* política de privacidade em linguagem simples (a administração pode trocar o texto em Inscrições → Editar formulários) */
+const PRIVACIDADE_TXT = `• Usamos seus dados só para a inscrição, as aulas, os pagamentos e os avisos do Espaço.
+• As informações de saúde ficam com a administração e, se você autorizar, com a professora da sua atividade, para cuidar de você na prática.
+• Não vendemos nem passamos seus dados para ninguém.
+• Fotos e vídeos só com a sua autorização (a pergunta sobre uso de imagem).
+• Os dados ficam guardados no app do Espaço, com acesso só da equipe. Guardamos enquanto você for aluno e, depois, só o que a lei pede (como os recibos de pagamento).
+• Quer ver, corrigir ou apagar seus dados? É só pedir: ${ESPACO.email} ou WhatsApp ${ESPACO.tel}.
+Seguimos a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).`;
 const FORMULARIOS = {
   yoga: {id:'yoga', nome:'Aulas de Yoga', sub:'Formulário de inscrição para as aulas presenciais', atvs:['yoga','particular','gestantes','meditacao'], passos:[
     {t:'Você', campos:[
@@ -937,7 +1044,7 @@ const FORMULARIOS = {
       {k:'emergTel', l:'Telefone', c:'Tel. de emergência', tipo:'tel', obr:1},
     ]},
     {t:'Combinados', campos:[
-      {k:'termos', c:'aceitar os termos', tipo:'aceite', l:'Declaro estar ciente e concordar com os termos de responsabilidade que me foram enviados.', op:'Sim, declaro estar ciente e concordo com os termos.', obr:1, termos:1},
+      {k:'termos', c:'aceitar o termo de responsabilidade', tipo:'aceite', l:'Termo de responsabilidade e regulamento das aulas de yoga', texto:TERMO_YOGA, op:'Li o termo acima, estou ciente e concordo.', obr:1, termos:1, imp:'Declaro estar ciente'},
       {k:'imagem', c:'responder sobre o uso de imagem', tipo:'escolha', l:'Autorização de uso de imagem', texto:IMAGEM_TXT, ops:[['sim','Sim, autorizo.'],['nao','Não, não autorizo.']], obr:1},
     ]},
   ]},
@@ -989,13 +1096,16 @@ const FORMULARIOS = {
 /* o app acrescenta no fim o que a LGPD pede (e a indicação, que dá pontos) */
 const CAMPOS_APP = [
   {k:'saudeOk', tipo:'check', padrao:true, l:'Autorizo que as informações de saúde acima sejam vistas só pela professora da atividade, para cuidar da segurança na aula.'},
-  {k:'priv', c:'aceitar a política de privacidade', tipo:'check', obr:1, l:'Li e aceito a política de privacidade (como o Espaço cuida dos dados).'},
   {k:'whats', tipo:'check', padrao:true, l:'Quero receber avisos de aula e de pagamento pelo WhatsApp.'},
   {k:'indicou', l:'Alguém indicou o Espaço? (opcional)', c:'Indicação'},
+  {k:'priv', c:'aceitar a política de privacidade', tipo:'aceite', obr:1, l:'Política de privacidade · como o Espaço cuida dos seus dados', texto:PRIVACIDADE_TXT, op:'Li e aceito a política de privacidade.'},
 ];
+/* o original de cada formulário (a administração edita por cima, em S.formsAjuste, e pode voltar ao original) */
+const FORMS_BASE = JSON.parse(JSON.stringify({forms:FORMULARIOS, priv:PRIVACIDADE_TXT}));
 const formDe = atv => Object.values(FORMULARIOS).find(F => F.atvs.includes(atv))?.id || 'yoga';
 const tituloForm = (F, atv) => F.nome.replace('{atv}', ATIV[atv] ? ATIV[atv].curto : '');
-const camposForm = F => F.passos.flatMap(p => p.campos).filter(c => c.k);
+const camposForm = F => F.passos.flatMap(p => p.campos).filter(c => c.k && !c.fora);
+const camposTodos = F => F.passos.flatMap(p => p.campos).filter(c => c.k);
 const cpfOk = s => { const d = String(s || '').replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false; const dv = n => { let t = 0; for (let i = 0; i < n; i++) t += +d[i] * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r; }; return dv(9) === +d[9] && dv(10) === +d[10]; };
 const cpfMascara = s => { const d = String(s || '').replace(/\D/g, '').slice(0, 11); return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); };
 const idade = nasc => { if (!nasc) return null; const n = pd(nasc); let i = HOJE.getFullYear() - n.getFullYear(); if (HOJE.getMonth() < n.getMonth() || (HOJE.getMonth() === n.getMonth() && HOJE.getDate() < n.getDate())) i--; return i; };
@@ -1257,6 +1367,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
       M.put(r, 1, `EA (${Math.round((1 - l.pct) * 100)}%)`).put(r++, 2, {f:`C${t}*${Math.round((1 - l.pct) * 100) / 100}`, s:2});
       r++;
     });
+    if (rec.taxasCartao > 0){ M.put(r++, 0, 'TAXA DO CARTÃO (100% EA)', 8); M.junta(r - 1, 0, 3); M.linha(r++, 0, ['', 'Taxas do cartão no mês (maquininha)', rec.taxasCartao, 'não entra na parte da equipe'], [4, 0, 2, 9]); r++; }
     /* FECHAMENTO YOGA — a aba "ALUNOS / INSTRUTORAS" */
     let c0 = 5, y = 2;
     M.put(y++, c0, 'FECHAMENTO YOGA', 8); M.junta(y - 1, c0, c0 + 6);

@@ -370,7 +370,7 @@ function freqStatus(S, a){
   const turma = a.mats.some(m => m.turmas.some(t => ATIV[TURMA[t].atv].turma));
   if (!turma) return {st:'ok', dias:null, txt:'Hora marcada'};
   const u = ultimaVinda(S, a.id);
-  if (!u) return {st:'bad', dias:null, txt:'Ainda não veio'};
+  if (!u) return diasEntre(pd(CHAMADA_DESDE), HOJE) <= 7 ? {st:'ok', dias:null, txt:'Chamadas começando'} : {st:'bad', dias:null, txt:'Ainda não veio'};
   const dias = diasEntre(pd(u), HOJE);
   if (dias > 10.5) return {st:'bad', dias, txt:`Faltando há ${dias} dias`};
   if (dias > 7)    return {st:'warn', dias, txt:`Sem vir há ${dias} dias`};
@@ -406,6 +406,31 @@ function alunosVisiveis(S, instrId){
   return S.alunos.filter(a => !saiu(a) && a.mats.some(m => (m.instr ? m.instr === instrId : p.atvs.includes(m.atv) && ATIV[m.atv].vis === 'todos')));
 }
 function turmasDoInstr(instrId){ return TURMAS.filter(t => t.instr === instrId); }
+/* ---------- chamada ----------
+   As aulas de um dia saem da grade (não precisam existir antes): a aula só é gravada quando alguém salva a chamada.
+   Troca aceita passa a aula para quem cobre. */
+function aulasDoDia(S, di, pid){
+  if (semAula(di)) return [];
+  const dia = pd(di).getDay();
+  return TURMAS.filter(t => t.dia === dia && vale(t, di)).map(t => {
+    const sid = `${di}_${t.id}`, au = S.aulas[sid], s = (S.subs || []).find(x => x.turma === t.id && x.d === di && x.status === 'aceito' && x.para);
+    const quem = (au && au.instr) || (s ? s.para : t.instr);
+    return {t, d:di, sid, au, quem, sub:quem !== t.instr};
+  }).filter(x => !pid || x.quem === pid).sort((a, b) => a.t.h.localeCompare(b.t.h));
+}
+const minAgora = () => { const n = VALENDO ? new Date() : HOJE; return n.getHours() * 60 + n.getMinutes(); };
+/* a chamada abre 15 minutos antes da aula */
+const jaComecou = (t, di) => { if (di !== HOJE_ISO) return di < HOJE_ISO; const [h, m] = t.h.split(':').map(Number); return h * 60 + m - 15 <= minAgora(); };
+/* chamadas por fazer: as de hoje que já começaram e as dos últimos 7 dias que ficaram sem chamada (só mês aberto) */
+function chamadasPorFazer(S, pid){
+  const out = [];
+  for (let i = 7; i >= 0; i--){
+    const di = iso(addD(HOJE, -i));
+    if (di < CHAMADA_DESDE || (S.fechados || {})[mesDe(di)]) continue;
+    aulasDoDia(S, di, pid).forEach(x => { if ((!x.au || !x.au.feita) && jaComecou(x.t, di)) out.push(x); });
+  }
+  return out;
+}
 function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
 
 /* ---------- receitas por atividade no mês ---------- */
@@ -559,8 +584,8 @@ function alertasAdmin(S){
   if (fiado.length) A.push({cls:'pri', icon:'receipt', t:`${brl(fiado.reduce((s,f) => s+f.valor,0))} a receber da lojinha`, s:`${fiado.length} compras fiadas ou parceladas`, go:'admin-lojinha', sub:'receber'});
   const subs = S.subs.filter(s => s.status === 'aberto');
   if (subs.length) A.push({cls:'warn', icon:'repeat', t:`${subs.length} pedido de substituição sem resposta`, s:subs.map(s => `${PESSOA[s.de].nome} · ${nomeTurma(TURMA[s.turma])} ${DIAS[pd(s.d).getDay()]} ${dataBR(s.d)}`).join(' · '), go:'admin-mais'});
-  const pend = Object.values(S.aulas).filter(a => !a.feita);
-  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} ${pend.length === 1 ? 'chamada' : 'chamadas'} de hoje por fazer`, s:pend.map(a => `${nomeTurma(TURMA[a.turma])} ${TURMA[a.turma].h} · ${PESSOA[a.instr].nome}`).join(' · '), go:'admin-mais'});
+  const pend = chamadasPorFazer(S);
+  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} ${pend.length === 1 ? 'chamada' : 'chamadas'} por fazer`, s:pend.map(x => `${nomeTurma(x.t)} ${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} ${x.t.h} · ${PESSOA[x.quem] ? PESSOA[x.quem].nome : ''}`).join(' · '), go:'admin-mais'});
   return A;
 }
 /* ---------- formação ---------- */

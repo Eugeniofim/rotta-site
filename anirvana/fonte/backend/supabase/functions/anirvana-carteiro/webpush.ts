@@ -95,7 +95,8 @@ export async function enviar(sub: Inscricao, mensagem: unknown, v: Vapid, ttl = 
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",
         TTL: String(ttl),
-        Urgency: "normal",
+        /* "high": o Android entrega na hora, mesmo com o celular parado (economia de bateria). Com "normal" o aviso esperava a pessoa abrir o celular. */
+        Urgency: "high",
       },
       body: corpo,
     });

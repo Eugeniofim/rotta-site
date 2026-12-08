@@ -38,6 +38,8 @@ const FORMACAO = {
 /* MODO vem da montagem: 'valendo' = o app de verdade (data de hoje, sem nada de exemplo); 'demo' = a demonstração */
 const VALENDO = typeof MODO !== 'undefined' && MODO === 'valendo';
 const HOJE = VALENDO ? new Date() : new Date(2026, 9, 29, 10, 50);   /* demonstração: qui 29/10/2026 */
+/* a chamada pelo app começou a valer nesta data: aula antes dela sem chamada não conta como pendente */
+const CHAMADA_DESDE = VALENDO ? '2026-12-08' : '2026-08-01';
 const MES_ATUAL = `${HOJE.getFullYear()}-${String(HOJE.getMonth() + 1).padStart(2, '0')}`;
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];

@@ -173,3 +173,31 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - **Cadastros antigos:** quando a administração abre o app (depois de baixar tudo da nuvem), o app acerta uma vez os cadastros com a ficha diferente ou com a idade gravada no texto.
 - **Formulário de inscrição:** a idade aparece embaixo da data de nascimento. Se o ano parece errado, aparece em vermelho "0 anos? Confira o ano de nascimento" e não deixa continuar. O critério: data no futuro; menos de 4 anos nos formulários de adulto; menos de 1 ano nos que aceitam criança. "Editar cadastro" também não aceita essas datas.
 - Teste: `fonte/teste-data-nascimento-v24.js` (14).
+
+
+## v25 — chamada das instrutoras no app de verdade + avisos chegando com o app fechado
+
+**O defeito:** no app de verdade o botão "Fazer chamada" nunca aparecia. A tela Hoje só mostrava "às 17:30" e a turma na Agenda só tinha "Pedir troca". O botão dependia de a aula já existir guardada. Na demonstração as aulas são inventadas de antemão; no app de verdade nada criava a aula, então ninguém conseguia fazer a primeira chamada.
+
+**Como ficou:**
+- **As aulas saem da grade.** A aula só é gravada quando alguém salva a chamada. A função é `aulasDoDia(S, data, instrutor)` em `engine.js`.
+- **Hoje:**
+  - Toda aula do dia tem botão. A partir de 15 minutos antes do horário aparece **Fazer chamada** (laranja). Antes disso aparece **Lista da turma**, que abre a mesma tela para ver quem está matriculado.
+  - Depois de salva, a aula mostra "N presentes" e dá para tocar para corrigir.
+- **Ficaram sem chamada:** as aulas dos últimos 7 dias sem chamada aparecem logo abaixo, com o botão para fazer depois. Só entram as de mês ainda não fechado, a partir de 08/12/2026, data em que a chamada passou a valer (`CHAMADA_DESDE` em `data.js`). O número no menu Hoje soma essas aulas e os pedidos de troca.
+- **Agenda → turma:**
+  - "Últimas chamadas" mostra as 3 últimas aulas da grade, com ou sem chamada.
+  - Cada uma tem **Fazer chamada** ou **Corrigir**.
+  - Mês fechado continua bloqueado ao salvar.
+- **Troca aceita:** a aula vai para a Hoje de quem cobre ("você cobre Kamala") e sai da Hoje de quem pediu. A chamada fica gravada como dada por quem cobriu, e conta no repasse dela.
+- **Administração:** o alerta "N chamadas por fazer" agora sai da grade, com o nome de quem dá a aula.
+- **Mês no painel do instrutor:** o arco dizia "Aulas dadas em outubro" fixo. Agora mostra o mês atual e conta só as aulas desde que a chamada passou a valer.
+- **Frequência:** na primeira semana da chamada, quem ainda não tem chamada aparece como "Chamadas começando", e não como "sumido".
+- **O banco já deixava:** a instrutora pode gravar `aulas`, `presencas`, `subs` e pagamento avulso (`anirvana.pode_gravar`), e lê os alunos sem CPF, e-mail nem endereço (`anirvana.filtrar`).
+
+**Avisos só chegavam ao abrir o app:**
+- O celular da Dessa é Android. O carteiro mandava os avisos com `Urgency: normal`, e o Android em economia de bateria segura esse tipo de aviso até a pessoa mexer no celular.
+- Agora vai com `Urgency: high` (`anirvana-carteiro/webpush.ts`), a função publicada como versão 3.
+- No iPhone, os avisos só funcionam com o app instalado na tela de início (Compartilhar → Adicionar à Tela de Início).
+
+- Teste: `fonte/teste-chamada-v25.js` (17). Usa a grade real e alunos inventados, com relógio simulado na terça 08/12 19:20, na quinta 10/12 10:00 e numa troca para a Sara.

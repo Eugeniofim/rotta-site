@@ -104,7 +104,7 @@ function casca(conteudo){
   const nav = NAV[UI.role], cur = UI.tab[UI.role];
   const badge = id => {
     if (UI.role === 'admin' && id === 'inicio'){ const n = alertasAdmin(S).length; return n ? n : ''; }
-    if (UI.role === 'instrutor' && id === 'hoje'){ const n = Object.values(S.aulas).filter(a => !a.feita && a.instr === UI.who.instrutor).length + pedidosPara(UI.who.instrutor).length; return n || ''; }
+    if (UI.role === 'instrutor' && id === 'hoje'){ const n = chamadasPorFazer(S, UI.who.instrutor).length + pedidosPara(UI.who.instrutor).length; return n || ''; }
     return '';
   };
   const marca = `<img src="${LOGO_MARK}" alt=""><div><b>Espaço Anirvana</b><small>${ROLE_NOME[UI.role]}</small></div>`;

@@ -8,10 +8,7 @@ function vInstrutor(){
   if (t === 'mes') return vMeuMes();
   return vInstrHoje();
 }
-function aulasDeHoje(pid){
-  if (semAula(HOJE_ISO)) return [];
-  return TURMAS.filter(t => t.dia === HOJE.getDay() && t.instr === pid && vale(t, HOJE_ISO)).sort((a,b) => a.h.localeCompare(b.h)).map(t => ({t, au:S.aulas[`${HOJE_ISO}_${t.id}`]}));
-}
+function aulasDeHoje(pid){ return aulasDoDia(S, HOJE_ISO, pid); }
 function estimativaMes(pid, mes=MES_ATUAL){
   const r = repassesEquipe(S, mes).find(x => x.id === pid);
   return r ? r.total : 0;
@@ -20,20 +17,19 @@ function vInstrHoje(){
   const pid = UI.who.instrutor, p = PESSOA[pid];
   const minhasT = turmasDoInstr(pid).map(t => t.id);
   const doMes = Object.values(S.aulas).filter(a => mesDe(a.d) === MES_ATUAL && a.instr === pid);
-  let previstas = doMes.length;
-  for (let d = addD(HOJE,1); iso(d) <= fimDoMes(MES_ATUAL); d = addD(d,1)) if (!semAula(iso(d))) previstas += TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && vale(t, iso(d))).length;
-  previstas += aulasDeHoje(pid).filter(({au}) => !au).length;
-  const feitas = doMes.filter(a => a.feita).length;
+  let previstas = 0, feitas = 0;
+  for (let d = pd([`${MES_ATUAL}-01`, CHAMADA_DESDE].sort().pop()); iso(d) <= fimDoMes(MES_ATUAL); d = addD(d,1)) aulasDoDia(S, iso(d), pid).forEach(x => { previstas++; if (x.au && x.au.feita) feitas++; });
   let ocup = 0, cap = 0;
   doMes.filter(a => a.feita).forEach(a => { const n = matriculadosNaTurma(S, a.turma).length || 1; cap += n; ocup += Math.min(n, S.presencas.filter(x => x.s === a.id && x.a).length); });
   const vis = alunosVisiveis(S, pid), fs = vis.map(a => ({a, f:freqStatus(S,a)}));
   const emDia = fs.filter(x => x.f.st === 'ok').length;
   const arcos = [
-    {lab:'Aulas dadas em outubro', val:`${feitas} de ${previstas}`, pct: previstas ? feitas/previstas : 0},
+    {lab:`Aulas dadas em ${nomeMes(MES_ATUAL).toLowerCase()}`, val:`${feitas} de ${previstas}`, pct: previstas ? feitas/previstas : 0},
     {lab:'Presença média nas suas aulas', val:`${cap?Math.round(ocup/cap*100):0}%`, pct: cap ? ocup/cap : 0},
     {lab:'Seus alunos em dia com a frequência', val:`${emDia} de ${vis.length}`, pct: vis.length ? emDia/vis.length : 0},
   ];
   const hoje = aulasDeHoje(pid);
+  const atrasadas = chamadasPorFazer(S, pid).filter(x => x.d !== HOJE_ISO);
   const pedidos = pedidosPara(pid);
   const atencao = fs.filter(x => x.f.st !== 'ok').sort((a,b) => (b.f.dias||99) - (a.f.dias||99));
   const prox = (() => { for (let i=1;i<15;i++){ const d = addD(HOJE,i); if (semAula(iso(d))) continue; const ts = TURMAS.filter(t => t.dia === d.getDay() && t.instr === pid && vale(t, iso(d))).sort((a,b)=>a.h.localeCompare(b.h)); if (ts.length) return {d, t:ts[0]}; } })();
@@ -46,11 +42,12 @@ function vInstrHoje(){
   </section>
   <div class="split">
     <div class="card"><div class="card-h"><h3>Suas aulas de hoje</h3><span class="sub">${DIAS_L[HOJE.getDay()]}, ${dataBR(HOJE_ISO)}</span></div>
-      <div class="list">${hoje.length ? hoje.map(({t,au}) => {
-        const n = au && au.feita ? S.presencas.filter(x => x.s === au.id).length : 0;
-        const estado = !au ? `<span class="pill neu">${ic('clock')}às ${t.h}</span>` : au.feita ? `<span class="pill ok">${ic('check')}${au.vazia?'Aula vazia':n+' presentes'}</span>` : `<button class="btn sol sm" data-act="chamada" data-v="${HOJE_ISO}_${t.id}">${ic('list-checks','sm')}Fazer chamada</button>`;
-        return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${t.h}</span><span class="s">${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,t.id).length+' matriculados'}${au && !au.feita ? ' · <b style="color:var(--sol-ink)">chamada pendente</b>' : ''}</span></div><div class="end">${estado}</div></div>`; }).join('')
+      <div class="list">${hoje.length ? hoje.map(({t,au,sub,sid}) => {
+        const n = au && au.feita ? S.presencas.filter(x => x.s === au.id).length : 0, comecou = jaComecou(t, HOJE_ISO);
+        const estado = au && au.feita ? `<button class="pill ok" data-act="chamada" data-v="${sid}" style="border:0;cursor:pointer">${ic('check')}${au.vazia?'Aula vazia':n+' presentes'}</button>` : `<button class="btn ${comecou ? 'sol' : 'sec'} sm" data-act="chamada" data-v="${sid}">${ic('list-checks','sm')}${comecou ? 'Fazer chamada' : 'Lista da turma'}</button>`;
+        return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${t.h}</span><span class="s">${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,t.id).length+' matriculados'}${sub && PESSOA[t.instr] ? ` · você cobre ${PESSOA[t.instr].nome}` : ''}${comecou && !(au && au.feita) ? ' · <b style="color:var(--sol-ink)">chamada pendente</b>' : ''}</span></div><div class="end">${estado}</div></div>`; }).join('')
         : `<p class="muted">${semAula(HOJE_ISO) ? `Hoje é feriado (${semAula(HOJE_ISO).nome}): sem aula.` : 'Hoje você não tem aulas.'}${prox ? ` A próxima é ${nomeTurma(prox.t)} ${DIAS_L[prox.d.getDay()].toLowerCase()} às ${prox.t.h}.` : ''}</p>`}</div>
+      ${atrasadas.length ? `<div class="eyebrow" style="margin:16px 0 6px">Ficaram sem chamada</div><div class="list" id="semChamada">${atrasadas.map(x => `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(x.t)} · ${DIAS[pd(x.d).getDay()]} ${dataBR(x.d)} · ${x.t.h}</span><span class="s">${x.t.sala} · marque quem veio para a aula contar no seu mês</span></div><div class="end"><button class="btn sol sm" data-act="chamada" data-v="${x.sid}">${ic('list-checks','sm')}Fazer chamada</button></div></div>`).join('')}</div>` : ''}
       ${feriados.map(f => `<div class="alert pri" style="margin-top:10px"><span class="ib">${ic('calendar-x')}</span><div><div class="t">${DIAS_L[pd(f.d).getDay()]}, ${dataBR(f.d)}: ${escapeH(f.nome)}</div><div class="s">Sem aula. Saiu da agenda sozinho e seus alunos recebem o aviso dois dias antes.</div></div></div>`).join('')}
     </div>
     <div class="card"><div class="card-h"><h3>Pedidos de troca</h3><span class="sub">${pedidos.length ? 'Alguém precisa de você' : 'Nenhum aberto'}</span></div>
@@ -149,11 +146,12 @@ function desenharChamada(){
 function folhaMinhaTurma(tid){
   const t = TURMA[tid], prox = [];
   for (let i = 0; prox.length < 4 && i < 60; i++){ const d = addD(HOJE, i); if (d.getDay() === t.dia && vale(t, iso(d))) prox.push(iso(d)); }
-  const passadas = Object.values(S.aulas).filter(a => a.turma === tid).sort((a,b) => a.d < b.d ? 1 : -1).slice(0,3);
+  const passadas = [];
+  for (let i = 0; passadas.length < 3 && i < 70; i++){ const di = iso(addD(HOJE, -i)); if (pd(di).getDay() !== t.dia || !jaComecou(t, di)) continue; const x = aulasDoDia(S, di).find(y => y.t.id === tid); if (x) passadas.push(x); }
   abrirFolha(`${folhaCab(`${nomeTurma(t)} · ${DIAS_L[t.dia]} ${t.h}`, `${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,tid).length + ' matriculados'}`)}
   <div class="stack">
     <div><div class="eyebrow" style="margin-bottom:6px">Próximas aulas</div><div class="list">${prox.map(d => { const f = semAula(d); if (f) return `<div class="li" style="opacity:.7"><div class="main-c"><span class="t">${DIAS_L[pd(d).getDay()]}, ${dataBR(d)}</span><span class="s">${ic('calendar-x','sm')} ${escapeH(f.nome)} · sem aula</span></div></div>`; const s = S.subs.find(x => x.turma === tid && x.d === d); return `<div class="li"><div class="main-c"><span class="t">${DIAS_L[pd(d).getDay()]}, ${dataBR(d)}</span><span class="s">${s ? (s.status==='aberto' ? 'Troca pedida · aguardando' : `${PESSOA[s.para].nome} vai cobrir`) : 'Com você'}</span></div>${s ? '' : `<button class="btn sec sm" data-act="pedirSub" data-v="${tid}" data-d="${d}">${ic('repeat','sm')}Pedir troca</button>`}</div>`; }).join('')}</div></div>
-    <div><div class="eyebrow" style="margin-bottom:6px">Últimas chamadas</div><div class="list">${passadas.map(a => `<div class="li"><div class="main-c"><span class="t">${dataBR(a.d)}</span><span class="s">${a.feita ? (a.vazia ? 'Aula vazia' : S.presencas.filter(p => p.s === a.id).length + ' presentes') : 'Chamada pendente'}${a.sub ? ` · dada por ${PESSOA[a.instr].nome}` : ''}</span></div><button class="btn ${a.feita?'sec':'sol'} sm" data-act="chamada" data-v="${a.id}">${a.feita?'Corrigir':'Fazer chamada'}</button></div>`).join('') || '<p class="muted small">Nenhuma ainda.</p>'}</div></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Últimas chamadas</div><div class="list">${passadas.map(x => { const a = x.au, ok = !!(a && a.feita); return `<div class="li"><div class="main-c"><span class="t">${DIAS[pd(x.d).getDay()]} ${dataBR(x.d)}${x.d === HOJE_ISO ? ' · hoje' : ''}</span><span class="s">${ok ? (a.vazia ? 'Aula vazia' : S.presencas.filter(p => p.s === x.sid).length + ' presentes') : 'Chamada pendente'}${x.sub && PESSOA[x.quem] ? ` · dada por ${PESSOA[x.quem].nome}` : ''}</span></div><button class="btn ${ok?'sec':'sol'} sm" data-act="chamada" data-v="${x.sid}">${ok?'Corrigir':'Fazer chamada'}</button></div>`; }).join('') || '<p class="muted small">Nenhuma ainda.</p>'}</div></div>
   </div>`);
 }
 function folhaPedirSub(tid, d){
