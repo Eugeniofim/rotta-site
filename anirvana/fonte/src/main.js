@@ -475,7 +475,8 @@ const ACT = {
     const {sid} = CHAMADA, [dia, tid] = sid.split('_'), t = TURMA[tid];
     if ((S.fechados || {})[mesDe(dia)]){ avisar(`${nomeMes(mesDe(dia))} já foi fechado. Peça para a administração reabrir.`, 'circle-alert'); return; }
     S.presencas = S.presencas.filter(p => p.s !== sid);
-    CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv) || a.mats[0]; S.presencas.push({s:sid, a:aid, t: m.plano || 'mensal'}); });
+    /* aluno de outra atividade (ex.: da meditação numa aula de yoga): conta a presença, mas não entra na conta da yoga; Wellhub/GoGood vale em qualquer aula */
+    CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv), pl = a.mats.find(x => ehPlataforma(x.plano)); S.presencas.push({s:sid, a:aid, t: m ? (m.plano || 'mensal') : pl ? pl.plano : 'outra'}); });
     if (d.v === 'vazia'){ CHAMADA.presentes.clear(); CHAMADA.visitantes = []; S.presencas = S.presencas.filter(p => p.s !== sid); }
     CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */

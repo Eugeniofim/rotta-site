@@ -1382,6 +1382,13 @@ function valorAvulsa(atv){
   return v > 0 ? +v : S.regras.planos.avulsa;
 }
 const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
+/* aulas abertas da família da yoga (yoga, gestantes, meditação): a chamada tem "veio alguém de outra turma" e "aula avulsa ou visitante" */
+const FAMILIA_YOGA = ['yoga', 'gestantes', 'meditacao'];
+const turmaAberta = t => !!t && !t.aluno && FAMILIA_YOGA.includes(t.atv);
+/* avulsa e Wellhub/GoGood da chamada: o dinheiro vai para a atividade da aula (gestantes e meditação têm conta própria; o resto é yoga) */
+const atvDaAula = sid => { const a = atvDoSid(sid); return a === 'gestantes' || a === 'meditacao' ? a : 'yoga'; };
+const quemDeuAula = (S, sid) => (S.aulas[sid] && S.aulas[sid].instr) || (TURMA[String(sid || '').slice(11)] || {}).instr;
+const presencasPlataformaMes = (S, mes) => S.presencas.filter(p => ehPlataforma(p.t) && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes);
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 /* taxa do cartão: o pagamento guarda quanto foi taxa (p.taxa). Pagamento antigo sem o campo: descobre pelo aviso do aluno
@@ -1503,9 +1510,9 @@ function receitaMes(S, mes){
     Object.entries(MENSAL_EXEMPLO[mes]).forEach(([k,v]) => ATIV[k] && add(k, v, 'exemplo'));
   } else {
     const soma = {};
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ soma.yoga = (soma.yoga || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
     S.sessoes.filter(s => mesDe(s.d) === mes).forEach(s => soma[s.atv] = (soma[s.atv]||0) + s.valor);
-    plataformaMes(S, mes).forEach(x => { if (x.valor) soma.yoga = (soma.yoga || 0) + x.valor; });
+    presencasPlataformaMes(S, mes).forEach(p => { const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + (S.regras.planos[p.t] || 0); });
     Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
   }
   const tot = linhas.reduce((t,l) => ({bruto:t.bruto+l.bruto, ea:t.ea+l.ea, instr:t.instr+l.instr}), {bruto:0, ea:0, instr:0});
@@ -1544,8 +1551,9 @@ function fechamentoYoga(S, mes){
   } else {
     fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
-    bruto += plataformaMes(S, mes).reduce((s, x) => s + x.valor, 0);   /* o que o Wellhub e o GoGood pagam entra na conta da yoga */
+    const extraAula = (sid, v) => { const k = atvDaAula(sid), who = quemDeuAula(S, sid); if (k === 'yoga') return false; if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + v; return true; };
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ if (!extraAula(p.s, p.valor)) bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
+    presencasPlataformaMes(S, mes).forEach(p => { const v = S.regras.planos[p.t] || 0; if (!extraAula(p.s, v)) bruto += v; });   /* o que o Wellhub e o GoGood pagam entra na conta da atividade da aula */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
       I.aulas++;
@@ -2602,15 +2610,19 @@ function desenharChamada(){
   const extras = CHAMADA.extras.map(id => alunoPor(S,id));
   const lista = [...mats, ...extras];
   const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
-  const tx = taxasYoga(S.regras.planos, S.regras.pct.yoga), tipos = [['avulsa','Aula avulsa'],['wellhub','Wellhub'],['gogood','GoGood']];
-  const outros = alunosVisiveis(S, UI.who.instrutor).filter(a => !lista.includes(a) && a.mats.some(m => m.atv === t.atv));
-  const plano = a => { const m = a.mats.find(x => x.atv === t.atv); return m ? (ehPlataforma(m.plano) ? PLANOS_YOGA[m.plano].plataforma : m.plano ? `plano ${m.plano}` : ATIV[m.atv].curto) : ''; };
+  const aberta = turmaAberta(t), pctA = (S.regras.pct || {})[t.atv] ?? .7, tipos = [['avulsa','Aula avulsa'],['wellhub','Wellhub'],['gogood','GoGood']];
+  const tx = t.atv === 'yoga' ? taxasYoga(S.regras.planos, S.regras.pct.yoga) : {avulsa:pctA * valorAvulsa(t.atv), wellhub:pctA * (S.regras.planos.wellhub || 0), gogood:pctA * (S.regras.planos.gogood || 0)};
+  /* yoga, gestantes e meditação: qualquer aluno de yoga, gestantes ou meditação pode vir; nas outras, os da atividade */
+  const outros = (aberta ? S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado' && FAMILIA_YOGA.includes(m.atv)))
+    : alunosVisiveis(S, UI.role === 'instrutor' && UI.who.instrutor ? UI.who.instrutor : t.instr).filter(a => a.mats.some(m => m.atv === t.atv)))
+    .filter(a => !lista.includes(a)).sort((x, y) => x.nome.localeCompare(y.nome));
+  const plano = a => { const m = a.mats.find(x => x.atv === t.atv) || a.mats.find(x => FAMILIA_YOGA.includes(x.atv)); if (!m) return ''; const p = ehPlataforma(m.plano) ? PLANOS_YOGA[m.plano].plataforma : m.plano ? `plano ${m.plano}` : ATIV[m.atv].curto; return m.atv !== t.atv && !ehPlataforma(m.plano) ? `${ATIV[m.atv].curto}${m.plano ? ' ' + m.plano : ''}` : p; };
   abrirFolha(`${folhaCab(`Chamada · ${nomeTurma(t)}`, `${DIAS_L[pd(d).getDay()]}, ${dataBR(d)} às ${t.h} · ${t.sala}. Toque em quem veio.`)}
   <div class="stack">
-    ${n === 0 ? `<button class="vazia-btn" data-act="salvarChamada" data-v="vazia"><span class="ico-b">${ic('circle-slash')}</span><span><b>Ninguém veio · aula vazia</b><small>registra a aula e vale ${brl(S.regras.aulaVazia)} para você</small></span></button>` : ''}
+    ${n === 0 ? `<button class="vazia-btn" data-act="salvarChamada" data-v="vazia"><span class="ico-b">${ic('circle-slash')}</span><span><b>Ninguém veio · aula vazia</b><small>${t.atv === 'yoga' ? `registra a aula e vale ${brl(S.regras.aulaVazia)} para você` : 'registra que a aula aconteceu sem ninguém'}</small></span></button>` : ''}
     <div class="rollgrid">${lista.map(a => `<button class="roll ${CHAMADA.presentes.has(a.id)?'on':''}" data-act="marcar" data-v="${a.id}" aria-pressed="${CHAMADA.presentes.has(a.id)}">${av(a.nome)}<span class="col" style="gap:0"><span class="nm">${escapeH(a.nome.split(' ').slice(0,2).join(' '))}</span><span class="pl">${plano(a)}</span></span><span class="ck">${ic('check')}</span></button>`).join('')}</div>
     ${outros.length ? `<details ${CHAMADA.extrasAberto ? 'open' : ''} ontoggle="CHAMADA.extrasAberto = this.open"><summary class="small strong" style="cursor:pointer;color:var(--pri)">Veio alguém de outra turma? (${outros.length})</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${outros.map(a => `<button class="chip" data-act="addExtra" data-v="${a.id}">${ic('plus','sm')}${escapeH(a.nome)}</button>`).join('')}</div></details>` : ''}
-    ${t.atv === 'yoga' ? `<div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}</span>
+    ${aberta ? `<div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}</span>
       ${CHAMADA.visitantes.length ? `<div class="list">${CHAMADA.visitantes.map((v, i) => `<div class="li" style="padding:8px 4px">${av(v.nome)}<div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${(tipos.find(x => x[0] === v.t) || tipos[0])[1]}${v.tel ? ' · ' + escapeH(v.tel) : ''}${v.t === 'avulsa' ? (v.pago && v.pago !== 'depois' ? ` · pagou (${v.pago})` : ' · <b style="color:var(--warn)">paga depois</b>') : ''}</span></div><button class="iconbtn" data-act="visitDel" data-v="${i}" aria-label="Tirar ${escapeH(v.nome)}">${ic('x')}</button></div>`).join('')}</div>` : ''}
       <div class="grid g2"><div class="field" style="margin:0"><label for="visNome">Nome</label><input class="inp" id="visNome" placeholder="Ex.: Joana Lima" autocomplete="off"></div>
         <div class="field" style="margin:0"><label for="visTel">WhatsApp (opcional)</label><input class="inp num" id="visTel" type="tel" inputmode="tel" placeholder="(41) 9 0000-0000"></div></div>
@@ -6123,7 +6135,8 @@ const ACT = {
     const {sid} = CHAMADA, [dia, tid] = sid.split('_'), t = TURMA[tid];
     if ((S.fechados || {})[mesDe(dia)]){ avisar(`${nomeMes(mesDe(dia))} já foi fechado. Peça para a administração reabrir.`, 'circle-alert'); return; }
     S.presencas = S.presencas.filter(p => p.s !== sid);
-    CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv) || a.mats[0]; S.presencas.push({s:sid, a:aid, t: m.plano || 'mensal'}); });
+    /* aluno de outra atividade (ex.: da meditação numa aula de yoga): conta a presença, mas não entra na conta da yoga; Wellhub/GoGood vale em qualquer aula */
+    CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv), pl = a.mats.find(x => ehPlataforma(x.plano)); S.presencas.push({s:sid, a:aid, t: m ? (m.plano || 'mensal') : pl ? pl.plano : 'outra'}); });
     if (d.v === 'vazia'){ CHAMADA.presentes.clear(); CHAMADA.visitantes = []; S.presencas = S.presencas.filter(p => p.s !== sid); }
     CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */

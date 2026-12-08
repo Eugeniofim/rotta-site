@@ -707,6 +707,13 @@ function valorAvulsa(atv){
   return v > 0 ? +v : S.regras.planos.avulsa;
 }
 const atvDoSid = sid => (TURMA[String(sid || '').slice(11)] || {}).atv;
+/* aulas abertas da família da yoga (yoga, gestantes, meditação): a chamada tem "veio alguém de outra turma" e "aula avulsa ou visitante" */
+const FAMILIA_YOGA = ['yoga', 'gestantes', 'meditacao'];
+const turmaAberta = t => !!t && !t.aluno && FAMILIA_YOGA.includes(t.atv);
+/* avulsa e Wellhub/GoGood da chamada: o dinheiro vai para a atividade da aula (gestantes e meditação têm conta própria; o resto é yoga) */
+const atvDaAula = sid => { const a = atvDoSid(sid); return a === 'gestantes' || a === 'meditacao' ? a : 'yoga'; };
+const quemDeuAula = (S, sid) => (S.aulas[sid] && S.aulas[sid].instr) || (TURMA[String(sid || '').slice(11)] || {}).instr;
+const presencasPlataformaMes = (S, mes) => S.presencas.filter(p => ehPlataforma(p.t) && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes);
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 /* taxa do cartão: o pagamento guarda quanto foi taxa (p.taxa). Pagamento antigo sem o campo: descobre pelo aviso do aluno
@@ -828,9 +835,9 @@ function receitaMes(S, mes){
     Object.entries(MENSAL_EXEMPLO[mes]).forEach(([k,v]) => ATIV[k] && add(k, v, 'exemplo'));
   } else {
     const soma = {};
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ soma.yoga = (soma.yoga || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
     S.sessoes.filter(s => mesDe(s.d) === mes).forEach(s => soma[s.atv] = (soma[s.atv]||0) + s.valor);
-    plataformaMes(S, mes).forEach(x => { if (x.valor) soma.yoga = (soma.yoga || 0) + x.valor; });
+    presencasPlataformaMes(S, mes).forEach(p => { const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + (S.regras.planos[p.t] || 0); });
     Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
   }
   const tot = linhas.reduce((t,l) => ({bruto:t.bruto+l.bruto, ea:t.ea+l.ea, instr:t.instr+l.instr}), {bruto:0, ea:0, instr:0});
@@ -869,8 +876,9 @@ function fechamentoYoga(S, mes){
   } else {
     fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
-    bruto += plataformaMes(S, mes).reduce((s, x) => s + x.valor, 0);   /* o que o Wellhub e o GoGood pagam entra na conta da yoga */
+    const extraAula = (sid, v) => { const k = atvDaAula(sid), who = quemDeuAula(S, sid); if (k === 'yoga') return false; if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + v; return true; };
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ if (!extraAula(p.s, p.valor)) bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
+    presencasPlataformaMes(S, mes).forEach(p => { const v = S.regras.planos[p.t] || 0; if (!extraAula(p.s, v)) bruto += v; });   /* o que o Wellhub e o GoGood pagam entra na conta da atividade da aula */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
       I.aulas++;

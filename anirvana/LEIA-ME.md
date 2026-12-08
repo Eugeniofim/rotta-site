@@ -201,3 +201,26 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - No iPhone, os avisos só funcionam com o app instalado na tela de início (Compartilhar → Adicionar à Tela de Início).
 
 - Teste: `fonte/teste-chamada-v25.js` (17). Usa a grade real e alunos inventados, com relógio simulado na terça 08/12 19:20, na quinta 10/12 10:00 e numa troca para a Sara.
+
+
+## v26 — "outra turma" e "avulsa ou visitante" em todas as aulas de yoga e na meditação
+
+**Pedido da Dessa:** a parte de marcar aluno de outra turma e aluno avulso ou visitante tem que estar em todas as aulas de yoga e também na meditação, porque pode vir aluno extra.
+
+**Como ficou:**
+- **Onde aparece:** as aulas de turma de **Yoga** (todas, inclusive AcroYoga e Movimento), **Gestantes** e **Meditação** têm as duas partes na chamada. A lista fica em `FAMILIA_YOGA`, em `engine.js`. Aula particular e as outras atividades (aquarela, musicalização, violão) continuam como antes.
+- **Veio alguém de outra turma?:**
+  - Mostra qualquer aluno ativo de yoga, gestantes ou meditação que não está na lista, em ordem alfabética.
+  - Quem saiu do Espaço não aparece.
+  - Quem vem de outra atividade (ex.: aluna da meditação numa aula de yoga) conta presença e frequência, mas não entra na conta da yoga (tipo `outra`).
+  - Aluno do Wellhub ou GoGood vale como check-in da plataforma em qualquer aula.
+- **Aula avulsa ou visitante:**
+  - O valor da avulsa é o da atividade, em Mensalidades → Regras. Hoje: meditação R$ 25, gestantes R$ 45, yoga R$ 45.
+  - O "Você recebe" mostra a % da atividade.
+  - Na meditação e gestantes, "Ninguém veio · aula vazia" não promete os R$ 10, porque esse valor é só da yoga.
+- **Para onde vai o dinheiro:**
+  - Avulsa paga e Wellhub/GoGood de uma aula de gestantes ou meditação entram na receita dessa atividade. A instrutora que deu a aula recebe a % dela, somada em "Gestantes" ou "Meditação" no repasse.
+  - Na yoga, segue tudo no bolo da yoga, como antes.
+  - Funções `atvDaAula` e `quemDeuAula`, usadas por `receitaMes` e `fechamentoYoga`.
+
+- Teste: `fonte/teste-visitante-meditacao-v26.js` (14). Usa a grade real e alunos inventados, com relógio na terça 08/12 20:45.
