@@ -7,7 +7,7 @@
   <meta name="description" content="Licenciamento ambiental (LP, LI e LO), inventário florestal, estudos, planos e monitoramento para o seu empreendimento. Peça um orçamento pelo WhatsApp.">
   <meta name="theme-color" content="#08160D">
   <meta name="robots" content="noindex,nofollow">
-  <script>(function(){var v='20261128132913';fetch('versao.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():v}).then(function(n){n=n.trim();if(n&&n!==v&&location.search.indexOf('v='+n)<0)location.replace(location.pathname+'?v='+n)}).catch(function(){})})();</script>
+  <script>(function(){var v='20261208195915';fetch('versao.txt',{cache:'no-store'}).then(function(r){return r.ok?r.text():v}).then(function(n){n=n.trim();if(n&&n!==v&&location.search.indexOf('v='+n)<0)location.replace(location.pathname+'?v='+n)}).catch(function(){})})();</script>
   <link rel="icon" href="img/icone-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -16,7 +16,7 @@
   <meta property="og:title" content="Projetiva — Licenciamento ambiental">
   <meta property="og:description" content="O seu projeto, nosso compromisso ambiental. Licenças Prévia, de Instalação e de Operação, do estudo de viabilidade ao monitoramento.">
   <meta property="og:url" content="https://rottaguide.com/projetiva/">
-  <meta property="og:image" content="https://rottaguide.com/projetiva/img/compartilhar.jpg?v=20261128132913">
+  <meta property="og:image" content="https://rottaguide.com/projetiva/img/compartilhar.jpg?v=20261208195915">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Projetiva Licenciamento Ambiental: o seu projeto, nosso compromisso ambiental. Três camadas com fotos de mata, trabalho de campo e costa.">
@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link href="https://api.fontshare.com/v2/css?f[]=erode@400,401,500,501,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/estilo.css?v=20261128132913">
+  <link rel="stylesheet" href="css/estilo.css?v=20261208195915">
 
   <!-- Decide antes de pintar se a cena entra. Sem WebGL 2 ou com "reduzir movimento", fica a versão parada. -->
   <script>
@@ -117,15 +117,15 @@
 
         <div class="hero__arte" id="arte-hero">
           <!-- Versão parada das três camadas. Aparece primeiro; a cena 3D assume este mesmo lugar assim que carrega. -->
-          <svg class="camadas-paradas" viewBox="0 0 600 533" role="img" aria-label="As três camadas do símbolo da Projetiva, cada uma com uma foto: mata, medição de árvore em campo e costa.">
+          <svg class="camadas-paradas" viewBox="0 0 600 533" role="img" aria-label="As três camadas do símbolo da Projetiva, cada uma com uma foto: fragmento de mata vista de drone, medição de árvore em campo e orla com marina.">
             <defs>
               <clipPath id="recorte-1"><use href="#camada-1"/></clipPath>
               <clipPath id="recorte-2"><use href="#camada-2"/></clipPath>
               <clipPath id="recorte-3"><use href="#camada-3"/></clipPath>
             </defs>
-            <image class="camada-parada" href="img/mata-g.webp" x="110" y="4" width="380" height="209" preserveAspectRatio="xMidYMid slice" clip-path="url(#recorte-1)"/>
+            <image class="camada-parada" href="img/drone-araucarias.webp" x="110" y="4" width="380" height="209" preserveAspectRatio="xMidYMid slice" clip-path="url(#recorte-1)"/>
             <image class="camada-parada" href="img/campo-114-janela.webp" x="55" y="142" width="490" height="229" preserveAspectRatio="xMidYMid slice" clip-path="url(#recorte-2)"/>
-            <image class="camada-parada" href="img/costa-g.webp" x="4" y="281" width="592" height="248" preserveAspectRatio="xMidYMid slice" clip-path="url(#recorte-3)"/>
+            <image class="camada-parada" href="img/drone-orla.webp" x="4" y="281" width="592" height="248" preserveAspectRatio="xMidYMid slice" clip-path="url(#recorte-3)"/>
           </svg>
           <p class="dica so-3d" aria-hidden="true"><span class="dica__mouse">Passe o mouse pelas camadas</span><span class="dica__toque">Toque nas camadas</span></p>
         </div>
@@ -308,7 +308,7 @@
           <div class="campo__cabeca" data-revela>
             <p class="olho">Em campo</p>
             <h2 id="titulo-campo">Cada árvore medida, numerada e localizada.</h2>
-            <p class="apoio">No inventário florestal, cada indivíduo recebe plaqueta, medida e coordenada. As legendas abaixo trazem a data e a posição registradas na própria foto.</p>
+            <p class="apoio">No inventário florestal, cada indivíduo recebe plaqueta, medida e coordenada. As legendas das fotos de campo trazem a data e a posição registradas na própria foto; as vistas aéreas são de drone.</p>
           </div>
 
           <div class="galeria">
@@ -325,16 +325,12 @@
               <figcaption><strong>Inventário florestal</strong><span>Morretes, PR · 26 fev 2026 · UTM 22J 726426 7174751</span></figcaption>
             </figure>
             <figure class="foto foto--paisagem" data-revela data-inclina>
-              <div class="foto__quadro"><img src="img/costa-trapiche.webp" alt="Vista aérea de uma ilha com mata, trapiche, barcos e praia" width="1400" height="776" loading="lazy" decoding="async"></div>
-              <figcaption><strong>Imagem aérea</strong><span>Ilha do Mel, PR</span></figcaption>
+              <div class="foto__quadro"><img src="img/drone-marina.webp" alt="Vista de drone de uma marina com barcos atracados, casas na orla e a baía com serra ao fundo" width="1600" height="692" loading="lazy" decoding="async"></div>
+              <figcaption><strong>Marina e orla</strong><span>Imagem de drone</span></figcaption>
             </figure>
             <figure class="foto foto--paisagem" data-revela data-inclina>
-              <div class="foto__quadro"><img src="img/fortaleza.webp" alt="Vista aérea de uma fortaleza branca na praia, ao pé de um morro coberto de mata" width="1300" height="728" loading="lazy" decoding="async"></div>
-              <figcaption><strong>Imagem aérea</strong><span>Ilha do Mel, PR</span></figcaption>
-            </figure>
-            <figure class="foto foto--paisagem" data-revela data-inclina>
-              <div class="foto__quadro"><img src="img/farol.webp" alt="Farol branco no alto de um morro, com praia e baía ao fundo" width="1300" height="715" loading="lazy" decoding="async"></div>
-              <figcaption><strong>Imagem aérea</strong><span>Ilha do Mel, PR</span></figcaption>
+              <div class="foto__quadro"><img src="img/mata-g.webp" alt="Interior de mata fechada, com palmeiras, samambaias e troncos cobertos de musgo" width="1600" height="859" loading="lazy" decoding="async"></div>
+              <figcaption><strong>Interior de mata</strong><span>Área de inventário florestal</span></figcaption>
             </figure>
           </div>
         </div>
@@ -465,8 +461,8 @@
 
   <canvas class="sombra" id="sombra" aria-hidden="true"></canvas>
 
-  <script src="js/site.js?v=20261128132913" defer></script>
-  <script src="js/cena.js?v=20261128132913" defer></script>
-  <script src="js/sombra.js?v=20261128132913" defer></script>
+  <script src="js/site.js?v=20261208195915" defer></script>
+  <script src="js/cena.js?v=20261208195915" defer></script>
+  <script src="js/sombra.js?v=20261208195915" defer></script>
 </body>
 </html>

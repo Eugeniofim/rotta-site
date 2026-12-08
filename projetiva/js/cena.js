@@ -1,6 +1,8 @@
 /* Projetiva — a cena das três camadas (WebGL 2 puro, sem biblioteca).
 
-   No topo, as três camadas do logo são janelas para três fotos. Ao rolar, a primeira
+   No topo, as três camadas do logo são janelas para três fotos (as de drone que o cliente
+   mandou em 07/12/2026: fragmento de araucárias, lavra e orla com marina; dentro da mancha
+   do mouse, o inventário em campo). Ao rolar, a primeira
    janela cresce até a mata ocupar a tela inteira ("entrar na mata pelo logo"). Depois
    cada licença (LP, LI, LO) chega como a camada seguinte, num corte em V que sobe.
    As fotos ficam nítidas e vivas: a folhagem balança de leve, a água do mar se mexe e
@@ -25,9 +27,9 @@
   const CONJ = { w: 600, h: 532.4 };
   const ESP = 140, CANTO = 16, INCL = 0.36;
   const CAMADAS = [
-    { w: 380, y: 4, d: 68.4, par: 22, a: 'img/mata-g.webp', b: 'img/campo-morretes.webp', foco: [0.5, 0.56], nevoa: 1.0, vento: 1.0, tinta: [0.012, 0.055, 0.022] },
-    { w: 490, y: 142.2, d: 88.2, par: 12, a: 'img/vila-g.webp', b: 'img/campo-114-janela.webp', foco: [0.5, 0.48], inverte: 1, nevoa: 0, vento: 0.55, tinta: [0.010, 0.045, 0.018] },
-    { w: 592, y: 281.8, d: 106.6, par: 5, a: 'img/costa-g.webp', b: 'img/fortaleza.webp', foco: [0.47, 0.42], nevoa: 0, vento: 0.3, agua: 1.0, tinta: [0.006, 0.012, 0.075] },
+    { w: 380, y: 4, d: 68.4, par: 22, a: 'img/drone-araucarias.webp', b: 'img/campo-morretes.webp', foco: [0.5, 0.56], nevoa: 0.3, vento: 0.8, tinta: [0.012, 0.055, 0.022] },
+    { w: 490, y: 142.2, d: 88.2, par: 12, a: 'img/drone-lavra.webp', b: 'img/campo-114-janela.webp', foco: [0.5, 0.48], inverte: 1, nevoa: 0, vento: 0.45, tinta: [0.010, 0.045, 0.018] },
+    { w: 592, y: 281.8, d: 106.6, par: 5, a: 'img/drone-orla.webp', b: 'img/drone-marina.webp', foco: [0.5, 0.5], lente: [0.3, 0.4], nevoa: 0, vento: 0.3, agua: 0, tinta: [0.006, 0.012, 0.075] },
   ];
 
   const VERT = `#version 300 es
@@ -50,6 +52,7 @@
   uniform float uInv[3];
   uniform float uVento[3];
   uniform float uAgua[3];
+  uniform vec2 uLente[3];   /* ponto da segunda foto que fica no centro da mancha */
   uniform float uR, uIncl;
   uniform vec2 uMouse, uVel, uPar;
   uniform float uRaio, uTempo, uAberto, uVertical;
@@ -91,7 +94,7 @@
     return max(c + (c - v * 0.25) * 0.6, 0.0);
   }
 
-  vec3 camada(sampler2D A, sampler2D B, vec2 p, vec2 tela, vec4 Q, float pa, float pb, vec2 foco, vec3 tinta, float nev, float inv, float vento, float agua, float prof) {
+  vec3 camada(sampler2D A, sampler2D B, vec2 p, vec2 tela, vec4 Q, float pa, float pb, vec2 foco, vec3 tinta, float nev, float inv, float vento, float agua, vec2 centro, float prof) {
     vec2 uv = (p - Q.xy) / Q.zw;
     uv = (uv - 0.5) * 0.94 + 0.5 + uPar * 0.014 * prof;
     uv.y = 1.0 - uv.y;
@@ -130,7 +133,7 @@
       vec2 presa = cobrir((uv - 0.5) * (1.0 - 0.05 * dentro) + 0.5, propQ, pb, foco.y);
       vec2 rel = (p - uMouse) / (uRaio * 4.2 + 1.0);
       rel.y = -rel.y;
-      vec2 lente = vec2(0.5, foco.y) + rel * (pb > 1.0 ? vec2(1.0 / pb, 1.0) : vec2(1.0, pb));
+      vec2 lente = centro + rel * (pb > 1.0 ? vec2(1.0 / pb, 1.0) : vec2(1.0, pb));
       cor = mix(cor, nitida(B, mix(presa, lente, uAberto * (1.0 - k))), qual);
     }
 
@@ -170,9 +173,9 @@
     if (alfa < 0.003) { saida = vec4(0.0); return; }
 
     vec3 cor = vec3(0.0);
-    if (v0 > 0.002) cor += v0 * camada(uA0, uB0, p, tela, uQ[0], uPA[0], uPB[0], uFoco[0], uTinta[0], uNev[0], uInv[0], uVento[0], uAgua[0], 1.0);
-    if (v1 > 0.002) cor += v1 * camada(uA1, uB1, p, tela, uQ[1], uPA[1], uPB[1], uFoco[1], uTinta[1], uNev[1], uInv[1], uVento[1], uAgua[1], 0.6);
-    if (v2 > 0.002) cor += v2 * camada(uA2, uB2, p, tela, uQ[2], uPA[2], uPB[2], uFoco[2], uTinta[2], uNev[2], uInv[2], uVento[2], uAgua[2], 0.3);
+    if (v0 > 0.002) cor += v0 * camada(uA0, uB0, p, tela, uQ[0], uPA[0], uPB[0], uFoco[0], uTinta[0], uNev[0], uInv[0], uVento[0], uAgua[0], uLente[0], 1.0);
+    if (v1 > 0.002) cor += v1 * camada(uA1, uB1, p, tela, uQ[1], uPA[1], uPB[1], uFoco[1], uTinta[1], uNev[1], uInv[1], uVento[1], uAgua[1], uLente[1], 0.6);
+    if (v2 > 0.002) cor += v2 * camada(uA2, uB2, p, tela, uQ[2], uPA[2], uPB[2], uFoco[2], uTinta[2], uNev[2], uInv[2], uVento[2], uAgua[2], uLente[2], 0.3);
     cor /= alfa;
 
     cor = max(cor, 0.0);
@@ -214,7 +217,7 @@
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
   const U = {};
-  ['uRes', 'uC', 'uQ', 'uTinta', 'uPA', 'uPB', 'uFoco', 'uNev', 'uInv', 'uVento', 'uAgua', 'uR', 'uIncl', 'uMouse', 'uVel', 'uPar', 'uRaio', 'uTempo', 'uAberto', 'uVertical',
+  ['uRes', 'uC', 'uQ', 'uTinta', 'uPA', 'uPB', 'uFoco', 'uNev', 'uInv', 'uVento', 'uAgua', 'uLente', 'uR', 'uIncl', 'uMouse', 'uVel', 'uPar', 'uRaio', 'uTempo', 'uAberto', 'uVertical',
     'uA0', 'uA1', 'uA2', 'uB0', 'uB1', 'uB2'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
   /* fotos: enviadas como sRGB para a conta de luz ser feita em linear */
@@ -288,6 +291,7 @@
     gl.uniform1fv(U.uInv, CAMADAS.map((c) => c.inverte || 0));
     gl.uniform1fv(U.uVento, CAMADAS.map((c) => c.vento || 0));
     gl.uniform1fv(U.uAgua, CAMADAS.map((c) => c.agua || 0));
+    gl.uniform2fv(U.uLente, CAMADAS.flatMap((c) => c.lente || [0.5, c.foco[1]]));
     gl.uniform3fv(U.uTinta, CAMADAS.flatMap((c) => c.tinta));
     gl.uniform1f(U.uIncl, INCL);
 
