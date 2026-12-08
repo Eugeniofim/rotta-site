@@ -5,7 +5,7 @@
 // bordô (telhados) e branco (casas e cartões-postais). A câmera percorre a rota conforme a rolagem.
 import * as THREE from 'three';
 
-const C = { navy: 0x00143D, navyD: 0x000C28, haze: 0x0B2257, gold: 0xD4A569, goldL: 0xE8CFA9, bordo: 0x7D161D, paper: 0xF5F5F5, wall: 0xF5F5F5 };
+const C = { navy: 0x00143D, navyD: 0x000C28, haze: 0x0B2257, gold: 0xD4A569, goldL: 0xE8CFA9, bordo: 0x6E1220, paper: 0xF5F5F5, wall: 0xF5F5F5 };
 const K = 0.1; // unidade do mapa (SVG) -> unidade do mundo
 
 function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -34,8 +34,8 @@ export function mount(o) {
   MX = o.relevo === 'leste' ? -1 : 1;
   // tema: 'bordo' (Alsácia) troca o azul do céu e do relevo por bordô e os telhados por azul; sem tema, o azul de sempre
   const TEMA = o.tema === 'bordo'
-    ? { ceu: 0x2E070A, nevoa: 0x8A2029, chao: 0x7D161D, morro: 0xA03840, telhado: 0x00143D }
-    : { ceu: C.navyD, nevoa: C.haze, chao: C.navy, morro: 0x0B2257, telhado: 0x7D161D };
+    ? { ceu: 0x2A060B, nevoa: 0x6C1824, chao: 0x5A0F1A, morro: 0x812A37, telhado: 0x00143D }
+    : { ceu: C.navyD, nevoa: C.haze, chao: C.navy, morro: 0x0B2257, telhado: 0x6E1220 };
   const mobile = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 900;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));

@@ -90,6 +90,21 @@
       }
     });
   }
+  /* perguntas a mais do FAQ: criadas no painel, uma lista para cada língua */
+  var FAQ = d.querySelector('.faq');
+  function perguntas(f) {
+    if (!FAQ || (w.BT && w.BT.faqSujo)) return;
+    var lista = (f && f[EN ? 'en' : 'pt']) || [];
+    $$('details[data-extra]', FAQ).forEach(function (x) { FAQ.removeChild(x); });
+    lista.forEach(function (p) {
+      var q = sane(p && p.q), a = sane(p && p.a); if (!q || !a) return;
+      var dt = d.createElement('details'); dt.setAttribute('data-extra', '');
+      dt.innerHTML = '<summary><span class="faq-q"></span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p></p></div>';
+      dt.querySelector('.faq-q').innerHTML = q; dt.querySelector('.faq-a p').innerHTML = a;
+      FAQ.appendChild(dt);
+    });
+    if (w.BT && w.BT.aoFaq) w.BT.aoFaq();
+  }
   /* a mensagem do WhatsApp de cada data acompanha o texto, se o nome ou a data forem trocados */
   function saidas(t) {
     $$('a.dep[href*="wa.me/"]').forEach(function (a) {
@@ -120,6 +135,7 @@
     });
     contatos(c.c);
     saidas(t);
+    perguntas(c.faq);
   }
 
   /* ---------- lê o arquivo (cópia guardada na hora, a nova por trás) ---------- */
@@ -143,7 +159,7 @@
 
   w.BT = {
     pronto: pronto, editando: editando, T: T, I: I, sane: sane, norm: norm, aplicar: aplicar, contatos: contatos,
-    SB: SB, KEY: KEY, BUCKET: BUCKET, PUB: PUB, RAIZ: RAIZ, PAGE: PAGE, VER: VER, WA1: WA1, IG: IG,
+    SB: SB, KEY: KEY, BUCKET: BUCKET, PUB: PUB, RAIZ: RAIZ, PAGE: PAGE, VER: VER, WA1: WA1, IG: IG, FAQ: FAQ, EN: EN,
     conteudo: function () { return atual || {}; }, guardar: function (j) { atual = j; gravar('bt-conteudo', { d: j, at: Date.now() }); }, ler: ler, gravar: gravar
   };
   if (editando) root.classList.add('bt-edit');

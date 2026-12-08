@@ -191,6 +191,49 @@
       if (limpa !== BT.norm(e.innerHTML)) e.innerHTML = limpa;
     });
   });
+  /* ---- perguntas a mais do FAQ: "+ Adicionar pergunta" no fim da lista ---- */
+  var FAQ = BT.FAQ, LG = BT.EN ? 'en' : 'pt', FQ = 'Escreva a pergunta aqui', FA = 'Escreva a resposta aqui.';
+  function faqMudou() { BT.faqSujo = true; sujo.faq = 1; marca(); }
+  function faqEditavel(dt) {
+    if (dt.getAttribute('data-ok')) return;
+    dt.setAttribute('data-ok', '1'); dt.open = true;
+    [dt.querySelector('.faq-q'), dt.querySelector('.faq-a p')].forEach(function (e) {
+      e.setAttribute('contenteditable', 'true'); e.setAttribute('spellcheck', 'true'); e.classList.add('bt-ed');
+      e.addEventListener('input', faqMudou);
+      e.addEventListener('focus', function () { if (e.textContent === FQ || e.textContent === FA) { var s = w.getSelection(), r = d.createRange(); r.selectNodeContents(e); s.removeAllRanges(); s.addRange(r); } });
+      e.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); if (ev.shiftKey) d.execCommand('insertLineBreak'); else e.blur(); }
+        else if (ev.key === 'Escape') e.blur();
+        else if ((ev.metaKey || ev.ctrlKey) && /^[biu]$/i.test(ev.key)) ev.preventDefault();
+        ev.stopPropagation();
+      });
+      e.addEventListener('keyup', function (ev) { if (ev.key === ' ') ev.preventDefault(); ev.stopPropagation(); });
+      e.addEventListener('paste', function (ev) { ev.preventDefault(); d.execCommand('insertText', false, ((ev.clipboardData || w.clipboardData).getData('text/plain') || '').replace(/\s+/g, ' ')); });
+      e.addEventListener('drop', function (ev) { ev.preventDefault(); });
+      e.addEventListener('blur', function () { var limpa = BT.sane(e.innerHTML); if (limpa !== BT.norm(e.innerHTML)) e.innerHTML = limpa; });
+    });
+    var tira = el('button', 'bt-faq-tira', 'Remover esta pergunta'); tira.type = 'button';
+    tira.addEventListener('click', function () { pergunta('Remover esta pergunta?', 'Ela sai da lista. Só vale depois de apertar “Salvar”.', 'Remover', function () { if (dt.parentNode) dt.parentNode.removeChild(dt); faqMudou(); }); });
+    dt.querySelector('.faq-a').appendChild(tira);
+  }
+  function faqLista() {
+    return $$('details[data-extra]', FAQ).map(function (dt) { return { q: BT.sane(dt.querySelector('.faq-q').innerHTML), a: BT.sane(dt.querySelector('.faq-a p').innerHTML) }; });
+  }
+  if (FAQ) {
+    var bMais = el('button', 'bt-faq-mais', '+ Adicionar pergunta'); bMais.type = 'button';
+    bMais.addEventListener('click', function () {
+      var dt = d.createElement('details'); dt.setAttribute('data-extra', '');
+      dt.innerHTML = '<summary><span class="faq-q"></span><svg aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p></p></div>';
+      dt.querySelector('.faq-q').textContent = FQ; dt.querySelector('.faq-a p').textContent = FA;
+      FAQ.appendChild(dt); faqEditavel(dt); faqMudou();
+      try { dt.querySelector('.faq-q').focus(); } catch (x) {}
+      aviso('Pergunta nova: escreva a pergunta e a resposta e aperte “Salvar”. Ela vale só ' + (BT.EN ? 'na página em inglês' : 'na página em português') + '.');
+    });
+    FAQ.parentNode.insertBefore(bMais, FAQ.nextSibling);
+    BT.aoFaq = function () { $$('details[data-extra]', FAQ).forEach(faqEditavel); };
+    BT.aoFaq();
+  }
+
   /* clicar num texto é para escrever, não para seguir o link */
   d.addEventListener('click', function (ev) {
     var t = ev.target; if (!t.closest || t.closest('.bt-ui')) return;
@@ -269,6 +312,8 @@
   /* ---- salvar ---- */
   function salvar() {
     if (d.activeElement && d.activeElement.blur) d.activeElement.blur();
+    var novas = sujo.faq && FAQ ? faqLista() : null;
+    if (novas && novas.some(function (p) { return !p.q || !p.a || p.q === FQ || p.a === FA; })) { aviso('Falta escrever a pergunta ou a resposta de uma pergunta nova. Complete (ou remova) antes de salvar.', true); return; }
     bSalvar.disabled = true; bSalvar.textContent = 'Salvando…';
     var antes = null;
     chave().then(function () { return fetch(BT.PUB + 'conteudo.json?t=' + Date.now(), { cache: 'no-store' }); })
@@ -280,10 +325,11 @@
         Object.keys(sujo.i).forEach(function (k) { if (sujo.i[k]) j.i[k] = sujo.i[k]; else delete j.i[k]; });
         Object.keys(sujo.p).forEach(function (k) { if (sujo.p[k]) j.p[k] = sujo.p[k]; else delete j.p[k]; });
         if (sujo.c) j.c = sujo.c;
+        if (novas) { j.faq = j.faq && typeof j.faq === 'object' ? j.faq : {}; j.faq[LG] = novas; }
         j.v = (j.v || 0) + 1; j.at = new Date().toISOString(); j.por = (sess.uid || '').slice(0, 8); /* arquivo público: nunca o e-mail de quem salvou */
         var copia = antes ? subir('historico/' + new Date().toISOString().replace(/[:.]/g, '-') + '.json', JSON.stringify(antes), 'application/json', 60).catch(function () {}) : Promise.resolve();
         return copia.then(function () { return subir('conteudo.json', JSON.stringify(j), 'application/json', 60); }).then(function () { BT.guardar(j); });
-      }).then(function () { limpo('Tudo salvo'); aviso('Salvo! Em até um minuto aparece para todo mundo.'); })
+      }).then(function () { BT.faqSujo = false; limpo('Tudo salvo'); aviso('Salvo! Em até um minuto aparece para todo mundo.'); })
       .catch(function (e) { aviso(porque(e), true); })
       .then(function () { bSalvar.disabled = false; bSalvar.textContent = 'Salvar'; });
   }
@@ -304,6 +350,7 @@
     pergunta('Voltar esta página ao original?', 'Todos os textos e fotos desta página voltam a ser os do site original. Só vale depois de apertar “Salvar”.', 'Voltar ao original', function () {
       T.forEach(function (r) { if (BT.norm(r.el.innerHTML) !== r.on) r.el.innerHTML = r.o; sujo.t[r.k] = 1; });
       I.forEach(function (r) { r.el.removeAttribute('data-src'); r.el.src = r.o; r.el.alt = r.alt; r.el.style.objectPosition = r.pos; sujo.i[r.k] = ''; sujo.p[r.k] = ''; });
+      if (FAQ) { $$('details[data-extra]', FAQ).forEach(function (x) { FAQ.removeChild(x); }); faqMudou(); }
       marca(); aviso('Página no original. Aperte “Salvar” para valer.');
     });
   }

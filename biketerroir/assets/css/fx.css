@@ -275,23 +275,23 @@ body{font-weight:200;font-size:1.1875rem}
 }
 
 /* ---------- mais bordô (pedido da Melissa: o vinho também é cor da marca) ---------- */
-:root{--bordo-d:#5A0E14}
-.pre{background:var(--bordo)}
-.hd .hd-cta{background:var(--bordo);border-color:var(--bordo);color:var(--white)}
+:root{--bordo-d:#3D0911}
+.pre{background:var(--vinho)}
+.hd .hd-cta{background:var(--vinho);border-color:var(--vinho);color:var(--white)}
 .hd .hd-cta:hover{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-.btn-bordo{background:var(--bordo);color:var(--white);border-color:var(--bordo)}
+.btn-bordo{background:var(--vinho);color:var(--white);border-color:var(--vinho)}
 .btn-bordo:hover{background:var(--navy);border-color:var(--navy)}
 .band-bordo .phrase>span:nth-child(2){color:var(--gold-l)}
-.tour-bordo,.tour-bordo .tour-media{background:var(--bordo)}
-.tour-bordo .tour-media::after{background:linear-gradient(rgba(125,22,29,0),var(--bordo) 93%)}
+.tour-bordo,.tour-bordo .tour-media{background:var(--vinho)}
+.tour-bordo .tour-media::after{background:linear-gradient(rgba(90,15,26,0),var(--vinho) 93%)}
 .tour-bordo .tour-num small,.tour-bordo .more{color:var(--gold-l)}
 .sec-bordo .facts,.sec-bordo .fact{border-color:var(--line-w)}
 .sec-bordo .fact span,.sec-bordo .eyebrow{color:var(--gold-l)}
-.cta-plain{background:var(--bordo)}
+.cta-plain{background:var(--vinho)}
 .cta-plain::after{display:none}
 .cta-vinhas{position:absolute;right:-8%;bottom:-34%;width:min(74vw,900px);opacity:.1;pointer-events:none}
 .cta-plain .eyebrow,.cta-plain .display em{color:var(--gold-l)}
-.helix{background:var(--bordo)}
+.helix{background:var(--vinho)}
 .hx{background:var(--bordo-d)}
 .hx::after{background:#2B0508}
 .helix.is-live .hx{box-shadow:0 34px 70px rgba(38,4,8,.55)}
@@ -367,7 +367,7 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 .phero h1,.phero .eyebrow{text-shadow:0 2px 26px rgba(0,12,40,.5)}
 @media (max-width:900px){.phero-bg{height:clamp(280px,48svh,440px)}}
 .pg-calendario .phero .hero-par img{object-position:50% 24%}
-@media (max-width:900px){.pg-calendario .phero .hero-par img{object-position:86% 30%}}
+@media (max-width:900px){.pg-calendario .phero .hero-par img{object-position:77% 30%}}
 /* texto de entrada em duas colunas (Alsácia) */
 .intro-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px clamp(32px,6vw,110px);align-items:start}
 .intro-cols p{max-width:54ch;margin:0}
@@ -444,10 +444,10 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
   .cta-lado .lead{max-width:36ch}
 }
 /* ============ 05/12/2026 17h43 — mapa da Alsácia em bordô (o da Floresta Negra segue azul) ============ */
-.rota-bordo{background:var(--bordo)}
+.rota-bordo{background:var(--vinho)}
 .rota-bordo .eyebrow,.rota-bordo .display em,.rota-bordo .rota-tag,.rota-bordo .rota-stop .rota-num,.rota-bordo .rota-cta{color:var(--gold-l)}
 .rota-bordo .mq-in{-webkit-text-stroke-color:rgba(232,207,169,.55)}
-.rota-bordo .rota-dot circle{fill:var(--bordo)}
+.rota-bordo .rota-dot circle{fill:var(--vinho)}
 .rota-bordo.rota-live .rota-sticky{background:#2E070A}
 .rota-bordo .gl-label b{text-shadow:0 2px 16px rgba(46,7,10,.95),0 0 3px rgba(46,7,10,.8)}
 .rota-bordo.rota-live .rota-scrim{background:linear-gradient(90deg,rgba(46,7,10,.92) 0,rgba(46,7,10,.66) 24%,rgba(46,7,10,0) 50%),linear-gradient(180deg,rgba(46,7,10,.5) 0,rgba(46,7,10,0) 20%)}
@@ -462,7 +462,6 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 @media (max-width:420px){.btn{white-space:normal;text-align:center;line-height:1.35;max-width:100%}}
 /* áreas de toque no celular: links do rodapé, troca de idioma e "pular o sobrevoo" */
 @media (max-width:900px){
-  .ft-nav a{padding:12px 0}
   .ft-base{align-items:center}
   .ft-base a,.ft-lang span{display:inline-block;padding:12px 4px}
   .rota-live .rota-skip{padding:14px 0}
@@ -478,6 +477,33 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
 .incl-foto{margin:clamp(24px,3vw,40px) 0 0;max-width:500px}
 .incl-foto .px{aspect-ratio:11/10}
 .incl-foto figcaption{font:500 .72rem/1.4 var(--f-body);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-top:12px}
-.people .person{padding:14px 0}
-.people .person b{font-size:1.5rem}
-@media (max-width:520px){.people .person b{font-size:1.3rem}}
+
+/* ============ 08/12/2026 — pedidos da Melissa (WhatsApp 05h50–06h00) ============ */
+/* 1) contato deixa de ser azul (o rodapé logo abaixo já é): champanhe, com texto azul e detalhes em bordô */
+.contact{background:var(--gold-l);color:var(--navy)}
+.contact .eyebrow,.contact .display em{color:var(--bordo)}
+.contact .people,.contact .person{border-color:rgba(0,20,61,.24)}
+.contact .person .ic{color:var(--bordo)}
+.contact .person small{opacity:.82}
+@media (hover:hover){.contact .person:hover{color:var(--bordo)}}
+.contact-vinhas{opacity:.26}
+.contact .form{box-shadow:0 26px 70px rgba(0,20,61,.14)}
+.contact :focus-visible{outline-color:var(--navy)}
+/* o botão flutuante ganha um contorno fino para não sumir sobre o champanhe */
+.wa-btn{box-shadow:0 0 0 1px rgba(0,20,61,.2),0 10px 30px rgba(0,12,40,.28)}
+/* 2) idiomas sempre à vista no topo, também no celular */
+@media (max-width:1080px){
+  .hd-side{gap:4px}
+  .hd-lang{gap:0;font-size:.78rem;letter-spacing:.14em}
+  .hd-lang a,.hd-lang span{padding:14px 8px}
+  .hd-lang span{border-bottom:0;position:relative}
+  .hd-lang span::after{content:"";position:absolute;left:8px;right:8px;bottom:9px;height:1px;background:var(--gold)}
+}
+@media (max-width:360px){.hd-logo{width:150px}.lg-tipo{height:13px}}
+/* 3) rodapé no celular: uma lista embaixo da outra, linhas finas, letra grande */
+@media (max-width:900px){
+  .ft-nav{gap:38px}
+  .ft-nav a{font-size:1.62rem;padding:15px 0}
+  .ft-base p{flex:1 1 100%}
+  .ft-base .ft-painel,.ft-base .ft-lang{flex:0 0 auto}
+}

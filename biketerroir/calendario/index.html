@@ -21,14 +21,16 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#00143D">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
 <link rel="icon" href="../assets/logo/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="../assets/logo/apple-touch-icon.png" type="image/png" sizes="180x180">
+<link rel="icon" href="../assets/logo/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="../assets/logo/favicon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@200;300;400;500;600&amp;family=Cormorant:ital,wght@0,300;0,400;1,300;1,400;1,500&amp;family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/site.css?v=2612070932">
-<link rel="stylesheet" href="../assets/css/fx.css?v=2612070932">
+<link rel="stylesheet" href="../assets/css/site.css?v=2612080740">
+<link rel="stylesheet" href="../assets/css/fx.css?v=2612080740">
 <script>document.documentElement.className='js'+((function(){try{return sessionStorage.getItem('bt-pre')}catch(e){return 0}})()?' pre-skip':'');</script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.min.js"}}</script>
 
@@ -91,7 +93,7 @@
   </div>
 </section>
 
-<section class="sec">
+<section class="sec sec-champ">
   <div class="wrap">
     <div class="sec-head" style="margin-bottom:0;align-items:start">
       <p class="intro-lead words" style="margin:0">Mais do que uma viagem de bicicleta, os circuitos da Bike &amp; Terroir são uma imersão sensorial na alma da Alsácia e da Floresta Negra.</p>
@@ -138,7 +140,7 @@
       <p class="rv">Estas são as nossas saídas confirmadas para a temporada. Caso deseje viajar em uma data diferente ou prefira a exclusividade de um grupo privado, entre em contato conosco para verificarmos nossa disponibilidade.</p>
       <div class="btns rv" style="margin-top:clamp(22px,2.8vw,36px)"><a class="btn btn-navy" href="#contato">Fale conosco</a></div>
     </div>
-    <div class="split-media wide"><div class="px rv-img"><img src="../assets/img/bike-mirante-vale.webp" alt="E-bike apoiada em uma mureta com vista para o vale e os Vosges" width="1500" height="1000" loading="lazy" decoding="async"></div></div>
+    <div class="split-media wide"><div class="px rv-img"><img src="../assets/img/grupo-moldura.webp" alt="Grupo de viajantes posa dentro de uma moldura de madeira em um mirante, com o vilarejo e os vinhedos ao fundo" width="1800" height="1012" style="object-position:35% 50%" loading="lazy" decoding="async"></div></div>
   </div>
 </section>
 
@@ -163,12 +165,6 @@
         <li><a class="person" href="https://www.instagram.com/biketerroir/" target="_blank" rel="noopener">
           <svg class="ic" aria-hidden="true"><use href="#i-ig"/></svg>
           <span><b>@biketerroir</b><small>Instagram</small></span></a></li>
-        <li><a class="person" href="https://www.instagram.com/guiaalsaciaenoturismo/" target="_blank" rel="noopener">
-          <svg class="ic" aria-hidden="true"><use href="#i-ig"/></svg>
-          <span><b>@guiaalsaciaenoturismo</b><small>Instagram · Adriana</small></span></a></li>
-        <li><a class="person" href="https://www.instagram.com/melissalsacia/" target="_blank" rel="noopener">
-          <svg class="ic" aria-hidden="true"><use href="#i-ig"/></svg>
-          <span><b>@melissalsacia</b><small>Instagram · Melissa</small></span></a></li>
         <li><a class="person" href="mailto:info@biketerroir.com">
           <svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>
           <span><b>info@biketerroir.com</b><small>E-mail</small></span></a></li>
@@ -195,17 +191,25 @@
 </section>
 <footer class="ft">
   <div class="wrap ft-grid">
-    <a class="ft-logo" href="../" aria-label="Bike &amp; Terroir"><img src="../assets/logo/marca-branca.svg" alt="Bike &amp; Terroir" width="150" height="130" loading="lazy"></a>
-    <p class="ft-tag">Cada curva, uma história.<br>Cada taça, um terroir.</p>
+    <div class="ft-marca">
+      <a class="ft-logo" href="../" aria-label="Bike &amp; Terroir"><img src="../assets/logo/marca-branca.svg" alt="Bike &amp; Terroir" width="150" height="130" loading="lazy"></a>
+      <p class="ft-tag">Cada curva, uma história.<br>Cada taça, um terroir.</p>
+      <a class="ft-ig" href="https://www.instagram.com/biketerroir/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg><span>@biketerroir</span></a>
+    </div>
     <nav class="ft-nav" aria-label="Rodapé">
-      <a href="../sobre/">Essência</a>
-      <a href="../equipe/">Equipe</a>
-      <a href="../roteiros/">Roteiros</a>
-      <a href="../7dias/">07 dias · Alsácia</a>
-      <a href="../floresta-negra/">08 dias · Floresta Negra</a>
-      <a href="../calendario/">Calendário 2027</a>
-      <a href="../faq/">FAQ</a>
-      <a class="ft-ig" href="https://www.instagram.com/biketerroir/" target="_blank" rel="noopener">Instagram @biketerroir</a>
+      <div class="ft-col">
+        <p class="ft-h">A Bike &amp; Terroir</p>
+        <a href="../sobre/"><span>Essência</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="../equipe/"><span>Equipe</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="../faq/"><span>Perguntas frequentes</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="ft-col">
+        <p class="ft-h">Viaje conosco</p>
+        <a href="../roteiros/"><span>Roteiros</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="../7dias/"><span>Alsácia <small>07 dias</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="../floresta-negra/"><span>Floresta Negra <small>08 dias</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a href="../calendario/"><span>Calendário 2027</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
     </nav>
   </div>
   <div class="wrap ft-base" data-noed>
@@ -223,7 +227,7 @@
 <div class="cur" id="cur" aria-hidden="true"></div>
 <div class="peek" id="peek" aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
 <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js" defer></script>
-<script src="../assets/js/conteudo.js?v=2612070932" defer></script>
-<script src="../assets/js/site.js?v=2612070932" defer></script>
+<script src="../assets/js/conteudo.js?v=2612080740" defer></script>
+<script src="../assets/js/site.js?v=2612080740" defer></script>
 </body>
 </html>
