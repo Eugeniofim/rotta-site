@@ -454,6 +454,8 @@ function cabecalhoSite(naHome) {
       </a>
       <nav class="vt-menu" aria-label="${L3('Menu principal', 'Main menu', 'Menú principal')}">${MENU.map(item).join('')}</nav>
       ${idiomas('vt-so-grande')}
+      ${(() => { const n = typeof cesta === 'function' ? cesta().length : 0;
+        return `<a class="vt-carrinho" href="#/pedido" aria-label="${L3('Carrinho', 'Cart', 'Carrito')}${n ? ' (' + n + ')' : ''}">${YL.carrinho}<span class="vt-carrinho-n"${n ? '' : ' hidden'}>${n}</span></a>`; })()}
       <button type="button" class="vt-burger" id="vtAbre" aria-label="${L3('Abrir o menu', 'Open menu', 'Abrir el menú')}" aria-expanded="false" aria-controls="vtGaveta">${YL.menu}</button>
     </div>
   </header>
@@ -540,6 +542,7 @@ YL.cartao = YL_IC('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M
 YL.sino   = YL_IC('<path d="M4 18h16M6 18a6 6 0 0 1 12 0"/><path d="M12 9V7M10.5 7h3"/>');
 YL.menu   = YL_IC('<path d="M4 7h16M4 12h16M4 17h16"/>');
 YL.fecha  = YL_IC('<path d="M6 6l12 12M18 6 6 18"/>');
+YL.carrinho = YL_IC('<path d="M3 4h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.5-1.2L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/>');
 YL.cadeado = YL_IC('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>');
 
 /* o estado do "Monte seu roteiro": a capa abre o pedido já marcado */
@@ -1930,7 +1933,7 @@ function renderBook() {
             <b>${t('sobConsulta')}</b>
             <p>${L3(`Para esta data (menos de ${ant} dias de antecedência), a reserva é sob consulta: a equipe confirma a disponibilidade e responde por escrito.`, `For this date (less than ${ant} days ahead), booking is on request: the team checks availability and replies in writing.`, `Para esta fecha (menos de ${ant} días de antelación), la reserva es a consultar: el equipo confirma la disponibilidad y responde por escrito.`)}</p>
             <a class="cta sm wide" target="_blank" rel="noopener" href="${waLink(msgCons)}">${ICONE_WA_BTN} ${L3('Consultar pelo WhatsApp', 'Ask on WhatsApp', 'Consultar por WhatsApp')}</a>
-            <button class="cta soft sm wide" id="dlCesta">＋ ${L3('Juntar ao meu pedido, sob consulta', 'Add to my request, on request', 'Juntar a mi pedido, a consultar')}</button>
+            <button class="cta soft sm wide" id="dlCesta">＋ ${L3('Adicionar ao carrinho (sob consulta)', 'Add to cart (on request)', 'Agregar al carrito (a consultar)')}</button>
           </div>`
         : est === 'fora' ? `<p class="why dfora">${L3('Fora da temporada deste passeio: não há saídas nesta data.', 'Outside this tour’s season: no departures on this date.', 'Fuera de la temporada de este paseo: no hay salidas en esta fecha.')}${x.temporada ? ' ' + L3('Temporada: de ' + fmtDiaMes(x.temporada.de) + ' a ' + fmtDiaMes(x.temporada.ate) + '.', 'Season: ' + fmtDiaMes(x.temporada.de) + ' to ' + fmtDiaMes(x.temporada.ate) + '.', 'Temporada: del ' + fmtDiaMes(x.temporada.de) + ' al ' + fmtDiaMes(x.temporada.ate) + '.') : ''}</p>`
         : est === 'bloqueado' ? `<p class="why dfora">${L3('Data indisponível. Escolha outro dia ou fale com a equipe.', 'Date unavailable. Pick another day or contact the team.', 'Fecha no disponible. Elige otro día o habla con el equipo.')}</p>`
@@ -1947,9 +1950,7 @@ function renderBook() {
       $('#dlHora').onchange = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; renderBook(); };
       $('#dlHora').oninput = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; const b = $('#next1'); if (b) b.disabled = !(est === 'ok' && S.time); };
       if ($('#dlCesta')) $('#dlCesta').onclick = () => {
-        cestaAdd({ tourId: x.id, nome: nomeSv, data: S.date, hora: S.time || '', pax: S.pax, opcao: S.opcao || 0, valor: 0 });
-        toast(L3('Acrescentado ao seu pedido', 'Added to your request', 'Agregado a tu pedido'));
-        go('/tours');
+        cestaAdicionado(cestaAdd({ tourId: x.id, nome: nomeSv, data: S.date, hora: S.time || '', pax: S.pax, opcao: S.opcao || 0, valor: 0 }));
       };
       $('#next1').onclick = () => { if (estadoData(x, S.date, isoToday()) !== 'ok' || !S.time) return; S.cap = 99; S.step = 2; renderBook(); };
       return;
@@ -1976,9 +1977,9 @@ function renderBook() {
           <li>${L3('Voucher enviado: com tudo o que você precisa para o dia.', 'Voucher sent: with everything you need for the day.', 'Voucher enviado: con todo lo que necesitas para el día.')}</li>
         </ol>
         <div class="ncesta">
-          <label class="fld">${L3('Quer juntar com outros serviços? O dia que você quer', 'Combine with other services? The day you want', '¿Juntar con otros servicios? El día que quieres')}<input type="date" id="ncData" min="${addDays(today, antC)}"></label>
+          <label class="fld">${L3('Quer colocar no carrinho com outros serviços? O dia que você quer', 'Add it to your cart with other services? The day you want', '¿Agregarlo al carrito con otros servicios? El día que quieres')}<input type="date" id="ncData" min="${addDays(today, antC)}"></label>
           ${antC > 1 ? `<small class="why">${L3(`Pedidos com pelo menos ${antC} dias de antecedência.`, `Requests at least ${antC} days ahead.`, `Pedidos con al menos ${antC} días de antelación.`)}</small>` : ''}
-          <button class="cta soft sm wide" id="ncCesta">＋ ${L3('Juntar com outros serviços num pedido só', 'Add to one request with other services', 'Juntar con otros servicios en un solo pedido')}</button>
+          <button class="cta soft sm wide" id="ncCesta">＋ ${L3('Adicionar ao carrinho', 'Add to cart', 'Agregar al carrito')}</button>
           <small class="why">${L3(`A ${guiaNegocio().split(' ')[0]} confere a data e responde com o orçamento de tudo.`, `${guiaNegocio().split(' ')[0]} checks the date and replies with a quote for everything.`, `${guiaNegocio().split(' ')[0]} confirma la fecha y responde con el presupuesto de todo.`)}</small>
         </div>`;
       /* "MONTAR O PRÓPRIO ROTEIRO" (03/12/2026, pedido de cliente: "ao enviar só aparece 1 dos serviços escolhidos"): o passeio
@@ -1987,9 +1988,7 @@ function renderBook() {
       $('#ncCesta').onclick = () => {
         const dia = $('#ncData').value;
         if (!dia) { toast(L3('Escolha o dia que você quer.', 'Pick the day you want.', 'Elige el día que quieres.')); $('#ncData').focus(); return; }
-        cestaAdd({ tourId: x.id, nome: x.name[LANG] || x.name.pt, data: dia, hora: '', pax: S.pax, opcao: S.opcao || 0, valor: 0 });
-        toast(L3('Acrescentado ao seu pedido', 'Added to your request', 'Agregado a tu pedido'));
-        go('/tours');
+        cestaAdicionado(cestaAdd({ tourId: x.id, nome: x.name[LANG] || x.name.pt, data: dia, hora: '', pax: S.pax, opcao: S.opcao || 0, valor: 0 }));
       };
       return;
     }
@@ -2062,16 +2061,14 @@ function renderBook() {
         <div class="crow"><input id="cin" placeholder="VOLTA10"><button class="mini" id="capply">OK</button></div>
         <p class="cbad" id="cbad"></p>
       </details>
-      <button class="cta" id="next2" ${x.priceMode === 'transfer' && S.noCentro === null ? 'disabled' : ''}>${precisaOrcamento(x, S, pr) ? t('bigGroupBtn') : t('cont')}</button>
-      <button class="cta soft" id="toCesta">＋ ${L3('Juntar com outros serviços num pedido só', 'Add to one request with other services', 'Juntar con otros servicios en un solo pedido')}</button>
+      <button class="cta" id="next2" ${x.priceMode === 'transfer' && S.noCentro === null ? 'disabled' : ''}>${precisaOrcamento(x, S, pr) ? t('bigGroupBtn') : L3('Reservar agora', 'Book now', 'Reservar ahora')}</button>
+      <button class="cta soft" id="toCesta">＋ ${L3('Adicionar ao carrinho', 'Add to cart', 'Agregar al carrito')}</button>
       <button class="linkbtn" id="back1" aria-label="${t('back')}">← ${t('back')}</button>`;
     /* O cliente que quer varias coisas (traslado, Versalhes, Giverny...) junta
        tudo e manda UM pedido — chega para ela em Sob consulta e no WhatsApp. */
     $('#toCesta').onclick = () => {
-      cestaAdd({ tourId: x.id, nome: x.name[LANG] || x.name.pt, data: S.date, hora: S.time, pax: S.pax,
-                 opcao: S.opcao || 0, valor: pr.consultar ? 0 : total });
-      toast(L3('Acrescentado ao seu pedido', 'Added to your request', 'Agregado a tu pedido'));
-      go('/tours');
+      cestaAdicionado(cestaAdd({ tourId: x.id, nome: x.name[LANG] || x.name.pt, data: S.date, hora: S.time, pax: S.pax,
+                 opcao: S.opcao || 0, valor: pr.consultar ? 0 : total }));
     };
     /* Antes o piso era x.min (3 nos passeios dela): apertar "menos" com 2
        pessoas SUBIA para 3, e um casal nao conseguia reservar de jeito nenhum.

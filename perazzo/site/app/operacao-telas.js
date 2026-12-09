@@ -2235,49 +2235,103 @@ function opAjustesLiga() {
 const CESTA_KEY = 'perazzo_cesta_v1';
 function cesta() { try { return JSON.parse(localStorage.getItem(CESTA_KEY)) || []; } catch (e) { return []; } }
 function cestaSalva(l) { try { localStorage.setItem(CESTA_KEY, JSON.stringify(l)); } catch (e) {} }
-function cestaAdd(it) { const l = cesta(); l.push({ ...it, id: uid() }); cestaSalva(l); }
-function cestaBarra(rota) {
-  const velha = document.getElementById('cestaBar'); if (velha) velha.remove();
-  if (rota === 'adm' || rota === 'pedido') return;
-  const n = cesta().length; if (!n) return;
-  const el = document.createElement('a');
-  el.id = 'cestaBar'; el.className = 'cesta-bar'; el.href = '#/pedido';
-  el.innerHTML = `🧾 <b>${L('Meu pedido', 'My request', 'Mi pedido')}</b> · ${n} ${n === 1 ? L('serviço', 'service') : L('serviços', 'services')} <span>${L('ver e enviar', 'review & send')} →</span>`;
+function cestaAdd(it) { const l = cesta(); const novo = { ...it, id: uid() }; l.push(novo); cestaSalva(l); return novo; }
+/* 09/12/2026 (Igor: "a lógica do carrinho tem que ser como de sites Expedia, Decolar"):
+   o carrinho mora no cabeçalho (ícone com o número de serviços), cada serviço entra por
+   "Adicionar ao carrinho" com uma confirmação que diz o que entrou e oferece os dois
+   caminhos (ver o carrinho / continuar escolhendo), e a página do carrinho mostra foto,
+   data, pessoas, valor de cada um e o total, antes dos dados. A barra flutuante
+   "Meu pedido · ver e enviar" saiu: confundia. */
+function cestaBarra() { const velha = document.getElementById('cestaBar'); if (velha) velha.remove(); }
+function cestaFoto(i) { const x = i.tourId && typeof Tours !== 'undefined' ? Tours.get(i.tourId) : null; return (x && x.photo) || ''; }
+function cestaQuando(i) {
+  const p = i.pax || 1;
+  return [i.data ? fmtDate(i.data) + (i.hora ? ' · ' + i.hora : '') : '',
+          p + ' ' + (p > 1 ? L('pessoas', 'people', 'personas') : L('pessoa', 'person', 'persona'))].filter(Boolean).join(' · ');
+}
+function cestaValor(i) { return +i.valor ? eur(+i.valor) : `<span class="cx-consulta">${L('sob consulta', 'on request', 'a consultar')}</span>`; }
+function cestaTotais(itens) {
+  const comValor = itens.filter(i => +i.valor > 0);
+  return { total: comValor.reduce((s, i) => s + (+i.valor || 0), 0), consulta: itens.length - comValor.length };
+}
+/* a confirmação depois de "Adicionar ao carrinho" (como na Decolar): o que entrou e os dois caminhos */
+function cestaAdicionado(item) {
+  const velho = document.getElementById('cxModal'); if (velho) velho.remove();
+  const n = cesta().length;
+  const foto = cestaFoto(item);
+  const el = document.createElement('div');
+  el.id = 'cxModal'; el.className = 'cx-modal';
+  el.innerHTML = `<div class="cx-caixa" role="dialog" aria-modal="true" aria-labelledby="cxTit">
+      <button type="button" class="cx-x" aria-label="${L('Fechar', 'Close', 'Cerrar')}">${YL.fecha}</button>
+      <p class="cx-ok" id="cxTit">✓ ${L('Adicionado ao carrinho', 'Added to your cart', 'Agregado al carrito')}</p>
+      <div class="cx-item">${foto ? `<img src="${esc(foto)}" alt="">` : ''}
+        <div><b>${esc(item.nome)}</b><small>${cestaQuando(item)}</small><span class="cx-preco">${cestaValor(item)}</span></div></div>
+      <p class="cx-conta">${L('No carrinho', 'In your cart', 'En el carrito')}: <b>${n} ${n === 1 ? L('serviço', 'service', 'servicio') : L('serviços', 'services', 'servicios')}</b></p>
+      <a class="vt-btn vt-btn-preto cx-vai" href="#/pedido">${YL.carrinho} ${L('Ver carrinho e finalizar', 'View cart and check out', 'Ver carrito y finalizar')}</a>
+      <a class="vt-btn vt-btn-linha cx-segue" href="#/tours">${L('Continuar escolhendo', 'Keep browsing', 'Seguir eligiendo')}</a>
+    </div>`;
   document.body.appendChild(el);
+  document.documentElement.classList.add('vt-trava');
+  const fecha = () => { el.remove(); document.documentElement.classList.remove('vt-trava'); };
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.cx-x')) fecha(); });
+  el.querySelectorAll('a').forEach(a => a.addEventListener('click', fecha));
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecha(); });
+  el.querySelector('.cx-vai').focus();
+  /* o número do carrinho no cabeçalho */
+  document.querySelectorAll('.vt-carrinho-n').forEach(b => { b.textContent = n; b.hidden = !n; });
 }
 function viewPedido() {
   const itens = cesta();
-  const tot = itens.reduce((s, i) => s + (+i.valor || 0), 0);
+  const { total, consulta } = cestaTotais(itens);
+  const nome = esc(guiaNome());
+  const passos = (at) => `<ol class="cx-passos" aria-label="${L('Etapas', 'Steps', 'Pasos')}">
+      ${[L('Carrinho', 'Cart', 'Carrito'), L('Seus dados', 'Your details', 'Tus datos'), L('Pedido enviado', 'Request sent', 'Pedido enviado')]
+        .map((p, k) => `<li class="${k === at ? 'on' : k < at ? 'feito' : ''}"${k === at ? ' aria-current="step"' : ''}><span>${k + 1}</span><em class="cx-rot">${p}</em></li>`).join('')}</ol>`;
   app.innerHTML = `
-  <header class="topbar">
-    <button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(24, guiaNome())}</span>
-    ${langBar('right')}
-  </header>
-  <main class="wrap roteiro">
-    <h1 class="pageh">${L('Meu pedido', 'My request', 'Mi pedido')}</h1>
-    <p class="rtintro">${L(`Junte tudo o que você quer — passeios, transfers, outras cidades — e mande de uma vez. ${esc(guiaNome())} confere e responde com o orçamento completo.`,
-      `Gather everything you want — tours, transfers, other cities — and send it at once. ${esc(guiaNome())} checks it and replies with the full quote.`)}</p>
-    <section class="card">
-      ${itens.length ? itens.map(i => `<div class="deprow"><div class="tinfo"><b>${esc(i.nome)}</b><small>${i.data ? fmtDate(i.data) + (i.hora ? ' ' + esc(i.hora) : '') : ''} · ${i.pax} ${i.pax > 1 ? L('pessoas', 'people', 'personas') : L('pessoa', 'person', 'persona')}${i.valor ? ' · ' + eur(i.valor) : ''}</small></div>
-        <button class="mini danger" data-tira="${esc(i.id)}">${L('tirar', 'remove', 'quitar')}</button></div>`).join('')
-        : `<p class="why">${L('Nenhum serviço ainda.', 'Nothing yet.', 'Ningún servicio aún.')}</p>`}
-      <a class="mini" href="#/tours">+ ${L('acrescentar da vitrine', 'add from the showcase', 'agregar de la vitrina')}</a>
-      ${tot ? `<p class="why">${L('Valor de referência pela tabela', 'Reference price', 'Precio de referencia')}: <b>${eur(tot)}</b>. ${L('O orçamento final vem de ' + esc(guiaNome()) + '.', 'The final quote comes from ' + esc(guiaNome()) + '.')}</p>` : ''}
-    </section>
-    <section class="card">
-      <label class="fld">${L('O que mais você quer?', 'Anything else?', '¿Qué más quieres?')}<textarea id="pdMais" rows="3" placeholder="${L('Ex.: hotel, voo ou trem, quantas malas, um jantar no Sena dia 14...', 'E.g.: hotel, flight or train, how many bags, a Seine dinner on the 14th...', 'Ej.: hotel, vuelo o tren, cuántas maletas, una cena en el Sena el 14...')}"></textarea></label>
+  ${cabecalhoSite()}
+  <main class="wrap cx-pag">
+    ${passos(0)}
+    <h1 class="pageh">${L('Seu carrinho', 'Your cart', 'Tu carrito')}</h1>
+    ${itens.length ? `<div class="cx-grade">
+      <section class="cx-lista" aria-label="${L('Serviços no carrinho', 'Services in your cart', 'Servicios en el carrito')}">
+        ${itens.map(i => { const f = cestaFoto(i); return `<article class="cx-linha">
+          ${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : `<span class="cx-semfoto">${YL.carro}</span>`}
+          <div class="cx-info"><b>${esc(i.nome)}</b><small>${cestaQuando(i)}</small>
+            <button type="button" class="linkbtn cx-tira" data-tira="${esc(i.id)}">${L('Remover', 'Remove', 'Quitar')}</button></div>
+          <div class="cx-valor">${cestaValor(i)}</div>
+        </article>`; }).join('')}
+        <a class="cx-mais" href="#/tours">＋ ${L('Adicionar outro serviço', 'Add another service', 'Agregar otro servicio')}</a>
+      </section>
+      <aside class="cx-resumo" aria-label="${L('Resumo', 'Summary', 'Resumen')}">
+        <h2>${L('Resumo do pedido', 'Order summary', 'Resumen del pedido')}</h2>
+        <div class="cx-lin"><span>${itens.length} ${itens.length === 1 ? L('serviço', 'service', 'servicio') : L('serviços', 'services', 'servicios')}</span><b>${total ? eur(total) : '—'}</b></div>
+        ${consulta ? `<div class="cx-lin cx-sub"><span>${consulta} ${L('sob consulta', 'on request', 'a consultar')}</span><span>${L('a equipe cota', 'quoted by the team', 'el equipo cotiza')}</span></div>` : ''}
+        <div class="cx-lin cx-tot"><span>${L('Total estimado', 'Estimated total', 'Total estimado')}</span><b>${total ? eur(total) + (consulta ? ' +' : '') : L('sob consulta', 'on request', 'a consultar')}</b></div>
+        <a class="vt-btn vt-btn-preto cx-fim" href="#pdDados" id="pdIr">${L('Continuar para seus dados', 'Continue to your details', 'Continuar a tus datos')} →</a>
+        <p class="fine">${L(`Nada é cobrado agora. ${nome} confirma a disponibilidade e envia o orçamento final com os termos e o valor do sinal.`,
+          `Nothing is charged now. ${nome} confirms availability and sends the final quote with the terms and the deposit.`,
+          `No se cobra nada ahora. ${nome} confirma la disponibilidad y envía el presupuesto final con los términos y el valor de la seña.`)}</p>
+      </aside>
+    </div>` : `<section class="cx-vazio">
+        <span class="cx-vazio-ic">${YL.carrinho}</span>
+        <p><b>${L('Seu carrinho está vazio.', 'Your cart is empty.', 'Tu carrito está vacío.')}</b><br>${L('Escolha um serviço e toque em "Adicionar ao carrinho".', 'Pick a service and tap "Add to cart".', 'Elige un servicio y toca "Agregar al carrito".')}</p>
+        <a class="vt-btn vt-btn-preto" href="#/tours">${L('Ver os serviços', 'See the services', 'Ver los servicios')}</a>
+      </section>`}
+    <section class="card cx-dados" id="pdDados"${itens.length ? '' : ' hidden'}>
+      <h2>${L('Seus dados', 'Your details', 'Tus datos')}</h2>
       <div class="frow">
         <label class="fld">${t('fullName')}<input id="pdNome" autocomplete="name"></label>
-        <label class="fld">${t('whatsLbl')}<input id="pdWa" placeholder="+55 ..."></label>
+        <label class="fld">${t('whatsLbl')}<input id="pdWa" type="tel" autocomplete="tel" placeholder="+55 ..."></label>
       </div>
       <label class="fld">${t('email')}<input id="pdEmail" type="email" autocomplete="email"></label>
-      <button class="cta" id="pdEnvia">${L('Enviar pedido para', 'Send request to', 'Enviar pedido a')} ${esc(guiaNome())}</button>
+      <label class="fld">${L('Algo mais? (opcional)', 'Anything else? (optional)', '¿Algo más? (opcional)')}<textarea id="pdMais" rows="3" placeholder="${L('Ex.: hotel, voo ou trem, quantas malas, um jantar no Sena dia 14...', 'E.g.: hotel, flight or train, how many bags, a Seine dinner on the 14th...', 'Ej.: hotel, vuelo o tren, cuántas maletas, una cena en el Sena el 14...')}"></textarea></label>
+      <button class="cta" id="pdEnvia">${L('Enviar pedido', 'Send request', 'Enviar pedido')}${total ? ' · ' + eur(total) + (consulta ? ' +' : '') : ''}</button>
       <p class="fine">${L('Nada é cobrado agora. Você recebe o orçamento com os termos e o valor do sinal.', 'Nothing is charged now. You will get the quote with the terms and the deposit.', 'No se cobra nada ahora. Recibes el presupuesto con los términos y el valor de la seña.')}</p>
     </section>
   </main>`;
-  $('#bk').onclick = () => history.length > 1 ? history.back() : go('/');
+  ligaCabecalho();
   $$('[data-tira]').forEach(b => b.onclick = () => { cestaSalva(cesta().filter(i => i.id !== b.dataset.tira)); viewPedido(); });
+  if ($('#pdIr')) $('#pdIr').onclick = (e) => { e.preventDefault(); $('#pdDados').scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => $('#pdNome').focus({ preventScroll: true }), 350); };
   $('#pdEnvia').onclick = () => {
     const nome = $('#pdNome').value.trim(), wa = $('#pdWa').value.trim(), mais = $('#pdMais').value.trim();
     if (!nome || !wa) return toast(L('Preencha nome e WhatsApp.', 'Fill in name and WhatsApp.', 'Completa nombre y WhatsApp.'));
@@ -2297,11 +2351,13 @@ function viewPedido() {
       ...itens.map((i, n) => `${n + 1}. ${i.nome}${i.data ? ' — ' + opCurta(i.data) + (i.hora ? ' ' + i.hora : '') : ''} · ${i.pax}p`),
       ...(mais ? ['', mais] : []), '', `${nome} · ${wa}`].join('\n');
     cestaSalva([]);
+    document.querySelectorAll('.vt-carrinho-n').forEach(b => { b.textContent = 0; b.hidden = true; });
     window.open(waLink(msg), '_blank');
-    app.querySelector('main').innerHTML = `<div class="okc">✓</div><h2 class="okh">${L('Pedido enviado', 'Request sent', 'Pedido enviado')}</h2>
+    app.querySelector('main').innerHTML = `${passos(2)}<div class="okc">✓</div><h2 class="okh">${L('Pedido enviado', 'Request sent', 'Pedido enviado')} · ${esc(o.num)}</h2>
       <p class="hint center">${L(`O WhatsApp abriu com tudo preenchido — é só tocar em enviar. ${esc(guiaNome())} responde com o orçamento.`, `WhatsApp opened with everything filled in — just tap send. ${esc(guiaNome())} will reply with the quote.`, `WhatsApp se abrió con todo listo: solo toca enviar. ${esc(guiaNome())} responde con el presupuesto.`)}</p>
       <a class="cta" style="text-decoration:none;text-align:center" target="_blank" rel="noopener" href="${esc(waLink(msg))}">${typeof ICONE_WA_BTN !== 'undefined' ? ICONE_WA_BTN : ''} ${L('Abrir o WhatsApp de novo', 'Open WhatsApp again', 'Abrir WhatsApp de nuevo')}</a>
       <a class="cta soft" href="#/">${L('Voltar ao início', 'Back to start', 'Volver al inicio')}</a>`;
+    scrollTo(0, 0);
   };
 }
 
