@@ -1942,13 +1942,14 @@ function renderBook() {
         <div class="bhead"><span class="bprice">${priceLine}</span></div>
         <div class="bstep">${t('step1')}</div>
         <label class="fld">${L3('Data do serviço', 'Service date', 'Fecha del servicio')}<input type="date" id="dlData" min="${addDays(today, 1)}" value="${esc(S.date || '')}"></label>
-        <label class="fld">${horaRot}<input type="time" id="dlHora" value="${esc(S.time || '')}"></label>
+        <label class="fld">${horaRot}${campoHora('dlHora', S.time)}</label>
         ${ant ? `<small class="why">${L3(`Reserva pelo site com pelo menos ${ant} dias de antecedência. Para antes disso, sob consulta.`, `Online booking at least ${ant} days ahead. Sooner: on request.`, `Reserva por el sitio con al menos ${ant} días de antelación. Antes de eso, a consultar.`)}</small>` : ''}
         ${aviso}
         <button class="cta" id="next1" ${est === 'ok' && S.time ? '' : 'disabled'}>${t('cont')}</button>`;
       $('#dlData').onchange = () => { S.date = $('#dlData').value || null; renderBook(); };
-      $('#dlHora').onchange = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; renderBook(); };
-      $('#dlHora').oninput = () => { S.time = $('#dlHora').value || null; S.cap = 99; S.ate = ''; const b = $('#next1'); if (b) b.disabled = !(est === 'ok' && S.time); };
+      $('#dlHora').onchange = () => { const h = horaCompleta($('#dlHora').value); $('#dlHora').value = h; S.time = horaValida(h) ? h : null; S.cap = 99; S.ate = ''; renderBook(); };
+      $('#dlHora').oninput = () => { const el = $('#dlHora'); el.value = horaMascara(el.value); S.time = horaValida(el.value) ? el.value : null; S.cap = 99; S.ate = ''; const b = $('#next1'); if (b) b.disabled = !(est === 'ok' && S.time); };
+      $('#dlHora').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#dlHora').blur(); } };
       if ($('#dlCesta')) $('#dlCesta').onclick = () => {
         cestaAdicionado(cestaAdd({ tourId: x.id, nome: nomeSv, data: S.date, hora: S.time || '', pax: S.pax, opcao: S.opcao || 0, valor: 0 }));
       };
@@ -2143,6 +2144,7 @@ function renderBook() {
         <p>${esc(DB.settings.termos[LANG] || DB.settings.termos.pt).replace(/\n/g, '<br>')}</p></details>` : ''}
       <p class="fine demo">${t('payAfter')}</p>
       <button class="linkbtn" id="back2" aria-label="${t('back')}">← ${t('back')}</button>`;
+    ligaEndereco($('#vOrig')); ligaEndereco($('#vDest'));
     $$('.popt', book).forEach(b => b.onclick = () => {
       /* não re-renderizar: apagaria o que a pessoa já digitou */
       S.policy = b.dataset.p;
@@ -2465,6 +2467,90 @@ function admTours(modo) {
     const n = Tours.futureBookings(x.id).length;
     const msg = t('delTour', { n: x.name.pt }) + (n ? '\n' + t('delTourN', { n }) : '');
     if (confirm(msg)) { Tours.remove(x.id); volta(); }
+  });
+}
+
+/* ---------- HORA SEM TAB (09/12/2026, Igor) ----------
+   O <input type="time"> do Safari no computador para nas horas e só passa para
+   os minutos com Tab: "nem todo mundo tem esse conhecimento". Agora é um campo
+   de texto: digita 0930 (ou 930) e vira 09:30 sozinho; 9 vira 09:00 ao sair. */
+function horaMascara(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length && +d[0] > 2) d = '0' + d;          /* 9 → 09, 930 → 0930 */
+  d = d.slice(0, 4);
+  return d.length <= 2 ? d : d.slice(0, 2) + ':' + d.slice(2);
+}
+function horaValida(v) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')); }
+function horaCompleta(v) {
+  const m = horaMascara(v);
+  if (/^\d{1,2}$/.test(m)) { const h = m.padStart(2, '0'); return horaValida(h + ':00') ? h + ':00' : m; }
+  if (/^\d{2}:\d$/.test(m)) return m + '0';
+  return m;
+}
+function campoHora(id, valor) {
+  return `<input id="${id}" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" value="${esc(valor || '')}">`;
+}
+
+/* ---------- ENDEREÇO COM SUGESTÕES (09/12/2026, Igor: "endereço é um grande problema") ----------
+   Embarque e destino sugerem endereços, hotéis, aeroportos e estações enquanto a
+   pessoa digita, a partir de Paris. Fontes sem chave: Base Adresse Nationale e Photon (OpenStreetMap).
+   A pessoa pode ignorar a sugestão e escrever do jeito dela: o campo continua livre. */
+function ligaEndereco(inp) {
+  if (!inp || inp.dataset.end) return;
+  inp.dataset.end = '1';
+  const box = inp.closest('label') || inp.parentNode;
+  box.classList.add('end-box');
+  const ul = document.createElement('ul');
+  ul.className = 'end-sug'; ul.hidden = true; ul.setAttribute('role', 'listbox');
+  ul.id = inp.id + 'Sug';
+  inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', ul.id);
+  box.appendChild(ul);
+  let tempo = 0, pedido = 0, itens = [], ativo = -1;
+  const fecha = () => { ul.hidden = true; ativo = -1; inp.setAttribute('aria-expanded', 'false'); };
+  const rotulo = (p) => {
+    const rua = [p.housenumber, p.street].filter(Boolean).join(' ');
+    const lugar = [p.postcode, p.city || p.county].filter(Boolean).join(' ');
+    const nome = p.name && p.name !== p.street ? p.name : '';
+    return [nome, rua, lugar, p.country && p.country !== 'France' ? p.country : ''].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+  };
+  const escolhe = (i) => { if (!itens[i]) return; inp.value = itens[i]; fecha(); inp.dispatchEvent(new Event('change')); };
+  const mostra = () => {
+    ul.innerHTML = itens.map((t, i) => `<li role="option" id="${ul.id}-${i}" class="${i === ativo ? 'on' : ''}" aria-selected="${i === ativo}">${esc(t)}</li>`).join('');
+    ul.hidden = !itens.length; inp.setAttribute('aria-expanded', String(!!itens.length));
+    if (ativo >= 0) inp.setAttribute('aria-activedescendant', `${ul.id}-${ativo}`); else inp.removeAttribute('aria-activedescendant');
+  };
+  ul.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (!li) return; e.preventDefault(); escolhe([...ul.children].indexOf(li)); });
+  inp.addEventListener('blur', () => setTimeout(fecha, 120));
+  inp.addEventListener('keydown', (e) => {
+    if (ul.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); ativo = Math.min(itens.length - 1, ativo + 1); mostra(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); ativo = Math.max(0, ativo - 1); mostra(); }
+    else if (e.key === 'Enter' && ativo >= 0) { e.preventDefault(); escolhe(ativo); }
+    else if (e.key === 'Escape') fecha();
+  });
+  inp.addEventListener('input', () => {
+    clearTimeout(tempo);
+    const q = inp.value.trim();
+    if (q.length < 3) { itens = []; fecha(); return; }
+    tempo = setTimeout(async () => {
+      const meu = ++pedido;
+      /* duas fontes em paralelo, cada uma com 3 s no máximo: a Base Adresse Nationale
+         (governo francês, endereços com número) e o Photon (OpenStreetMap: hotéis,
+         aeroportos, estações, fora da França). Se uma falhar, a outra basta. */
+      const busca = async (url, lista) => {
+        const ab = new AbortController(); const t = setTimeout(() => ab.abort(), 3000);
+        try { const r = await fetch(url, { signal: ab.signal }); return lista(await r.json()); } catch (e) { return []; } finally { clearTimeout(t); }
+      };
+      const q2 = encodeURIComponent(q);
+      const [ban, osm] = await Promise.all([
+        busca('https://api-adresse.data.gouv.fr/search/?limit=5&lat=48.8566&lon=2.3522&q=' + q2, j => (j.features || []).map(f => (f.properties || {}).label)),
+        busca('https://photon.komoot.io/api/?limit=6&lat=48.8566&lon=2.3522&q=' + q2, j => (j.features || []).map(f => rotulo(f.properties || {}))),
+      ]);
+      if (meu !== pedido) return;
+      const ordem = /^\d/.test(q) ? [...ban, ...osm] : [...osm, ...ban];
+      itens = [...new Set(ordem.filter(Boolean))].slice(0, 6);
+      ativo = -1; mostra();
+    }, 280);
   });
 }
 

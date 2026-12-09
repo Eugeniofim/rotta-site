@@ -4,7 +4,7 @@
    Para publicar uma atualização: subir os arquivos novos e trocar a VERSION. */
 'use strict';
 
-const VERSION = 'perazzo-v0.3.5';
+const VERSION = 'perazzo-v0.3.6';
 const CORE = [
   './', './index.html', './config.js', './catalogo.js', './app.js', './fx.js', './pix.js', './qr.js', './qrcode.js', './traduz.js', './store.js', './auth.js', './logo.js', './cloud.js', './nuvem-itens.js', './i18n.js', './es.js', './conteudo.js', './operacao.js', './operacao-telas.js', './precos.js', './assistente.js', './assistente-operacao.js', './guia-link.js', './pdf-viagem.js', './publico-viagem.js', './kit-viagem.js', './orcamento-viagem.js', './roteiro-viagem.js', './assistente-viagem.js', './robo-atende.js', './tokens.css', './operacao.css', './marca.css', './manifest.webmanifest',
   /* a marca. As fotos (1,8 MB) sairam daqui em 09/12/2026: baixadas todas na
