@@ -642,12 +642,12 @@ function viewHub() {
     <div class="vh-lista" id="contato">
       <a class="vh-it vh-ic" href="#/roteiro"><span class="vt-ic">${YL.roteiro}</span>
         <span class="vh-txt"><b>${L3('Viagem sob medida', 'Tailor-made trip', 'Viaje a medida')}</b><small>${L3('Conte datas e gostos; a equipe envia a cotação por escrito', 'Share dates and tastes; the team sends a written quote', 'Cuenta fechas y gustos; el equipo envía la cotización por escrito')}</small></span>${seta}</a>
-      <a class="vh-it vh-ic" href="https://rottaguide.com/perazzo/chat/" target="_blank" rel="noopener"><span class="vt-ic">${YL.fala}</span>
-        <span class="vh-txt"><b>${L3('Conversar pelo chat', 'Chat with us', 'Conversar por chat')}</b><small>${L3('Tire dúvidas e receba um resumo do seu pedido', 'Ask anything and get a summary of your request', 'Resuelve dudas y recibe un resumen de tu pedido')}</small></span>${seta}</a>
+      <!-- 09/12/2026 (pedido do Igor): saíram "Conversar pelo chat" (o chat é a IA B2B, só para
+           agências) e "Avaliações" (vão voltar ligadas a um site de avaliações); entrou o Instagram -->
       <a class="vh-it vh-ic" id="apoio" href="${esc(waLink(t('waHello')))}" target="_blank" rel="noopener"><span class="vt-ic vh-wa">${ICONE_WA}</span>
         <span class="vh-txt"><b>${L3('WhatsApp de plantão', 'On-call WhatsApp', 'WhatsApp de guardia')}</b><small>${esc(foneBonito(waNum()))}</small></span>${seta}</a>
-      <a class="vh-it vh-ic" href="#/avaliacoes"><span class="vt-ic">${YL.estrela}</span>
-        <span class="vh-txt"><b>${L3('Avaliações', 'Reviews', 'Opiniones')}</b><small>${depo.length ? Avaliacoes.all().length + ' ' + L3('avaliações · deixe a sua', 'reviews · leave yours', 'opiniones · deja la tuya') : L3('Deixar minha avaliação', 'Leave a review', 'Dejar mi opinión')}</small></span>${seta}</a>
+      ${insta ? `<a class="vh-it vh-ic" id="insta" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><span class="vt-ic">${ICONE_IG}</span>
+        <span class="vh-txt"><b>Instagram</b><small>@${esc(insta)}</small></span>${seta}</a>` : ''}
       <a class="vh-it vh-ic" id="sobre" href="#/about"><span class="vt-ic">${YL.selo}</span>
         <span class="vh-txt"><b>${L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)}</b><small>${L3('Empresa familiar fundada em 1997 como DUGA Paris', 'Family business founded in 1997 as DUGA Paris', 'Empresa familiar fundada en 1997 como DUGA Paris')}</small></span>${seta}</a>
     </div>
@@ -664,7 +664,8 @@ function viewHub() {
   <footer class="vt-rodape vh-rodape">
     <div class="vh-col">
       <p>${L3('Transfers privativos, chauffeur, concierge e experiências em português: Paris, França e Bélgica (Bruges ou Bruxelas).', 'Private transfers, chauffeur, concierge and experiences in Portuguese: Paris, France and Belgium (Bruges or Brussels).', 'Traslados privados, chófer, concierge y experiencias en portugués: París, Francia y Bélgica (Brujas o Bruselas).')}
-        ${email ? `<br><a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}</p>
+        ${email ? `<br><a href="mailto:${esc(email)}">${esc(email)}</a>` : ''}
+        ${insta ? `<br><a href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">Instagram @${esc(insta)}</a>` : ''}</p>
       ${st.razaoSocial || st.licenca ? `<p class="vt-legal">${esc([st.razaoSocial, st.licenca].filter(Boolean).join(' · '))}</p>` : ''}
       <div class="vt-base"><span>© ${new Date().getFullYear()} ${esc(guiaNegocio())}</span>
         <span class="vt-base-links"><a href="privacidade.html">${L3('Privacidade', 'Privacy', 'Privacidad')}</a>
