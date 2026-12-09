@@ -4,14 +4,13 @@
    Para publicar uma atualização: subir os arquivos novos e trocar a VERSION. */
 'use strict';
 
-const VERSION = 'perazzo-v0.3.1';
+const VERSION = 'perazzo-v0.3.2';
 const CORE = [
-  './', './index.html', './config.js', './catalogo.js', './app.js', './fx.js', './pix.js', './qr.js', './qrcode.js', './traduz.js', './store.js', './auth.js', './logo.js', './cloud.js', './nuvem-itens.js', './i18n.js', './es.js', './conteudo.js', './operacao.js', './operacao-telas.js', './precos.js', './assistente.js', './assistente-operacao.js', './guia-link.js', './pdf-viagem.js', './publico-viagem.js', './kit-viagem.js', './orcamento-viagem.js', './roteiro-viagem.js', './assistente-viagem.js', './robo-atende.js', './tokens.css', './operacao.css', './marca.css', './manifest.webmanifest', './og.jpg',
-  /* a marca e as fotos da capa: sem elas, offline, a vitrine fica cinza */
+  './', './index.html', './config.js', './catalogo.js', './app.js', './fx.js', './pix.js', './qr.js', './qrcode.js', './traduz.js', './store.js', './auth.js', './logo.js', './cloud.js', './nuvem-itens.js', './i18n.js', './es.js', './conteudo.js', './operacao.js', './operacao-telas.js', './precos.js', './assistente.js', './assistente-operacao.js', './guia-link.js', './pdf-viagem.js', './publico-viagem.js', './kit-viagem.js', './orcamento-viagem.js', './roteiro-viagem.js', './assistente-viagem.js', './robo-atende.js', './tokens.css', './operacao.css', './marca.css', './manifest.webmanifest',
+  /* a marca. As fotos (1,8 MB) sairam daqui em 09/12/2026: baixadas todas na
+     instalacao, disputavam a rede com a primeira abertura no Safari. Elas entram
+     no cache sozinhas quando a pessoa ve cada uma (o fetch abaixo guarda tudo). */
   './marca/perazzo_01_vertical_assinatura_branco.svg', './marca/perazzo_01_vertical_assinatura_marinho.svg', './marca/perazzo_03_horizontal_assinatura_branco.svg', './marca/perazzo_03_horizontal_assinatura_marinho.svg', './marca/perazzo_04_horizontal_reduzido_branco.svg', './marca/perazzo_04_horizontal_reduzido_marinho.svg', './marca/perazzo_07_monograma_branco.svg', './marca/perazzo_07_monograma_marinho.svg',
-  './fotos/paris-panorama-1440.webp', './fotos/paris-panorama-mob.webp', './fotos/irmaos.webp', './fotos/cat-motorista-torre.webp',
-  './fotos/chauffeur-torre.webp', './fotos/cat-versalhes.webp', './fotos/cat-mont-saint-michel.webp', './fotos/cat-paris-noite.webp',
-  './fotos/petit-palais.webp', './fotos/sena-torre.webp',
 ];
 
 self.addEventListener('install', (e) => {
