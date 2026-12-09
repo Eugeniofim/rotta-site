@@ -326,6 +326,7 @@ function route() {
   zapFlutuante(p);
   faixaAcimaDaBarra();
   scrollTo(0, 0);
+  if (_vaiDepois) { const el = document.getElementById(_vaiDepois); _vaiDepois = ''; if (el) el.scrollIntoView({ block: 'start' }); }
   _assinaturaTela = assinaturaTela();
 }
 
@@ -428,6 +429,68 @@ function bindLang(root) {
   $$('[data-lang]', root).forEach(b => b.onclick = () => { setLang(b.dataset.lang); route(); });
 }
 
+/* O CABEÇALHO DO SITE EM TODAS AS PÁGINAS (09/12/2026, Igor: "abre a versão app,
+   reduzida na tela"). Antes só a home tinha o cabeçalho marinho; serviços, serviço,
+   sobre, avaliações e roteiro abriam com a barra branca de app (seta + logo pequeno).
+   Agora é um só: logo, menu com links de verdade, idiomas e a gaveta no celular. */
+let _vaiDepois = '';
+function cabecalhoSite(naHome) {
+  const marca = guiaNegocio().split(' ')[0];
+  const MENU = [
+    ['reservar', L3('Reservar online', 'Book online', 'Reservar en línea')],
+    ['experiencias', L3('Serviços', 'Services', 'Servicios')],
+    ['sob-medida', L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida')],
+    ['sobre', L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)],
+    ['contato', L3('Contato', 'Contact', 'Contacto')],
+  ];
+  const ALVO = { reservar: '#/', experiencias: '#/tours', 'sob-medida': '#/roteiro', sobre: '#/about', contato: '#/' };
+  const item = ([id, n]) => `<a href="${ALVO[id] || '#/'}" data-vai="${id}">${n}</a>`;
+  const idiomas = (cls) => `<div class="vt-idiomas ${cls || ''}" role="group" aria-label="${L3('Idioma', 'Language', 'Idioma')}">${linguasCliente().map(c =>
+    `<button type="button" data-lang="${c}" lang="${c}" class="${LANG === c ? 'on' : ''}" aria-pressed="${LANG === c}">${c.toUpperCase()}</button>`).join('')}</div>`;
+  return `<header class="vt-top solido${naHome ? '' : ' vt-top-pag'}">
+    <div class="vt-wrap">
+      <a class="vt-marca" href="#/" aria-label="${esc(guiaNegocio())} — ${L3('início', 'home', 'inicio')}">
+        ${marcaDeitada(28, guiaNegocio())}
+      </a>
+      <nav class="vt-menu" aria-label="${L3('Menu principal', 'Main menu', 'Menú principal')}">${MENU.map(item).join('')}</nav>
+      ${idiomas('vt-so-grande')}
+      <button type="button" class="vt-burger" id="vtAbre" aria-label="${L3('Abrir o menu', 'Open menu', 'Abrir el menú')}" aria-expanded="false" aria-controls="vtGaveta">${YL.menu}</button>
+    </div>
+  </header>
+  ${naHome ? '' : '<div class="vt-top-espaco" aria-hidden="true"></div>'}
+  <div class="vt-gaveta" id="vtGaveta" hidden>
+    <nav aria-label="${L3('Menu', 'Menu', 'Menú')}">
+      <button type="button" class="vt-fecha" id="vtFecha" aria-label="${L3('Fechar o menu', 'Close menu', 'Cerrar el menú')}">${YL.fecha}</button>
+      ${MENU.map(item).join('')}
+      ${idiomas()}
+      <a class="vt-btn vt-btn-ouro" href="#/roteiro">${L3('Solicite uma proposta', 'Request a proposal', 'Solicite una propuesta')}</a>
+    </nav>
+  </div>`;
+}
+function ligaCabecalho(naHome) {
+  const gav = $('#vtGaveta'), abre = $('#vtAbre');
+  if (!gav || !abre) return;
+  const gaveta = (on) => {
+    gav.hidden = !on; abre.setAttribute('aria-expanded', on);
+    document.documentElement.classList.toggle('vt-trava', on);
+    if (on) $('#vtFecha').focus(); else abre.focus({ preventScroll: true });
+  };
+  abre.onclick = () => gaveta(true);
+  $('#vtFecha').onclick = () => gaveta(false);
+  gav.onclick = (e) => { if (e.target === gav) gaveta(false); };
+  gav.onkeydown = (e) => { if (e.key === 'Escape') gaveta(false); };
+  const suave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  $$('.vt-top [data-vai], .vt-gaveta [data-vai]').forEach(b => b.onclick = (e) => {
+    if (!gav.hidden) gaveta(false);
+    const id = b.dataset.vai;
+    if (id !== 'reservar' && id !== 'contato') return; /* serviços, sob medida e sobre: o link segue */
+    e.preventDefault();
+    if (naHome) { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: suave(), block: 'start' }); }
+    else { _vaiDepois = id; go('/'); }
+  });
+}
+
+
 /* =====================================================
    CLIENTE
 ===================================================== */
@@ -515,13 +578,6 @@ function viewHub() {
      objetivo, porque a ideia é que as pessoas comprem: a oferta já no primeiro passo" — como a
      vitrine de Londres. Topo curto, depois os serviços com valor (reserva online), as
      categorias, e o atendimento em linhas. Sem porta, sem seções longas. */
-  const MENU = [
-    ['reservar', L3('Reservar online', 'Book online', 'Reservar en línea')],
-    ['experiencias', L3('Serviços', 'Services', 'Servicios')],
-    ['sob-medida', L3('Viagem sob medida', 'Tailor-made trips', 'Viaje a medida')],
-    ['sobre', L3('Sobre a ' + marca, 'About ' + marca, 'Sobre ' + marca)],
-    ['contato', L3('Contato', 'Contact', 'Contacto')],
-  ];
   const planejar = L3('Solicite uma proposta', 'Request a proposal', 'Solicite una propuesta');
   const idiomas = (cls) => `<div class="vt-idiomas ${cls || ''}" role="group" aria-label="${L3('Idioma', 'Language', 'Idioma')}">${linguasCliente().map(c =>
     `<button type="button" data-lang="${c}" lang="${c}" class="${LANG === c ? 'on' : ''}" aria-pressed="${LANG === c}">${c.toUpperCase()}</button>`).join('')}</div>`;
@@ -542,24 +598,7 @@ function viewHub() {
 
   app.innerHTML = `
   <div class="vt vh">
-  <header class="vt-top${scrollY > 40 ? ' solido' : ''}">
-    <div class="vt-wrap">
-      <a class="vt-marca" href="#/" aria-label="${esc(guiaNegocio())} — ${L3('início', 'home', 'inicio')}">
-        ${marcaDeitada(28, guiaNegocio())}
-      </a>
-      <nav class="vt-menu" aria-label="${L3('Menu principal', 'Main menu', 'Menú principal')}">${MENU.map(([id, n]) => `<button type="button" data-vai="${id}">${n}</button>`).join('')}</nav>
-      ${idiomas('vt-so-grande')}
-      <button type="button" class="vt-burger" id="vtAbre" aria-label="${L3('Abrir o menu', 'Open menu', 'Abrir el menú')}" aria-expanded="false" aria-controls="vtGaveta">${YL.menu}</button>
-    </div>
-  </header>
-  <div class="vt-gaveta" id="vtGaveta" hidden>
-    <nav aria-label="${L3('Menu', 'Menu', 'Menú')}">
-      <button type="button" class="vt-fecha" id="vtFecha" aria-label="${L3('Fechar o menu', 'Close menu', 'Cerrar el menú')}">${YL.fecha}</button>
-      ${MENU.map(([id, n]) => `<button type="button" data-vai="${id}">${n}</button>`).join('')}
-      ${idiomas()}
-      <a class="vt-btn vt-btn-ouro" href="#/roteiro">${planejar}</a>
-    </nav>
-  </div>
+  ${cabecalhoSite(true)}
 
   <main>
   <section class="vh-capa" aria-labelledby="vtTit">
@@ -636,22 +675,7 @@ function viewHub() {
   </div>`;
 
   bindLang(app);
-  const gav = $('#vtGaveta'), abre = $('#vtAbre');
-  const gaveta = (on) => {
-    gav.hidden = !on; abre.setAttribute('aria-expanded', on);
-    document.documentElement.classList.toggle('vt-trava', on);
-    if (on) $('#vtFecha').focus(); else abre.focus({ preventScroll: true });
-  };
-  abre.onclick = () => gaveta(true);
-  $('#vtFecha').onclick = () => gaveta(false);
-  gav.onclick = (e) => { if (e.target === gav || e.target.closest('a')) gaveta(false); };
-  gav.onkeydown = (e) => { if (e.key === 'Escape') gaveta(false); };
-  const suave = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  $$('[data-vai]', app).forEach(b => b.onclick = () => {
-    if (!gav.hidden) gaveta(false);
-    const el = document.getElementById(b.dataset.vai);
-    if (el) el.scrollIntoView({ behavior: suave(), block: 'start' });
-  });
+  ligaCabecalho(true);
   /* categoria com produto no ar abre a lista filtrada; sem produto, o pedido
      de proposta já marcado com aquele gosto (nada de página vazia) */
   $$('[data-cat]', app).forEach(b => b.onclick = () => {
@@ -730,11 +754,7 @@ function viewRoteiro() {
   const chips = (grupo, lista) => lista.map(o =>
     `<button type="button" class="chip ${R[grupo].includes(o[0]) ? 'on' : ''}" data-g="${grupo}" data-v="${o[0]}">${esc(nm(o))}</button>`).join('');
   app.innerHTML = `
-  <header class="topbar">
-    <button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(24, guiaNome())}</span>
-    ${langBar('right')}
-  </header>
+  ${cabecalhoSite()}
   <main class="wrap roteiro">
     <h1 class="pageh">${t('rtTit')}</h1>
     <p class="rtintro">${t('rtIntro')}</p>
@@ -807,7 +827,7 @@ function viewRoteiro() {
     R.ondeOutro = $('#rtOndeOutro').value; R.obs = $('#rtObs').value;
     R.nome = $('#rtNome').value; R.whats = $('#rtWhats').value; R.email = $('#rtEmail').value;
   };
-  $('#bk').onclick = () => go('/');
+  ligaCabecalho();
   $$('[data-g]').forEach(b => b.onclick = () => {
     guarda();
     const g = R[b.dataset.g], v = b.dataset.v, i = g.indexOf(v);
@@ -850,11 +870,7 @@ function viewAvaliacoes() {
   const R = viewAvaliacoes._s = viewAvaliacoes._s || { nota: 5 };
   const passeios = Tours.live().map(x => x.name[LANG] || x.name.pt);
   app.innerHTML = `
-  <header class="topbar">
-    <button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(24, guiaNome())}</span>
-    ${langBar('right')}
-  </header>
+  ${cabecalhoSite()}
   <main class="wrap av-pag">
     <h1 class="pageh">${L3('Avaliações', 'Reviews', 'Opiniones')}</h1>
     ${m ? `<div class="av-media"><b>${String(m).replace('.', ',')}</b>${estrelas(Math.round(m))}<small>${l.length} ${l.length === 1 ? L3('avaliação', 'review', 'opinión') : L3('avaliações', 'reviews', 'opiniones')}</small></div>` : ''}
@@ -882,7 +898,7 @@ function viewAvaliacoes() {
     </section>
   </main>`;
   bindLang(app);
-  $('#bk').onclick = () => go('/');
+  ligaCabecalho();
   const guarda = () => { R.nome = $('#avfNome').value; R.cidade = $('#avfCid').value; R.passeio = $('#avfPas').value; R.texto = $('#avfTxt').value; R.autorizou = $('#avfOk').checked; };
   $$('[data-nota]').forEach(b => b.onclick = () => { guarda(); R.nota = +b.dataset.nota; viewAvaliacoes(); $('#avForm').scrollIntoView({ block: 'center' }); });
   $('#avfEnviar').onclick = async () => {
@@ -937,11 +953,7 @@ function viewAbout() {
   const insta = (st.insta || GUIA_CFG.insta || '').replace(/^@/, '');
 
   app.innerHTML = `
-  <header class="topbar">
-    <button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(24, guiaNome())}</span>
-    ${langBar('right')}
-  </header>
+  ${cabecalhoSite()}
   <main class="vt vtm">
     <section class="vtm-hero vt-wrap">
       <div class="vtm-foto"><img id="abImg" src="${esc(fotoGrande)}" alt="${esc(L3('Os irmãos Perazzo', 'The Perazzo brothers', 'Los hermanos Perazzo'))}"></div>
@@ -950,7 +962,8 @@ function viewAbout() {
         <h1>${L3('Durval, Gabriel e Rodrigo Perazzo', 'Durval, Gabriel and Rodrigo Perazzo', 'Durval, Gabriel y Rodrigo Perazzo')}</h1>
         <p class="vtm-sub">${L3('Fundada em 1997 como DUGA Paris pelos irmãos Durval e Gabriel Perazzo, evoluiu para Perazzo Paris — empresa familiar hoje pertencente a Rodrigo Perazzo.', 'Founded in 1997 as DUGA Paris by the brothers Durval and Gabriel Perazzo, it grew into Perazzo Paris — a family business now owned by Rodrigo Perazzo.', 'Fundada en 1997 como DUGA Paris por los hermanos Durval y Gabriel Perazzo, evolucionó a Perazzo Paris — empresa familiar hoy perteneciente a Rodrigo Perazzo.')}</p>
         ${video ? `<div class="vtm-video">${video}</div>` : ''}
-        <div class="vtm-bio">${paras.map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>
+        <!-- sem repetir a frase de 1997, que já está logo acima (09/12, Igor) -->
+        <div class="vtm-bio">${paras.filter(p => !/^(Fundada em 1997|Founded in 1997|Fundada en 1997)/.test(String(p).trim())).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>
         <div class="vt-fatos">
           <div><b>1997</b><small>${L3('fundada como DUGA Paris', 'founded as DUGA Paris', 'fundada como DUGA Paris')}</small></div>
           <div><b>${L3('Licenciados', 'Licensed', 'Con licencia')}</b><small>${L3('pela Prefeitura de Paris', 'by the Paris Prefecture', 'por la Prefectura de París')}</small></div>
@@ -983,7 +996,7 @@ function viewAbout() {
   bindLang(app);
   fallbackPhoto($('#abImg'), `<div class="ab-photo none">${L3('A foto entra aqui.', 'The photo goes here.', 'La foto va aquí.')}</div>`);
   $$('[data-gal]', app).forEach(b => b.onclick = () => abreGaleria(momentos, +b.dataset.gal));
-  $('#bk').onclick = () => go('/');
+  ligaCabecalho();
 }
 
 /* A foto pode vir do painel (dataURL) ou de um guia.jpg na pasta.
@@ -1344,11 +1357,7 @@ function viewShowcase() {
           </span>
         </button>`;
   app.innerHTML = `
-  <header class="topbar">
-    <button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(24, guiaNome())}</span>
-    ${langBar('right')}
-  </header>
+  ${cabecalhoSite()}
   <main class="wrap">
     <h1 class="pageh">${t('chooseTour')}</h1>
     ${regs.length > 1 ? `<div class="chips onde" id="ondeF">
@@ -1369,7 +1378,7 @@ function viewShowcase() {
     : `<p class="empty">${t('emptyFilter')}</p>`}
   </main>`;
   bindLang(app);
-  $('#bk').onclick = () => go('/');
+  ligaCabecalho();
   $$('#filters .chip').forEach(c => c.onclick = () => { viewShowcase._f = c.dataset.f; viewShowcase(); });
   $$('#catF .chip').forEach(c => c.onclick = () => { viewShowcase._c = c.dataset.c; viewShowcase(); });
   $$('#ondeF .chip').forEach(c => c.onclick = () => { viewShowcase._r = c.dataset.r; viewShowcase(); });
@@ -1520,8 +1529,7 @@ function viewTour(id) {
   const lista = a => (Array.isArray(a) ? a : (a && (a[LANG] || a.pt)) || []);
 
   app.innerHTML = `
-  <header class="topbar onhero"><button class="backbtn" id="bk" aria-label="${t('back')}">←</button>
-    <span class="tbrand">${marcaDeitada(22, guiaNome())}</span>${langBar('right')}</header>
+  ${cabecalhoSite()}
   <!-- CAPA: como a primeira pagina do PDF dela — imagem cheia, titulo por cima -->
   <div class="tourhero" style="background-image:url(${esc(x.photo)})">
     <div class="thveil"></div>
@@ -1654,7 +1662,7 @@ function viewTour(id) {
     <aside class="book" id="book"></aside>
   </main>`;
   bindLang(app);
-  $('#bk').onclick = () => go('/tours');
+  ligaCabecalho();
   $$('[data-gal]').forEach(b => b.onclick = () => abreGaleria(galeria, +b.dataset.gal));
   if ($('#orientImg')) $('#orientImg').onclick = () => abreGaleria([x.orientacoesImg], 0);
   renderBook();

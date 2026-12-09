@@ -324,8 +324,8 @@ html.vt-trava{overflow:hidden}
 :root[data-theme="light"] .vt-top.solido .vt-coroa-clara{display:none !important}
 :root[data-theme="light"] .vt-top.solido .vt-coroa-escura{display:block !important}
 .vt-menu{display:none;gap:22px;margin-left:auto}
-.vt-menu button{font:600 13.5px/1 var(--f-ui);opacity:.92;padding:12px 0;white-space:nowrap}
-.vt-menu button:hover{opacity:1;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#B7ADA1}
+.vt-menu button,.vt-menu a{font:600 13.5px/1 var(--f-ui);opacity:.92;padding:12px 0;white-space:nowrap;color:inherit;text-decoration:none}
+.vt-menu button:hover,.vt-menu a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#B7ADA1}
 .vt-idiomas{display:flex;gap:2px;font:700 11.5px/1 var(--f-ui);letter-spacing:.08em}
 .vt-idiomas button{padding:12px 7px;opacity:.7;min-width:34px;text-align:center}
 .vt-idiomas button.on{opacity:1;color:#FFFFFF}
@@ -338,7 +338,7 @@ html.vt-trava{overflow:hidden}
 .vt-gaveta[hidden]{display:none}
 .vt-gaveta nav{position:absolute;right:0;top:0;bottom:0;width:min(86vw,340px);background:var(--paper);color:var(--ink);padding:22px 22px 30px;
   display:flex;flex-direction:column;gap:4px;box-shadow:-20px 0 60px rgba(0,0,0,.3);overflow-y:auto}
-.vt-gaveta nav > button:not(.vt-fecha){font:600 17px/1.2 var(--f-ui);padding:15px 4px;border-bottom:1px solid var(--line) !important}
+.vt-gaveta nav > button:not(.vt-fecha),.vt-gaveta nav > a[data-vai]{display:block;color:inherit;text-decoration:none;font:600 17px/1.2 var(--f-ui);padding:15px 4px;border-bottom:1px solid var(--line) !important}
 .vt-fecha{align-self:flex-end;width:44px;height:44px;border-radius:12px;border:1px solid var(--line) !important;background:var(--surface) !important;display:grid;place-items:center}
 .vt-fecha svg{width:20px;height:20px}
 .vt-gaveta .vt-idiomas{margin:12px 0 18px}
@@ -716,8 +716,8 @@ html.vt-trava{overflow:hidden}
 .vt-top .md-preto,.vt-top.solido .md-preto,:root[data-theme="light"] .vt-top.solido .md-preto{display:none !important}
 .vt-top .md-ouro.md-full,:root[data-theme="light"] .vt-top.solido .md-ouro.md-full{display:block !important}
 .vt-top .vt-idiomas button.on,.vt-top.solido .vt-idiomas button.on{color:#fff !important;text-decoration:underline;text-underline-offset:6px}
-.vt-menu button{font:500 15px/1 var(--f-ui);opacity:.9}
-.vt-menu button:hover{text-decoration-color:#B7ADA1}
+.vt-menu button,.vt-menu a{font:500 15px/1 var(--f-ui);opacity:.9}
+.vt-menu button:hover,.vt-menu a:hover{text-decoration-color:#B7ADA1}
 .vt-burger{border-radius:2px;border-color:rgba(255,255,255,.6) !important}
 .vt-hero .vt-wrap{padding:170px 0 64px}
 
@@ -884,3 +884,23 @@ html body .coach-hi{outline-color:#091746}
 .vh-rodape .vh-col{padding:30px 0 calc(96px + env(safe-area-inset-bottom))}
 .vh-rodape p{max-width:none}
 .vh-rodape a{color:inherit}
+
+/* ===== SITE, NÃO APP (09/12/2026, Igor: "abre a versão app, reduzida na tela" e "pq ele
+   sempre abre na web com esse canto em branco"). O cabeçalho marinho em todas as páginas
+   (o espaço embaixo dele, porque ele é fixo) e a home na largura do cabeçalho no computador. */
+.vt-top-espaco{height:93px}
+.vt-top-pag ~ main .tourhero,.vt-top-espaco + .tourhero{margin-top:20px}
+@media (min-width:1000px){
+  .vh-col{width:min(1180px,100% - 64px)}
+  .vh-capa{min-height:clamp(420px,58svh,560px)}
+  .vh-capa .vh-col{padding:120px 0 44px}
+  .vh-capa h1{font-size:clamp(48px,5vw,68px)}
+  .vh-capa .vt-sub{font-size:18px;max-width:46ch}
+  .vh-corpo{padding:16px 0 56px}
+  .vh-bloco{margin-top:44px}
+  #reservar .vh-lista,#experiencias .vh-lista{grid-template-columns:repeat(3,1fr);gap:14px}
+  #sob-medida .vh-lista{grid-template-columns:1fr 1fr;gap:14px}
+  .vh-it{min-height:92px;padding:12px 16px 12px 12px}
+  .vh-it img{width:68px;height:68px}
+  .vh-todos{max-width:420px;display:flex;justify-content:center;margin-inline:auto;margin-top:22px}
+}
