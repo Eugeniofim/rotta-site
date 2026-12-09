@@ -2406,7 +2406,9 @@ function admTours(modo) {
   const opt = (v, n, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(n)}</option>`;
   admShell(trf ? 'transfers' : 'tours', `
     <div class="pagehead"><h1 class="pageh">${trf ? 'Transfers' : t('admTours')}</h1>
-      <button class="cta sm" id="newTour">${trf ? '+ Novo transfer' : t('newTour')}</button></div>
+      <span class="imp-btns"><button class="cta sm soft" id="impAbre">⇪ Importar planilha</button>
+      <button class="cta sm" id="newTour">${trf ? '+ Novo transfer' : t('newTour')}</button></span></div>
+    ${impHtml()}
     ${trf ? '<p class="why">Cada trajeto uma vez (ex.: Aeroporto CDG → hotel em Paris), com o preço por carro conforme o número de pessoas. No orçamento, o botão <b>Transfer</b> puxa daqui, igual ao Passeio.</p>' : ''}
     ${tours.length > 5 ? `<div class="tfiltro" role="search">
       <label class="fld tf-q"><span class="sr">Buscar passeio</span><input id="tfQ" type="search" value="${esc(F.q)}" placeholder="Buscar: Versalhes, CDG, Giverny…" autocomplete="off" aria-label="Buscar passeio"></label>
@@ -2445,6 +2447,7 @@ function admTours(modo) {
   for (const [id, k] of [['#tfSt', 'st'], ['#tfReg', 'reg'], ['#tfTipo', 'tipo']]) { const e = $(id); if (e) e.onchange = () => { F[k] = e.value; filtra(); }; }
   const lp = $('#tfLimpa'); if (lp) lp.onclick = () => { Object.assign(F, { q: '', st: '', reg: '', tipo: '' }); volta(); };
   filtra();
+  impLiga(volta);
   $('#newTour')?.addEventListener('click', () => admTourEdit('new', trf ? 'transfer' : ''));
   $('#newTour2')?.addEventListener('click', () => admTourEdit('new', trf ? 'transfer' : ''));
   $$('[data-edit]').forEach(b => b.onclick = () => go('/adm/tours/' + b.dataset.edit));
@@ -2463,6 +2466,168 @@ function admTours(modo) {
     const msg = t('delTour', { n: x.name.pt }) + (n ? '\n' + t('delTourN', { n }) : '');
     if (confirm(msg)) { Tours.remove(x.id); volta(); }
   });
+}
+
+/* ---- IMPORTAR PASSEIOS POR PLANILHA (09/12/2026, pedido do Igor) ----
+   "criar um botão de importar e fornecer uma planilha padrão de exemplo,
+   assim fica mais fácil de incluir produtos no futuro".
+   - "Planilha de exemplo": as colunas com 2 linhas de exemplo (EXEMPLO-…), que a
+     importação ignora.
+   - "Baixar o catálogo atual": a mesma planilha já preenchida com o que está no
+     app. Edita no Excel ou no Google Planilhas, salva como CSV e importa de volta.
+   - Importar: a linha com um CÓDIGO que já existe ATUALIZA aquele serviço (só as
+     colunas preenchidas); código novo ou vazio CRIA um serviço novo, como rascunho
+     se a coluna "situação" não disser "no ar". Antes de gravar, mostra o resumo e
+     pede confirmação. Nada é apagado pela importação. */
+const IMP_COLS = [
+  ['codigo', 'código'], ['nome_pt', 'nome (português)'], ['nome_en', 'nome (inglês)'], ['nome_es', 'nome (espanhol)'],
+  ['categoria', 'categoria'], ['tipo', 'tipo'], ['regiao', 'região'],
+  ['chamada', 'chamada curta'], ['descricao_pt', 'descrição (português)'], ['descricao_en', 'descrição (inglês)'],
+  ['preco_1a2', 'valor 1–2 pessoas'], ['preco_3a4', 'valor 3–4 pessoas'], ['preco_5a7', 'valor 5–7 pessoas'], ['preco_pessoa', 'valor por pessoa'],
+  ['sob_consulta', 'sob consulta (sim/não)'], ['duracao', 'duração'], ['encontro', 'ponto de encontro'],
+  ['antecedencia', 'antecedência (dias)'], ['foto', 'foto (link)'], ['situacao', 'situação (no ar/rascunho)'],
+];
+function _impNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function _impCats() { return ((typeof CONTEUDO !== 'undefined' && CONTEUDO.categorias) || []).map(c => [c.id, (c.nome && (c.nome.pt || tl(c.nome))) || c.id]); }
+/* aceita o código interno ou o nome que aparece no app ("Transfers privativos", "Paris", "Transfer") */
+function _impAcha(v, lista) {
+  const n = _impNorm(v); if (!n) return '';
+  const r = lista.find(([id, ...nomes]) => _impNorm(id) === n || nomes.some(x => _impNorm(x) === n))
+         || lista.find(([id, ...nomes]) => nomes.some(x => _impNorm(x).startsWith(n)));
+  return r ? r[0] : null;
+}
+function _impNum(v) { const s = String(v || '').trim(); return s ? _valorPlanilha(s) : null; }
+function _impSim(v) { return /^(s|sim|yes|y|x|1|true|oui)$/i.test(String(v || '').trim()); }
+function _impLinha(x) {
+  const tb = Array.isArray(x.tabela) ? x.tabela : [];
+  const cats = _impCats();
+  return [x.codigo || x.id, x.name?.pt || '', x.name?.en || '', x.name?.es || '',
+    (cats.find(c => c[0] === x.categoria) || [, x.categoria || ''])[1], tipoLabel(x.type), regiaoLabel(x.region),
+    x.tagline?.pt || '', x.desc?.pt || '', x.desc?.en || '',
+    x.priceMode === 'tabela' ? (tb[0] || '') : '', x.priceMode === 'tabela' ? (tb[2] || '') : '', x.priceMode === 'tabela' ? (tb[4] || '') : '',
+    x.priceMode !== 'tabela' ? (x.price || '') : '',
+    x.reserva === 'consulta' ? 'sim' : 'não', x.duration || '', x.meeting || '', x.antecedencia || '',
+    /^https?:/.test(x.photo || '') ? x.photo : '', x.status === 'live' ? 'no ar' : 'rascunho'];
+}
+function impBaixarModelo() {
+  const cab = IMP_COLS.map(c => c[1]);
+  const ex1 = ['EXEMPLO-1', 'Transfer Aeroporto de Beauvais ↔ Paris', 'Beauvais Airport ↔ Paris transfer', 'Traslado Aeropuerto de Beauvais ↔ París',
+    'Transfers privativos', 'Transfer', 'Arredores', 'Porta a porta, com o motorista esperando no desembarque.',
+    'Transfer privativo entre o Aeroporto de Beauvais e o seu hotel em Paris.', 'Private transfer between Beauvais Airport and your hotel in Paris.',
+    '250', '270', '300', '', 'não', 'Por trecho', 'Aeroporto de Beauvais ou o seu hotel', '3', '', 'rascunho'];
+  const ex2 = ['EXEMPLO-2', 'Cruzeiro com jantar no Sena', 'Seine dinner cruise', 'Crucero con cena en el Sena',
+    'Experiências em Paris e arredores', 'Experiência / city tour', 'Paris', 'Jantar navegando pelo Sena, com a cidade iluminada.',
+    'Jantar a bordo com vista para os monumentos de Paris.', 'Dinner on board with views of the Paris landmarks.',
+    '', '', '', '95', 'sim', '2h30', 'Porto de embarque no Sena', '', 'https://…/foto.jpg', 'rascunho'];
+  opBaixa('perazzo-planilha-de-servicos-EXEMPLO.csv', [cab, ex1, ex2]);
+}
+function impBaixarCatalogo() {
+  opBaixa('perazzo-catalogo-' + isoToday() + '.csv', [IMP_COLS.map(c => c[1]), ...Tours.all().map(_impLinha)]);
+}
+/* lê a planilha e devolve o que vai acontecer, sem gravar nada */
+function impPlano(txt) {
+  const rows = lerCsv(txt);
+  if (rows.length < 2) return { erro: 'A planilha está vazia ou sem cabeçalho.' };
+  const cab = rows[0].map(_impNorm);
+  const col = {};
+  IMP_COLS.forEach(([k, rot]) => { const i = cab.findIndex(h => h === _impNorm(rot) || h === _impNorm(k)); if (i >= 0) col[k] = i; });
+  if (col.nome_pt == null && col.codigo == null) return { erro: 'Não achei as colunas "código" e "nome (português)". Use a planilha de exemplo.' };
+  /* os tipos: a lista dela, a padrão e o nome que cada serviço mostra hoje (o que a planilha exportada traz) */
+  const tipos = [...tiposTour(), ...TIPOS_PADRAO, ...[...new Set(Tours.all().map(x => x.type).filter(Boolean))].map(k => [k, tipoLabel(k)])];
+  const plano = { novos: [], muda: [], erros: [], pulados: 0 };
+  rows.slice(1).forEach((r, n) => {
+    const v = (k) => col[k] == null ? '' : String(r[col[k]] ?? '').trim();
+    const linha = n + 2, cod = v('codigo');
+    if (/^exemplo/i.test(cod)) { plano.pulados++; return; }
+    const atual = cod ? Tours.all().find(x => _impNorm(x.codigo) === _impNorm(cod) || _impNorm(x.id) === _impNorm(cod)) : null;
+    const nome = v('nome_pt');
+    if (!atual && !nome) { plano.erros.push(`linha ${linha}: falta o nome (português)`); return; }
+    const p = {};
+    const errosAntes = plano.erros.length;
+    if (nome || v('nome_en') || v('nome_es')) p.name = { ...(atual?.name || {}), ...(nome ? { pt: nome } : {}), ...(v('nome_en') ? { en: v('nome_en') } : {}), ...(v('nome_es') ? { es: v('nome_es') } : {}) };
+    if (v('categoria')) { const c = _impAcha(v('categoria'), _impCats()); if (c) p.categoria = c; else plano.erros.push(`linha ${linha}: categoria "${v('categoria')}" não existe`); }
+    if (v('tipo')) { const c = _impAcha(v('tipo'), tipos); if (c) p.type = c; else plano.erros.push(`linha ${linha}: tipo "${v('tipo')}" não existe`); }
+    if (v('regiao')) { const c = _impAcha(v('regiao'), regioes()); if (c) p.region = c; else plano.erros.push(`linha ${linha}: região "${v('regiao')}" não existe`); }
+    if (v('chamada')) p.tagline = { ...(atual?.tagline || {}), pt: v('chamada') };
+    if (v('descricao_pt') || v('descricao_en')) p.desc = { ...(atual?.desc || {}), ...(v('descricao_pt') ? { pt: v('descricao_pt') } : {}), ...(v('descricao_en') ? { en: v('descricao_en') } : {}) };
+    const a = _impNum(v('preco_1a2')), b = _impNum(v('preco_3a4')), c = _impNum(v('preco_5a7')), pp = _impNum(v('preco_pessoa'));
+    if (a != null || b != null || c != null) {
+      const A = a || 0, B = b ?? A, Cc = c ?? B, t = Array(20).fill(0);
+      [0, 1].forEach(i => { t[i] = A; }); [2, 3].forEach(i => { t[i] = B; }); [4, 5, 6].forEach(i => { t[i] = Cc; });
+      Object.assign(p, { priceMode: 'tabela', tabela: t, price: 0 });
+    } else if (pp != null) Object.assign(p, atual && atual.priceMode !== 'tabela' ? { price: pp } : { priceMode: 'pp', price: pp });
+    if (v('sob_consulta')) {
+      const sim = _impSim(v('sob_consulta'));
+      if (sim && (!atual || atual.reserva !== 'consulta')) Object.assign(p, { reserva: 'consulta', dataLivre: false });
+      if (!sim && (!atual || atual.reserva === 'consulta')) Object.assign(p, { reserva: 'imediata', dataLivre: true });
+    }
+    if (v('duracao')) p.duration = v('duracao');
+    if (v('encontro')) p.meeting = v('encontro');
+    if (v('antecedencia')) p.antecedencia = Math.max(0, parseInt(v('antecedencia'), 10) || 0);
+    if (v('foto')) { if (/^https?:\/\//.test(v('foto'))) p.photo = v('foto'); else plano.erros.push(`linha ${linha}: a foto precisa ser um link (https://…)`); }
+    if (v('situacao')) p.status = /no ar|ativo|live|publicad/i.test(v('situacao')) ? 'live' : 'draft';
+    if (plano.erros.length > errosAntes) return;
+    /* só o que muda de verdade: reimportar o catálogo sem mexer em nada não atualiza nada */
+    if (atual) Object.keys(p).forEach(k => { if (JSON.stringify(atual[k] ?? null) === JSON.stringify(p[k])) delete p[k]; });
+    if (atual) { if (Object.keys(p).length) plano.muda.push({ id: atual.id, nome: atual.name.pt, p }); }
+    else plano.novos.push({ codigo: cod, p });
+  });
+  return plano;
+}
+function impAplica(plano) {
+  plano.muda.forEach(m => Tours.update(m.id, m.p));
+  plano.novos.forEach(({ codigo, p }) => {
+    const base = {
+      type: 'day', region: (regioes()[0] || [''])[0], modalidade: 'privativo', reserva: 'imediata', dataLivre: true, antecedencia: 3,
+      stops: [], fotos: [], includes: { pt: [], en: [] }, notIncludes: { pt: [], en: [] }, desc: { pt: '' }, tagline: { pt: '' },
+      price: 0, priceMode: 'tabela', tabela: Array(20).fill(0), min: 1, max: 7, payPolicy: 'full', status: 'draft', photo: '', duration: '', meeting: '',
+    };
+    const x = Object.assign(base, p, { codigo: codigo || '' });
+    x.name = Object.assign({ pt: '' }, p.name || {});
+    if (x.reserva === 'consulta') x.dataLivre = false;
+    Tours.create(x);
+  });
+  if (typeof cloudPushState === 'function') cloudPushState();
+}
+function impLiga(volta) {
+  const box = $('#impBox'); if (!box) return;
+  $('#impAbre').onclick = () => { box.hidden = !box.hidden; if (!box.hidden) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  $('#impModelo').onclick = impBaixarModelo;
+  $('#impCat').onclick = impBaixarCatalogo;
+  $('#impArq').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/\.csv$/i.test(f.name) && !/csv|text/.test(f.type)) { toast('Salve a planilha como CSV (Arquivo › Fazer download › .csv) e escolha de novo.'); e.target.value = ''; return; }
+    const plano = impPlano(await f.text());
+    e.target.value = '';
+    const res = $('#impRes');
+    if (plano.erro) { res.innerHTML = `<p class="why" style="color:#A33">${esc(plano.erro)}</p>`; return; }
+    const lista = (arr, f) => arr.slice(0, 8).map(f).join('') + (arr.length > 8 ? `<li>… e mais ${arr.length - 8}</li>` : '');
+    res.innerHTML = `
+      <p><b>${plano.novos.length}</b> ${plano.novos.length === 1 ? 'serviço novo' : 'serviços novos'} · <b>${plano.muda.length}</b> ${plano.muda.length === 1 ? 'atualizado' : 'atualizados'}${plano.pulados ? ` · ${plano.pulados} de exemplo ignorados` : ''}${plano.erros.length ? ` · <b style="color:#A33">${plano.erros.length} com erro (ficam de fora)</b>` : ''}</p>
+      ${plano.novos.length ? `<ul class="imp-l">${lista(plano.novos, n => `<li>＋ ${esc(n.p.name?.pt || n.codigo)}${n.p.status === 'live' ? ' <small>(no ar)</small>' : ' <small>(rascunho)</small>'}</li>`)}</ul>` : ''}
+      ${plano.muda.length ? `<ul class="imp-l">${lista(plano.muda, m => `<li>✎ ${esc(m.nome)} <small>(${Object.keys(m.p).length} ${Object.keys(m.p).length === 1 ? 'campo' : 'campos'})</small></li>`)}</ul>` : ''}
+      ${plano.erros.length ? `<ul class="imp-l imp-erro">${lista(plano.erros, x => `<li>${esc(x)}</li>`)}</ul>` : ''}
+      ${plano.novos.length || plano.muda.length ? `<button class="cta sm" id="impOk">Importar agora</button>` : '<p class="why">Nada para importar.</p>'}`;
+    const ok = $('#impOk');
+    if (ok) ok.onclick = () => {
+      impAplica(plano);
+      toast(`Pronto: ${plano.novos.length} ${plano.novos.length === 1 ? 'novo' : 'novos'}, ${plano.muda.length} ${plano.muda.length === 1 ? 'atualizado' : 'atualizados'}`);
+      volta();
+    };
+  };
+}
+function impHtml() {
+  return `<section class="card imp-box" id="impBox" hidden>
+      <h3>Importar serviços por planilha</h3>
+      <ol class="imp-passos">
+        <li><button class="mini" id="impModelo">Baixar a planilha de exemplo</button> ou <button class="mini" id="impCat">baixar o catálogo atual</button></li>
+        <li>Preencha no Excel ou no Google Planilhas, uma linha por serviço. Os valores 1–2, 3–4 e 5–7 são por serviço; "valor por pessoa" é para experiências. As linhas EXEMPLO são ignoradas.</li>
+        <li>Salve como <b>CSV</b> (Google Planilhas: Arquivo › Fazer download › .csv; Excel: Salvar como › CSV) e escolha o arquivo:
+          <label class="cta sm soft imp-arq">Escolher a planilha<input type="file" id="impArq" accept=".csv,text/csv" hidden></label></li>
+      </ol>
+      <p class="why">Com o <b>código</b> de um serviço que já existe, a linha <b>atualiza</b> só as colunas preenchidas. Sem código (ou código novo), cria um serviço novo, como <b>rascunho</b>, a não ser que a situação diga "no ar". Nada é apagado. Você vê o resumo antes de confirmar.</p>
+      <div id="impRes" aria-live="polite"></div>
+    </section>`;
 }
 
 /* ---- criar / editar passeio + calendário ---- */

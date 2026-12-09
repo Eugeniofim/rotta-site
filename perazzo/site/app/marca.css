@@ -971,3 +971,15 @@ html body .coach-hi{outline-color:#091746}
 .cx-passos{margin-top:22px}
 @media (max-width:560px){.cx-passos li:not(.on) .cx-rot{display:none}.cx-passos li + li::before{width:14px}}
 .cx-rot{font-style:normal}
+
+/* importar serviços por planilha (painel) */
+.imp-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.imp-box h3{margin-top:0}
+.imp-passos{padding-left:20px;display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.imp-passos .mini{vertical-align:middle}
+.imp-arq{display:inline-flex;margin-left:6px;cursor:pointer}
+.imp-l{margin:6px 0 10px;padding-left:18px;font-size:14px}
+.imp-l small{color:var(--ink-3)}
+.imp-erro{color:#A33}
+.imp-passos .imp-arq{display:inline-flex;width:auto !important;margin:8px 0 0;padding:0 18px}
+.imp-btns .cta{width:auto}
