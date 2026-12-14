@@ -4,14 +4,8 @@
    Para publicar uma atualização: subir os arquivos novos e trocar a VERSION. */
 'use strict';
 
-const VERSION = 'perazzo-v0.3.6';
-const CORE = [
-  './', './index.html', './config.js', './catalogo.js', './app.js', './fx.js', './pix.js', './qr.js', './qrcode.js', './traduz.js', './store.js', './auth.js', './logo.js', './cloud.js', './nuvem-itens.js', './i18n.js', './es.js', './conteudo.js', './operacao.js', './operacao-telas.js', './precos.js', './assistente.js', './assistente-operacao.js', './guia-link.js', './pdf-viagem.js', './publico-viagem.js', './kit-viagem.js', './orcamento-viagem.js', './roteiro-viagem.js', './assistente-viagem.js', './robo-atende.js', './tokens.css', './operacao.css', './marca.css', './manifest.webmanifest',
-  /* a marca. As fotos (1,8 MB) sairam daqui em 09/12/2026: baixadas todas na
-     instalacao, disputavam a rede com a primeira abertura no Safari. Elas entram
-     no cache sozinhas quando a pessoa ve cada uma (o fetch abaixo guarda tudo). */
-  './marca/perazzo_01_vertical_assinatura_branco.svg', './marca/perazzo_01_vertical_assinatura_marinho.svg', './marca/perazzo_03_horizontal_assinatura_branco.svg', './marca/perazzo_03_horizontal_assinatura_marinho.svg', './marca/perazzo_04_horizontal_reduzido_branco.svg', './marca/perazzo_04_horizontal_reduzido_marinho.svg', './marca/perazzo_07_monograma_branco.svg', './marca/perazzo_07_monograma_marinho.svg',
-];
+const VERSION = 'perazzo-v0.4.0-99ff0c';
+const CORE = ["./","./c/site.012aa8a1.js","./c/site.88db2f2d.css","./c/painel-operacao.03293c61.js","./c/painel-operacao-telas.26bc7dd9.js","./c/painel-app.606cd8b2.js","./c/painel-assistente.95f4aa9f.js","./c/painel-assistente-operacao.5f970ec9.js","./c/painel-guia-link.61bbca7c.js","./c/painel-pdf-viagem.46bba024.js","./c/painel-publico-viagem.3a654970.js","./c/painel-kit-viagem.0ffc66d7.js","./c/painel-orcamento-viagem.8952976f.js","./c/painel-roteiro-viagem.69c37fa2.js","./c/painel-assistente-viagem.6d133c5a.js","./c/painel-robo-atende.4e1dd066.js","./manifest.webmanifest","./marca/perazzo_01_vertical_assinatura_branco.svg","./marca/perazzo_01_vertical_assinatura_marinho.svg","./marca/perazzo_03_horizontal_assinatura_branco.svg","./marca/perazzo_03_horizontal_assinatura_marinho.svg","./marca/perazzo_04_horizontal_reduzido_branco.svg","./marca/perazzo_04_horizontal_reduzido_marinho.svg","./marca/perazzo_07_monograma_branco.svg","./marca/perazzo_07_monograma_marinho.svg","./marca/perazzo_site_branco.svg"];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
