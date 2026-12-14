@@ -416,6 +416,7 @@ function rlDegrau(lugar, alt) {
 function vRelatorios() {
   const filtro = `<div class="chips rl-filtro" role="group" aria-label="Período">${RL_PERIODOS.map(([v, t]) => `<button type="button" class="chip ${RL.per === v ? 'on' : ''}" data-act="rl-per" data-v="${v}" aria-pressed="${RL.per === v}">${esc(t)}</button>`).join('')}</div>`;
   const topo = `${faixaCel()}<div class="topo rl-topo"><div><h1>Gestão <small>· como a ${esc(MARCA)} está indo</small></h1>${REAL() ? '' : '<div class="sm" style="margin-top:4px">Demonstração: seis meses de leads de exemplo.</div>'}</div>${filtro}</div>`;
+  if (typeof rota === 'function' && rota().param === 'origem') return vOrigem(filtro);
   if (!LD.carregou) return `${topo}<div class="sm">Carregando os números…</div>`;
   if (LD.erro) return `${topo}<div class="wz-aviso sm">${esc(LD.erro)}</div>`;
   rlLePistas();
@@ -521,7 +522,7 @@ function vRelatorios() {
   const lendo = REAL() && !RL_VEIO.em, totO = R.origem.reduce((s, [, v]) => s + v, 0);
   const orig = R.origem.map(([k, v]) => { const o = RL_ORIGENS.find(x => x[0] === k) || [k, k, '']; return { rot: o[1], sub: [rlPct(v / Math.max(1, totO) * 100), o[2]].filter(Boolean).join(' · '), v, cls: 'rl-unica' }; });
   const origem = rlSec('origem', 'De onde vêm', 'Leads ' + J.nome + ', por onde a pessoa chegou', lendo ? '<div class="vazio"><span class="sm">Lendo as conversas…</span></div>'
-    : orig.length ? rlBarras(orig) + (RL_VEIO.erro ? '<div class="sm rl-nota">Não consegui ler as conversas agora. Aqui está só o que a Milla anotou.</div>' : '') : '<div class="vazio"><span class="sm">Sem leads no período.</span></div>');
+    : orig.length ? rlBarras(orig) + (RL_VEIO.erro ? '<div class="sm rl-nota">Não consegui ler as conversas agora. Aqui está só o que a Milla anotou.</div>' : '') : '<div class="vazio"><span class="sm">Sem leads no período.</span></div>', '<a class="sm rl-cab-link" href="#/gestao/origem">Relatório</a>');
   const tmp = R.temp.map(([k, n, v]) => ({ rot: n, v, cls: 'rl-t-' + k })).concat(R.semTemp ? [{ rot: 'Sem temperatura', v: R.semTemp, cls: 'rl-unica' }] : []);
   const temperatura = rlSec('temp', 'Temperatura', 'Os ' + rlNum(R.abertos) + ' leads em aberto agora', R.abertos ? rlBarras(tmp) : '<div class="vazio"><span class="sm">Nenhum lead em aberto.</span></div>');
 
@@ -531,6 +532,7 @@ function vRelatorios() {
 
   return `${topo}
     ${kpis}
+    ${roChamada(R)}
     <div class="rl-grade2 rl-g-funil">${funil}${atencao}</div>
     ${equipe}
     ${meses}
@@ -619,9 +621,9 @@ function rlDica(el) {
   const v = document.createElement('b'); v.textContent = valor || ''; t.appendChild(v);
   const c = document.createElement('span'); c.className = 'rl-dica-cab'; c.textContent = cab || ''; t.appendChild(c);
   resto.forEach(r => {
-    const [nome, n] = r.split(': '), k = (RL_PRODUTOS.find(x => x[1] === nome) || ['outro'])[0];
+    const [nome, n] = r.split(': '), k = (RL_PRODUTOS.find(x => x[1] === nome) || ['outro'])[0], canal = el.closest('.ro-plot') && RO_CANAIS.find(c => c.nome === nome);
     const l = document.createElement('span'); l.className = 'rl-dica-l';
-    const i = document.createElement('i'); i.className = 's-' + k; l.appendChild(i);
+    const i = document.createElement('i'); i.className = canal ? 'c-' + canal.k : 's-' + k; l.appendChild(i);
     const nn = document.createElement('b'); nn.textContent = n || ''; l.appendChild(nn);
     l.appendChild(document.createTextNode(' ' + (nome || ''))); t.appendChild(l);
   });
@@ -638,3 +640,318 @@ document.addEventListener('pointerover', e => { const el = e.target.closest && e
 document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest(RL_DICA_ALVO); rlDica(el || null); });
 document.addEventListener('focusout', () => rlDica(null));
 window.addEventListener('scroll', () => rlDica(null), { passive: true });
+
+/* =====================================================
+   O RELATÓRIO DE ORIGEM (14/12/2026) — #/gestao/origem
+   Pedido dele: "criar lá dentro o relatório onde a gente veja da onde veio o cliente, pelo Google… explicando
+   lá dentro, para sair um relatório certinho. Deixa bem bonito."
+   Uma tela só disso, com a explicação junto, e o mesmo relatório em PDF (A4) e em planilha.
+   Nada novo no banco: os mesmos leads da Gestão e a mesma leitura das conversas (ver "DE ONDE VEIO", lá em cima).
+   Os canais têm ordem e cor fixas, validadas para daltônicos no fundo escuro e no papel (dataviz): um canal nunca
+   troca de cor, e "sem pista" é sempre o cinza. O estilo mora aqui e o PDF em arte/pdf/ (jsPDF 2.5.1, licença MIT, e as
+   letras da marca, OFL), que só é baixado quando alguém abre este relatório.
+   ===================================================== */
+const RO_CANAIS = [
+  { k: 'instagram', nome: 'Instagram', de: ['ad-ig', 'instagram'], cor: '#e24d8b', papel: '#d6457f', como: 'Tocou no anúncio do Instagram: a Meta manda o anúncio junto com a primeira mensagem. Ou escreveu pelo Instagram, ou contou que veio de lá.' },
+  { k: 'facebook', nome: 'Facebook e Meta', de: ['ad-fb', 'facebook', 'ad-meta'], cor: '#338ced', papel: '#257de0', como: 'Tocou no anúncio do Facebook, que também chega junto com a mensagem. Se a Meta não diz em qual dos dois a pessoa tocou, conta aqui.' },
+  { k: 'google', nome: 'Google', de: ['ad-google', 'google'], cor: '#d28e05', papel: '#b97a00', como: 'Clicou no anúncio do Google e chamou pelo botão do site, que escreve "Vim pelo anúncio do Google". Ou contou que achou no Google.' },
+  { k: 'portais', nome: 'Portais', de: ['chaves', 'vivareal', 'zap', 'olx', 'imovelweb'], cor: '#9887ef', papel: '#6a4ce2', como: 'A mensagem pronta do portal diz de onde é: Chaves na Mão, Viva Real, Zap, OLX ou Imovelweb.' },
+  { k: 'site', nome: 'Site', de: ['site'], cor: '#00a888', papel: '#008f74', como: 'Chamou pelo botão do site sem ter clicado em anúncio. Quem achou o site numa busca comum do Google conta aqui.' },
+  { k: 'outros', nome: 'Indicação e outros', de: ['indicacao', 'placa', 'outro'], cor: '#e76624', papel: '#c9521a', como: 'A pessoa contou para a Milla: indicação de alguém, placa na rua ou outro caminho.' },
+  { k: 'sem', nome: 'Sem pista', de: ['whatsapp'], cor: '#7d8b9b', papel: '#7a8592', como: 'Chamou direto no WhatsApp e não disse como chegou. Fica aqui para o relatório não inventar origem.' },
+];
+const RO = { canal: '', mostra: 15, pdf: null, ocupado: false };
+const roCanal = de => RO_CANAIS.find(c => c.de.includes(de)) || RO_CANAIS[5];
+const roPago = p => String(p._orig).startsWith('ad-');
+const roOrigem = de => (RL_ORIGENS.find(o => o[0] === de) || [de, de])[1];
+const roDia = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const roQuantos = (n, um, varios) => rlNum(n) + ' ' + (n === 1 ? um : varios);
+const roNome = p => p.nome || (typeof wzNum === 'function' ? wzNum(p.telefone) : p.telefone) || 'Sem nome';
+const roStatus = p => ((typeof WZ_STATUS !== 'undefined' && WZ_STATUS.find(s => s[0] === (p.status || 'novo'))) || ['', p.status || 'Novo'])[1];
+
+/* as contas do relatório: em cima das da Gestão, para os dois dizerem sempre o mesmo número */
+function roContas(per) {
+  const R = rlContas(per), J = R.J, total = R.jan.length;
+  const primeiro = R.todos.reduce((m, p) => !m || p._em < m ? p._em : m, null);
+  /* só compara com o período de antes se os leads guardados cobrem aquele período inteiro */
+  const compara = !!primeiro && primeiro.getTime() <= J.a0.getTime() + RL_DIA;
+  const canais = RO_CANAIS.map(c => {
+    const l = R.jan.filter(p => roCanal(p._orig) === c), dec = l.filter(rlDecidido).length, fech = l.filter(rlFechado).length;
+    const det = new Map(); l.forEach(p => det.set(p._orig, (det.get(p._orig) || 0) + 1));
+    const prods = {}; l.forEach(p => { prods[p._prod] = (prods[p._prod] || 0) + 1; });
+    return Object.assign({}, c, { v: l.length, pct: total ? l.length / total * 100 : 0, antes: R.ant.filter(p => roCanal(p._orig) === c).length,
+      det: [...det.entries()].sort((a, b) => b[1] - a[1]), quentes: l.filter(p => p.temperatura === 'quente').length, andou: l.filter(rlNegociou).length, fech, dec, prods });
+  });
+  const meses = R.meses.filter(m => primeiro && m.fim > primeiro);
+  const porMes = meses.map(m => { const c = { total: 0 }; RO_CANAIS.forEach(x => { c[x.k] = 0; }); R.todos.forEach(p => { if (rlEntre(p._em, m.ini, m.fim)) { c[roCanal(p._orig).k]++; c.total++; } }); return c; });
+  const sem = canais.find(c => c.k === 'sem').v, pagos = R.jan.filter(roPago).length;
+  const prods = R.prods.filter(k => R.jan.some(p => p._prod === k));
+  return { R, J, total, primeiro, compara, canais, meses, porMes, sem, conhecidos: total - sem, pagos, fech: canais.reduce((s, c) => s + c.fech, 0), prods };
+}
+/* o que os números dizem, em frases. Com pouco lead não tira conclusão */
+function roFrases(O) {
+  const J = O.J, vivos = O.canais.filter(c => c.v && c.k !== 'sem').sort((a, b) => b.v - a.v), f = [];
+  const abre = `${J.nome.charAt(0).toUpperCase() + J.nome.slice(1)}, ${O.total === 1 ? 'chegou 1 lead' : 'chegaram ' + rlNum(O.total) + ' leads'}.`;
+  const empate = vivos.length > 1 && vivos[0].v === vivos[1].v;
+  const principal = !vivos.length ? 'Ninguém deu pista de onde veio.' : empate ? `${vivos[0].nome} e ${vivos[1].nome} empataram na frente, com ${rlNum(vivos[0].v)} cada.` : `Quem mais trouxe: ${vivos[0].nome}, com ${rlNum(vivos[0].v)} (${rlPct(vivos[0].pct)}).`;
+  if (O.total < 10) f.push('Ainda são poucos leads no período para comparar os canais. Escolha um período maior lá em cima.');
+  else {
+    if (O.pagos) f.push(`${roQuantos(O.pagos, 'lead veio', 'leads vieram')} de anúncio pago (Instagram, Facebook ou Google): ${rlPct(O.pagos / O.total * 100)} do total.`);
+    if (O.compara) {
+      const sobe = vivos.filter(c => c.v >= 5 && c.v > c.antes).sort((a, b) => (b.v - b.antes) - (a.v - a.antes))[0];
+      if (sobe) f.push(`O que mais cresceu: ${sobe.nome}, de ${rlNum(sobe.antes)} para ${rlNum(sobe.v)}, comparando com ${J.antes}.`);
+    }
+    const fecha = O.canais.filter(c => c.k !== 'sem' && c.v >= 5 && c.fech >= 2).sort((a, b) => b.fech / b.v - a.fech / a.v)[0];
+    if (fecha) f.push(`O que mais fecha: ${fecha.nome}, ${rlNum(fecha.fech)} de ${rlNum(fecha.v)} (${rlPct(fecha.fech / fecha.v * 100)}).`);
+    if (O.sem / O.total >= 0.3) f.push(`${rlPct(O.sem / O.total * 100)} chamaram direto, sem pista. Vale a equipe perguntar "como você chegou até a gente?".`);
+  }
+  return { abre, principal, f };
+}
+const roMudou = (c, O) => !O.compara ? '' : c.v === c.antes ? `<span class="rl-var"><i aria-hidden="true">=</i> igual a antes</span>` : `<span class="rl-var ${c.v > c.antes ? 'sobe' : 'desce'}"><i aria-hidden="true">${c.v > c.antes ? '▲' : '▼'}</i> ${c.v > c.antes ? 'subiu, ' : 'caiu, '}${c.antes === 1 ? 'era 1' : 'eram ' + rlNum(c.antes)}</span>`;
+const roFaixa = (O, cls) => `<div class="ro-faixa ${cls || ''}" role="img" aria-label="${esc(O.canais.filter(c => c.v).map(c => c.nome + ': ' + rlPct(c.pct)).join(', '))}">${O.canais.filter(c => c.v).map(c => `<i class="c-${c.k}" style="flex-grow:${c.v}" title="${esc(c.nome + ': ' + rlNum(c.v) + ' (' + rlPct(c.pct) + ')')}"></i>`).join('')}</div>`;
+
+/* a chamada na Gestão: a faixa dos canais e o botão que abre o relatório */
+function roChamada(R) {
+  if (!R.jan.length) return '';
+  const O = roContas(RL.per), top = O.canais.filter(c => c.v).sort((a, b) => b.v - a.v).slice(0, 4);
+  return `<a class="ro-chamada" href="#/gestao/origem"><span class="ro-ch-tx"><b>De onde vêm os clientes</b><span class="sm">${esc(top.map(c => c.nome + ' ' + rlPct(c.pct)).join(' · '))}</span></span>${roFaixa(O, 'fina')}<span class="ro-ch-bt">Abrir o relatório</span></a>`;
+}
+
+function vOrigem(filtro) {
+  const topo = `${faixaCel()}<a class="ro-volta" href="#/gestao"><span aria-hidden="true">‹</span> Gestão</a>
+    <div class="topo rl-topo ro-topo"><div><h1>De onde vêm os clientes</h1><div class="sm ro-sub">${esc(MARCA)}${REAL() ? '' : ' · demonstração, com leads de exemplo'}</div></div>${filtro}</div>`;
+  if (!LD.carregou) return `${topo}<div class="sm">Carregando os números…</div>`;
+  if (LD.erro) return `${topo}<div class="wz-aviso sm">${esc(LD.erro)}</div>`;
+  rlLePistas();
+  if (REAL() && !RL_VEIO.em) return `${topo}<div class="box vazio"><span class="sm">Lendo as conversas para saber de onde cada um veio…</span></div>`;
+  const O = roContas(RL.per), J = O.J, T = roFrases(O);
+  RO.ultimo = O; roPreparaPdf();
+  if (!O.total) return `${topo}<div class="box vazio"><b>Nenhum lead ${esc(J.nome)}.</b><span class="sm">Escolha um período maior lá em cima.</span></div>`;
+  const erro = RL_VEIO.erro ? '<div class="wz-aviso sm">Não consegui ler as conversas agora, então parte dos leads aparece como "Sem pista". Abra de novo em alguns minutos.</div>' : '';
+
+  /* 1. a resposta em uma frase, a faixa e os botões */
+  const abre = `<section class="ro-abre" aria-label="Resumo"><p class="ro-frase">${esc(T.abre)} <b>${esc(T.principal)}</b></p>${roFaixa(O)}
+    <ul class="rl-legenda">${O.canais.filter(c => c.v).map(c => `<li><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)} <b class="num">${rlPct(c.pct)}</b></li>`).join('')}</ul>
+    ${T.f.length ? `<ul class="ro-diz">${T.f.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <div class="ro-botoes"><button type="button" class="btn btn-navy" data-act="rl-ro-pdf" ${RO.ocupado ? 'disabled' : ''}>${RO.ocupado ? 'Montando o PDF…' : 'Salvar em PDF'}</button><button type="button" class="btn btn-line" data-act="rl-ro-csv">Baixar planilha</button></div></section>`;
+
+  /* 2. os quatro números */
+  const tiles = [
+    ['Leads', rlConta(O.total), O.compara ? rlVar(O.total, O.R.ant.length, J).replace('igual a os', 'igual aos') : `<span class="rl-var">${esc(J.nome)}</span>`],
+    ['Origem conhecida', rlConta(O.conhecidos / O.total * 100, '%'), `<span class="rl-var">${rlNum(O.conhecidos)} de ${rlNum(O.total)} deram pista</span>`],
+    ['Vieram de anúncio', rlConta(O.pagos), `<span class="rl-var">${rlPct(O.pagos / O.total * 100)} do total, anúncio pago</span>`],
+    ['Já fecharam', rlConta(O.fech), `<span class="rl-var">destes ${rlNum(O.total)}, marcados como Fechado</span>`],
+  ];
+  const kpis = `<section class="kpis rl-anima" id="rl-ro-kpis" aria-label="O período em números">${tiles.map(([t, v, s], i) => `<div class="kpi rl-kpi" style="--d:${(i * 0.06).toFixed(2)}s"><span class="kpi-rot">${esc(t)}</span>${v}${s}</div>`).join('')}</section>`;
+
+  /* 3. quanto cada canal trouxe (tocar mostra os clientes dele) */
+  const max = Math.max(1, ...O.canais.map(c => c.v));
+  const ordem = O.canais.filter(c => c.v && c.k !== 'sem').sort((a, b) => b.v - a.v).concat(O.canais.filter(c => c.v && c.k === 'sem'));
+  const canais = rlSec('ro-canais', 'Quanto cada canal trouxe', O.compara ? 'Comparado com ' + J.antes : `Sem comparação: os leads guardados começam em ${roDia(O.primeiro)}`,
+    `<ul class="ro-canais">${ordem.map((c, i) => `<li><button type="button" data-act="rl-ro-canal" data-v="${c.k}" aria-label="${esc(`${c.nome}: ${roQuantos(c.v, 'lead', 'leads')}, ${rlPct(c.pct)}. Ver os clientes`)}">
+      <span class="ro-c-nome"><i class="c-${c.k}" aria-hidden="true"></i><span><b>${esc(c.nome)}</b><span class="sm">${esc(c.k === 'sem' ? 'chamou direto no WhatsApp' : c.k === 'site' ? 'botão do site, sem anúncio' : c.det.map(([d, n]) => roOrigem(d) + ' ' + rlNum(n)).join(' · '))}</span></span></span>
+      <span class="rl-b-trilho"><i class="c-${c.k}" style="width:${(c.v / max * 100).toFixed(1)}%;--d:${(i * 0.07).toFixed(2)}s"></i></span>
+      <span class="ro-c-num"><b class="num">${rlNum(c.v)}</b><span class="num">${rlPct(c.pct)}</span>${roMudou(c, O)}</span></button></li>`).join('')}</ul>`);
+
+  /* 4. mês a mês */
+  const usados = RO_CANAIS.filter(c => O.porMes.some(m => m[c.k])), { teto, linhas } = rlEixo(Math.max(1, ...O.porMes.map(c => c.total)));
+  const col = (m, c, i) => { const dica = [m.longo + (m.atual ? ' (até hoje)' : ''), roQuantos(c.total, 'lead', 'leads')].concat(usados.filter(x => c[x.k]).map(x => x.nome + ': ' + rlNum(c[x.k]))).join('|');
+    return `<div class="rl-col" tabindex="0" data-tip="${esc(dica)}" aria-label="${esc(dica.split('|').join(', '))}"><div class="rl-area"><div class="rl-pilha" style="height:${(c.total / teto * 100).toFixed(2)}%;--d:${(i * 0.08).toFixed(2)}s">${c.total ? `<span class="rl-tot num">${rlNum(c.total)}</span>` : ''}${usados.filter(x => c[x.k]).map(x => `<i class="c-${x.k}" style="flex-grow:${c[x.k]}"></i>`).join('')}</div></div><span class="rl-mes">${esc(m.nome + (m.atual ? '*' : ''))}</span></div>`; };
+  const meses = rlSec('ro-meses', 'Mês a mês', 'Quantos leads cada canal trouxe. Não muda com o período escolhido', `<div class="rl-corpo">
+      <ul class="rl-legenda" aria-label="Legenda">${usados.map(c => `<li><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)}</li>`).join('')}</ul>
+      <div class="rl-plot ro-plot"><div class="rl-grade" aria-hidden="true">${linhas.map(v => `<span style="bottom:${(v / teto * 100).toFixed(2)}%"><b class="num">${rlNum(v)}</b></span>`).join('')}</div><div class="rl-cols">${O.meses.map((m, i) => col(m, O.porMes[i], i)).join('')}</div></div>
+      <div class="sm rl-nota">* ${esc(O.R.P.mes)} até hoje (dia ${O.R.P.dia}). Os leads guardados começam em ${roDia(O.primeiro)}.</div>
+      <details class="rl-tab"><summary>Ver os números em tabela</summary><div class="rl-tab-rolo"><table class="ro-tab ro-lisa"><thead><tr><th scope="col">Canal</th>${O.meses.map(m => `<th scope="col">${esc(m.nome)}</th>`).join('')}</tr></thead><tbody>${usados.map(c => `<tr><th scope="row">${esc(c.nome)}</th>${O.porMes.map(m => `<td class="num">${rlNum(m[c.k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>`);
+
+  /* 5. o que cada canal rendeu, e 6. o que procuram */
+  const rendeu = rlSec('ro-rendeu', 'O que virou negócio', 'Até onde foram os leads de cada canal ' + J.nome, `<div class="rl-tab-rolo"><table class="ro-tab"><thead><tr><th scope="col">Canal</th><th scope="col">Leads</th><th scope="col">Quentes</th><th scope="col">Visita ou proposta</th><th scope="col">Fechados</th></tr></thead><tbody>
+      ${ordem.map(c => `<tr><th scope="row"><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)}</th><td class="num">${rlNum(c.v)}</td><td class="num">${rlNum(c.quentes)}</td><td class="num">${rlNum(c.andou)}</td><td class="num"><b>${rlNum(c.fech)}</b>${c.fech ? `<small>${rlPct(c.fech / c.v * 100)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <div class="sm rl-nota ro-pe-tab">"Visita ou proposta" já inclui os fechados. Para contar aqui, a equipe precisa mudar o status em Leads.</div>`);
+  const mx = Math.max(1, ...ordem.flatMap(c => O.prods.map(k => c.prods[k] || 0)));
+  const procura = rlSec('ro-procura', 'O que cada canal procura', 'Leads ' + J.nome + '. Quanto mais forte a cor, mais gente', `<div class="rl-tab-rolo"><table class="ro-tab ro-mapa"><thead><tr><th scope="col">Canal</th>${O.prods.map(k => `<th scope="col">${esc(RL_NOME(k))}</th>`).join('')}</tr></thead><tbody>
+      ${ordem.map(c => `<tr><th scope="row"><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)}</th>${O.prods.map(k => { const v = c.prods[k] || 0; return `<td><span class="num ${v / mx > .55 ? 'forte' : ''}" style="--a:${(v / mx).toFixed(3)}">${v ? rlNum(v) : '–'}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`);
+
+  /* 7. cliente por cliente */
+  const conta = k => O.canais.find(c => c.k === k).v, filtroC = RO.canal && conta(RO.canal) ? RO.canal : '';
+  const lista = O.R.jan.filter(p => !filtroC || roCanal(p._orig).k === filtroC).sort((a, b) => b._em - a._em), vis = lista.slice(0, RO.mostra);
+  const clientes = `<section class="bloco" id="ro-clientes" aria-labelledby="ro-t-clientes"><div class="bloco-cab"><div><h2 id="ro-t-clientes">Cliente por cliente</h2><div class="sm rl-sub">Quem chegou ${esc(J.nome)}, do mais novo ao mais antigo</div></div></div>
+    <div class="chips ro-chips" role="group" aria-label="Canal"><button type="button" class="chip ${filtroC ? '' : 'on'}" data-act="rl-ro-canal" data-v="" aria-pressed="${!filtroC}">Todos <span class="n">${rlNum(O.total)}</span></button>${ordem.map(c => `<button type="button" class="chip ${filtroC === c.k ? 'on' : ''}" data-act="rl-ro-canal" data-v="${c.k}" aria-pressed="${filtroC === c.k}"><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)} <span class="n">${rlNum(c.v)}</span></button>`).join('')}</div>
+    <ul class="ro-lista">${vis.map(p => { const c = roCanal(p._orig), dentro = `<span class="ro-l-quem"><b>${esc(roNome(p))}</b><span class="sm">${esc([RL_NOME(p._prod), p.imovelRef ? 'Ref. ' + p.imovelRef : ''].filter(Boolean).join(' · '))}</span></span><span class="ro-l-de"><i class="c-${c.k}" aria-hidden="true"></i>${esc(roOrigem(p._orig))}</span><span class="ro-l-st sm">${esc(roStatus(p))}</span><span class="ro-l-dia num">${roDia(p._em)}</span>`;
+      return `<li>${p.telefone ? `<a href="#/whats/${esc(p.telefone)}" title="Abrir a conversa">${dentro}</a>` : `<div>${dentro}</div>`}</li>`; }).join('')}</ul>
+    ${lista.length > vis.length ? `<div class="ro-mais"><button type="button" class="btn btn-line btn-p" data-act="rl-ro-mais">Mostrar mais ${rlNum(Math.min(30, lista.length - vis.length))} de ${rlNum(lista.length - vis.length)}</button></div>` : ''}</section>`;
+
+  /* 8. a explicação */
+  const como = `<section class="bloco" aria-labelledby="ro-t-como"><div class="bloco-cab"><div><h2 id="ro-t-como">Como o relatório sabe de onde veio</h2><div class="sm rl-sub">A Milla lê a pista que chega junto com a conversa. Ninguém precisa preencher nada</div></div></div>
+    <dl class="ro-como">${RO_CANAIS.map(c => `<div><dt><i class="c-${c.k}" aria-hidden="true"></i>${esc(c.nome)}</dt><dd>${esc(c.como)}</dd></div>`).join('')}</dl>
+    <div class="ro-regras sm"><p>Se a pessoa deixou mais de uma pista, vale a última antes de virar lead.</p><p>O anúncio do Google só aparece separado desde que o botão do site passou a escrever a frase. Antes disso, esses clientes estão em Site ou Sem pista.</p><p>Lead é cada pedido que a Milla anota. A mesma pessoa pode pedir mais de uma vez${LD.lista.length >= 500 ? '. O app guarda aqui os 500 mais recentes' : ''}.</p></div></section>`;
+
+  return `${topo}${erro}${abre}${kpis}${canais}${meses}<div class="rl-grade2">${rendeu}${procura}</div>${clientes}${como}`;
+}
+
+/* ---------- o PDF: A4, fundo branco, as letras da marca ---------- */
+const RO_LETRAS = [['Titulo', 'bold', 'BricolageGrotesque-Bold'], ['Texto', 'normal', 'InstrumentSans-Regular'], ['Texto', 'bold', 'InstrumentSans-Bold']];
+function roPreparaPdf() {
+  if (RO.pdf) return RO.pdf;
+  RO.pdf = (async () => {
+    if (!window.jspdf) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'arte/pdf/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('pdf')); }; document.head.appendChild(s); });
+    return Promise.all(RO_LETRAS.map(async ([familia, peso, arq]) => {
+      const r = await fetch('arte/pdf/' + arq + '.ttf'); if (!r.ok) throw new Error('letra');
+      const b = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      return [familia, peso, arq + '.ttf', btoa(s)];
+    }));
+  })();
+  RO.pdf.catch(() => { RO.pdf = null; });
+  return RO.pdf;
+}
+function roDesenhaPdf(O, letras) {
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true }), W = 210, H = 297, M = 16, L = W - 2 * M, J = O.J, T = roFrases(O);
+  letras.forEach(([f, p, arq, dados]) => { doc.addFileToVFS(arq, dados); doc.addFont(arq, f, p, 'Identity-H'); });
+  const NOITE = '#070C12', TX = '#18222D', DIM = '#55606D', FR = '#7A8592', LN = '#E3E7EB', AMBAR = '#FFB52E';
+  let y = 0;
+  const tx = (s, x, yy, o) => { o = o || {}; doc.setFont(o.f || 'Texto', o.b || o.f === 'Titulo' ? 'bold' : 'normal'); doc.setFontSize(o.t || 9.5); doc.setTextColor(o.c || TX); doc.text(o.l ? doc.splitTextToSize(String(s), o.l) : String(s), x, yy, { align: o.a || 'left', lineHeightFactor: 1.35 }); };
+  const alto = (s, l, t, f) => { doc.setFont(f || 'Texto', f ? 'bold' : 'normal'); doc.setFontSize(t); return doc.splitTextToSize(String(s), l).length * t * 0.3528 * 1.35; };
+  const caixa = (x, yy, w, h, c, r) => { if (w <= 0 || h <= 0) return; doc.setFillColor(c); r = Math.min(r || 0, w / 2, h / 2); r ? doc.roundedRect(x, yy, w, h, r, r, 'F') : doc.rect(x, yy, w, h, 'F'); };
+  const risco = (x1, yy, x2, c) => { doc.setDrawColor(c || LN); doc.setLineWidth(0.2); doc.line(x1, yy, x2, yy); };
+  const corta = (s, l, t, b) => { s = String(s); doc.setFont('Texto', b ? 'bold' : 'normal'); doc.setFontSize(t); if (doc.getTextWidth(s) <= l) return s; while (s.length > 1 && doc.getTextWidth(s + '…') > l) s = s.slice(0, -1); return s.trim() + '…'; };
+  const simbolo = (x, yy, k) => { const q = (a, b, w, h, c) => { doc.setFillColor(c); doc.roundedRect(x + a * k, yy + b * k, w * k, h * k, 4 * k, 4 * k, 'F'); }; q(8, 8, 38.5, 33.5, '#F6F3EC'); q(8, 48.5, 38.5, 33.5, '#F6F3EC'); q(53.5, 48.5, 38.5, 33.5, '#F6F3EC'); q(53.5, 8, 38.5, 33.5, AMBAR); doc.setFillColor('#F6F3EC'); doc.triangle(x + 8 * k, yy + 76 * k, x + 8 * k, yy + 92 * k, x + 27 * k, yy + 81 * k, 'F'); };
+  const titulo = (t, s) => { tx(t, M, y, { f: 'Titulo', t: 13.5 }); if (s) tx(s, M, y + 5, { t: 8.5, c: FR }); y += s ? 11 : 7; };
+  const cabe = h => { if (y + h > H - 18) { doc.addPage(); y = 20; } };
+
+  /* a capa: faixa escura com o nome e o período */
+  caixa(-1, -1, W + 2, 48, NOITE); simbolo(M, 12.4, 0.085);
+  tx('Milla', M + 10.5, 18.3, { f: 'Titulo', t: 14, c: '#F6F3EC' }); tx(MARCA, W - M, 18, { t: 9.5, c: '#C9CDD2', a: 'right' });
+  tx('De onde vêm os clientes', M, 33, { f: 'Titulo', t: 23, c: '#F6F3EC' });
+  tx(`${J.nome.charAt(0).toUpperCase() + J.nome.slice(1)} (${roDia(J.a)} a ${roDia(J.b)}/${J.b.getFullYear()})`, M, 40.5, { t: 10, c: AMBAR });
+  y = 58;
+  const fr = T.abre + ' ' + T.principal; tx(fr, M, y, { f: 'Titulo', t: 14, l: L }); y += alto(fr, L, 14, 'Titulo') + 1;
+  /* a faixa dos canais */
+  let x = M; const vivos = O.canais.filter(c => c.v), util = L - (vivos.length - 1) * 0.7;
+  vivos.forEach(c => { const w = util * c.v / O.total; caixa(x, y, w, 7, c.papel, 0.8); x += w + 0.7; }); y += 12;
+  x = M; vivos.forEach(c => { const s = `${c.nome} ${rlPct(c.pct)}`; doc.setFont('Texto', 'normal'); doc.setFontSize(8.5); const w = doc.getTextWidth(s) + 8; if (x + w > W - M) { x = M; y += 5; } caixa(x, y - 2.3, 2.6, 2.6, c.papel, 0.5); tx(s, x + 3.8, y, { t: 8.5, c: DIM }); x += w; }); y += 8;
+  T.f.forEach(s => { caixa(M, y - 2, 1.3, 1.3, AMBAR, 0.65); tx(s, M + 4, y, { t: 9.5, c: DIM, l: L - 4 }); y += alto(s, L - 4, 9.5) + 1; });
+  y += 3;
+  /* os quatro números */
+  const num = [['Leads', rlNum(O.total), J.nome], ['Origem conhecida', rlPct(O.conhecidos / O.total * 100), `${rlNum(O.conhecidos)} de ${rlNum(O.total)} deram pista`], ['Vieram de anúncio', rlNum(O.pagos), rlPct(O.pagos / O.total * 100) + ' do total'], ['Já fecharam', rlNum(O.fech), 'marcados como Fechado']], cw = (L - 9) / 4;
+  num.forEach(([t, v, s], i) => { const cx = M + i * (cw + 3); caixa(cx, y, cw, 25, '#F5F6F8', 2.5); tx(t, cx + 4, y + 6.2, { t: 8, c: DIM }); tx(v, cx + 4, y + 15.5, { f: 'Titulo', t: 20 }); tx(corta(s, cw - 7, 7.5), cx + 4, y + 21, { t: 7.5, c: FR }); });
+  y += 37;
+
+  /* quanto cada canal trouxe */
+  const ordem = O.canais.filter(c => c.v && c.k !== 'sem').sort((a, b) => b.v - a.v).concat(O.canais.filter(c => c.v && c.k === 'sem')), mx = Math.max(1, ...ordem.map(c => c.v));
+  cabe(14 + ordem.length * 11); titulo('Quanto cada canal trouxe', O.compara ? 'Comparado com ' + J.antes : `Sem comparação: os leads guardados começam em ${roDia(O.primeiro)}`);
+  ordem.forEach(c => {
+    tx(c.nome, M, y + 3, { b: true, t: 9.5 }); tx(corta(c.k === 'sem' ? 'chamou direto no WhatsApp' : c.k === 'site' ? 'botão do site, sem anúncio' : c.det.map(([d, n]) => roOrigem(d) + ' ' + rlNum(n)).join(' · '), 66, 7.5), M, y + 6.8, { t: 7.5, c: FR });
+    const bw = 58; caixa(M + 70, y + 1, Math.max(0.8, bw * c.v / mx), 4.6, c.papel, 0.8);
+    tx(rlNum(c.v), M + 139, y + 4.6, { b: true, t: 10.5, a: 'right' }); tx(rlPct(c.pct), M + 151, y + 4.6, { t: 9.5, c: DIM, a: 'right' });
+    if (O.compara) { const d = c.v - c.antes; if (d) { const up = d > 0, ty = y + 4.2; doc.setFillColor(up ? '#0B7A43' : '#B93A2B'); up ? doc.triangle(M + 157, ty, M + 159.4, ty, M + 158.2, ty - 2, 'F') : doc.triangle(M + 157, ty - 2, M + 159.4, ty - 2, M + 158.2, ty, 'F'); } tx(d ? (c.antes === 1 ? 'era 1' : 'eram ' + rlNum(c.antes)) : 'igual', M + 161.5, y + 4.6, { t: 8, c: DIM }); }
+    y += 10.5;
+  });
+  y += 9;
+
+  /* mês a mês */
+  const usados = RO_CANAIS.filter(c => O.porMes.some(m => m[c.k])), { teto, linhas } = rlEixo(Math.max(1, ...O.porMes.map(c => c.total))), gh = 46;
+  cabe(gh + 32); titulo('Mês a mês', `Leads por canal. ${O.R.P.mes.charAt(0).toUpperCase() + O.R.P.mes.slice(1)} vai até o dia ${O.R.P.dia}; os leads guardados começam em ${roDia(O.primeiro)}`);
+  x = M; usados.forEach(c => { doc.setFont('Texto', 'normal'); doc.setFontSize(8); const w = doc.getTextWidth(c.nome) + 8; if (x + w > W - M) { x = M; y += 4.5; } caixa(x, y - 2.2, 2.5, 2.5, c.papel, 0.5); tx(c.nome, x + 3.7, y, { t: 8, c: DIM }); x += w; }); y += 8;
+  const base = y + gh; linhas.forEach(v => { const ly = base - gh * v / teto; risco(M + 9, ly, W - M); tx(rlNum(v), M + 6.5, ly + 1, { t: 7.5, c: FR, a: 'right' }); });
+  const passo = (L - 9) / O.meses.length;
+  O.meses.forEach((m, i) => { const c = O.porMes[i], cx = M + 9 + passo * (i + 0.5), lg = Math.min(12, passo * 0.5); let yy = base;
+    usados.filter(u => c[u.k]).forEach(u => { const h = gh * c[u.k] / teto; caixa(cx - lg / 2, yy - h, lg, Math.max(0.4, h - 0.5), u.papel, 0.5); yy -= h; });
+    if (c.total) tx(rlNum(c.total), cx, yy - 1.8, { b: true, t: 8.5, a: 'center' }); tx(m.nome + (m.atual ? '*' : ''), cx, base + 5, { t: 8.5, c: DIM, a: 'center' }); });
+  y = base + 18;
+
+  /* as duas tabelas */
+  const tabela = (cab, linhasT, larg, mapa) => {
+    const x0 = W - M - larg * (cab.length - 1); tx(cab[0], M, y, { t: 8, c: FR }); cab.slice(1).forEach((c, i) => tx(c, x0 + larg * (i + 1) - (mapa ? larg / 2 : 0), y, { t: 8, c: FR, a: mapa ? 'center' : 'right' })); y += 2.5; risco(M, y, W - M, '#C5CCD3');
+    linhasT.forEach(l => { caixa(M, y + 2.5, 2.5, 2.5, l.cor, 0.5); tx(l.nome, M + 4.5, y + 4.8, { b: true, t: 9 });
+      l.v.forEach((v, i) => { const cx = x0 + larg * i; if (mapa) { const a = l.n[i] / mapa; if (l.n[i]) caixa(cx + 0.6, y + 0.7, larg - 1.2, 6, '#' + [255 - 0 * a, 246 - (246 - 181) * a, 227 - (227 - 46) * a].map(q => Math.round(q).toString(16).padStart(2, '0')).join(''), 1); tx(v, cx + larg / 2, y + 4.8, { t: 9, a: 'center', c: l.n[i] ? TX : FR }); } else tx(v, cx + larg, y + 4.8, { t: 9, a: 'right' }); });
+      y += 7.4; risco(M, y, W - M); });
+  };
+  cabe(24 + ordem.length * 7.4); titulo('O que virou negócio', 'Até onde foram os leads de cada canal. "Visita ou proposta" já inclui os fechados');
+  tabela(['Canal', 'Leads', 'Quentes', 'Visita ou proposta', 'Fechados'], ordem.map(c => ({ nome: c.nome, cor: c.papel, v: [rlNum(c.v), rlNum(c.quentes), rlNum(c.andou), rlNum(c.fech) + (c.fech ? ` (${rlPct(c.fech / c.v * 100)})` : '')] })), 30); y += 12;
+  cabe(24 + ordem.length * 7.4); titulo('O que cada canal procura', 'Quantos leads pediram cada coisa');
+  tabela(['Canal'].concat(O.prods.map(RL_NOME)), ordem.map(c => ({ nome: c.nome, cor: c.papel, n: O.prods.map(k => c.prods[k] || 0), v: O.prods.map(k => c.prods[k] ? rlNum(c.prods[k]) : '–') })), 26, Math.max(1, ...ordem.flatMap(c => O.prods.map(k => c.prods[k] || 0)))); y += 12;
+
+  /* a explicação */
+  cabe(60); titulo('Como o relatório sabe de onde veio', 'A Milla lê a pista que chega junto com a conversa');
+  RO_CANAIS.forEach(c => { const h = alto(c.como, L - 44, 8.5) + 2.2; cabe(h); caixa(M, y - 2.2, 2.5, 2.5, c.papel, 0.5); tx(c.nome, M + 4.5, y, { b: true, t: 8.5 }); tx(c.como, M + 44, y, { t: 8.5, c: DIM, l: L - 44 }); y += h; });
+  y += 2; ['Se a pessoa deixou mais de uma pista, vale a última antes de virar lead.', 'O anúncio do Google só aparece separado desde que o botão do site passou a escrever a frase. Antes disso, esses clientes estão em Site ou Sem pista.', 'Lead é cada pedido que a Milla anota. A mesma pessoa pode pedir mais de uma vez.'].forEach(s => { const h = alto(s, L, 8.5) + 0.8; cabe(h); tx(s, M, y, { t: 8.5, c: FR, l: L }); y += h; });
+
+  const n = doc.getNumberOfPages(), agora = new Date();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); risco(M, H - 13, W - M); tx(`Feito em ${agora.toLocaleDateString('pt-BR')} às ${agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Milla, por studio Ti Artes`, M, H - 8.5, { t: 7.5, c: FR }); tx(`${i} de ${n}`, W - M, H - 8.5, { t: 7.5, c: FR, a: 'right' }); }
+  doc.setProperties({ title: 'De onde vêm os clientes · ' + MARCA, author: 'Milla · studio Ti Artes' });
+  return doc;
+}
+const roArquivo = fim => 'origem-dos-clientes-' + String(MARCA).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + new Date().toLocaleDateString('sv-SE') + fim;
+async function roSalvaPdf() {
+  if (RO.ocupado || !RO.ultimo) return;
+  RO.ocupado = true; render();
+  try {
+    const doc = roDesenhaPdf(RO.ultimo, await roPreparaPdf()), nome = roArquivo('.pdf');
+    /* no celular abre o compartilhar (WhatsApp, Arquivos, e-mail); no computador baixa */
+    let foi = false;
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+      const arq = new File([doc.output('blob')], nome, { type: 'application/pdf' });
+      if (navigator.canShare({ files: [arq] })) { try { await navigator.share({ files: [arq] }); foi = true; } catch (e) { foi = !!e && e.name === 'AbortError'; } }
+    }
+    if (!foi) { doc.save(nome); toast('PDF salvo.'); }
+  } catch (_) { toast('Não consegui montar o PDF agora. Confira a internet e tente de novo.'); }
+  finally { RO.ocupado = false; render(); }
+}
+/* a planilha: um lead por linha. O nome vem de fora (perfil do WhatsApp): se começar com = + - @, vai como texto */
+function roPlanilha() {
+  const O = RO.ultimo; if (!O) return;
+  const cel = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const linhas = O.R.jan.slice().sort((a, b) => b._em - a._em).map(p => [p._em.toLocaleDateString('pt-BR'), p._em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), roNome(p), p.telefone || '', roCanal(p._orig).nome, roOrigem(p._orig), RL_NOME(p._prod), p.imovelRef || '', roStatus(p), p.temperatura || '', (p.equipe && p.equipe.resposta && p.equipe.resposta.por) || '']);
+  const csv = '﻿' + [['De onde vêm os clientes · ' + MARCA + ' · ' + O.J.nome], ['Data', 'Hora', 'Cliente', 'Telefone', 'Canal', 'De onde veio', 'Procura', 'Imóvel', 'Status', 'Temperatura', 'Quem atendeu']].concat(linhas).map(l => l.map(cel).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = roArquivo('.csv');
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-act^="rl-ro-"]'); if (!el) return;
+  const a = el.dataset.act, noGrafico = !!el.closest('.ro-canais');
+  if (a === 'rl-ro-pdf') { roSalvaPdf(); return; }
+  if (a === 'rl-ro-csv') { roPlanilha(); return; }
+  if (a === 'rl-ro-mais') { RO.mostra += 30; render(); return; }
+  if (a === 'rl-ro-canal') {
+    RO.canal = el.dataset.v; RO.mostra = 15; render();
+    const s = $('ro-clientes'); if (noGrafico && s) s.scrollIntoView({ behavior: RL_CALMO() ? 'auto' : 'smooth', block: 'start' });
+  }
+});
+
+/* o estilo do relatório (fica aqui para a Gestão andar num arquivo só) */
+(function roEstilo() {
+  const s = document.createElement('style'); s.id = 'ro-estilo';
+  s.textContent = RO_CANAIS.map(c => `.c-${c.k}{background:${c.cor}!important}`).join('') + `
+.ro-chamada{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:20px;align-items:center;padding:16px 20px;border-radius:20px;background:linear-gradient(120deg,rgba(255,181,46,.10),transparent 55%),var(--sup);border:1px solid var(--ambar-borda);color:var(--texto);transition:background .2s var(--ease)}
+.ro-chamada:hover{color:var(--texto);background-color:var(--sup2)}
+.ro-ch-tx{display:flex;flex-direction:column;gap:3px;min-width:0}.ro-ch-tx b{font:700 18px/1.2 var(--f-titulo);letter-spacing:-.015em}
+.ro-ch-bt{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:12px 12px 12px 4px;background:var(--ambar);color:var(--noite);font-weight:600;font-size:14px;white-space:nowrap}
+.ro-faixa{display:flex;gap:2px;height:22px}.ro-faixa i{display:block;flex-basis:0;min-width:3px;border-radius:3px}.ro-faixa i:first-child{border-radius:8px 3px 3px 8px}.ro-faixa i:last-child{border-radius:3px 8px 8px 3px}.ro-faixa i:only-child{border-radius:8px}.ro-faixa.fina{height:12px}
+.ro-volta{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-weight:600;font-size:14px;justify-self:start;align-self:flex-start}.ro-volta span{font-size:20px;line-height:1}
+.ro-topo{margin-top:-8px}.ro-sub{margin-top:5px}
+.ro-abre{display:flex;flex-direction:column;gap:16px;padding:26px 28px;border-radius:24px 24px 24px 8px;background:radial-gradient(700px 260px at 12% -20%,rgba(255,181,46,.14),transparent 70%),var(--sup);border:1px solid var(--linha2)}
+.ro-frase{font:500 25px/1.32 var(--f-titulo);letter-spacing:-.02em;color:var(--dim);max-width:30em;text-wrap:pretty}.ro-frase b{color:var(--texto);font-weight:700}
+.ro-abre .rl-legenda b{color:var(--texto);font-weight:600}
+.ro-diz{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--linha);display:grid;gap:8px;color:var(--dim);font-size:15px;max-width:52em}.ro-diz li{position:relative;padding-left:18px}.ro-diz li::before{content:"";position:absolute;left:0;top:.58em;width:7px;height:7px;border-radius:2px;background:var(--ambar)}
+.ro-botoes{display:flex;flex-wrap:wrap;gap:10px}
+.ro-canais{list-style:none;margin:0;padding:8px}.ro-canais button{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 236px;gap:18px;align-items:center;width:100%;padding:11px 12px;border:0;border-radius:12px;background:transparent;text-align:left}.ro-canais button:hover{background:rgba(246,243,236,.045)}
+.ro-c-nome{display:flex;align-items:flex-start;gap:11px;min-width:0}.ro-c-nome>i{flex:none;width:12px;height:12px;border-radius:3px;margin-top:5px}.ro-c-nome>span{display:flex;flex-direction:column;min-width:0}.ro-c-nome b{font-size:15px}.ro-c-nome .sm{font-size:12.5px;color:var(--fraco)}
+.ro-c-num{display:grid;grid-template-columns:44px 46px minmax(0,1fr);gap:8px;align-items:baseline;text-align:right;color:var(--dim);font-size:14px}.ro-c-num b{font:700 20px/1 var(--f-titulo);color:var(--texto)}.ro-c-num .rl-var{text-align:left;padding-left:8px;white-space:nowrap}
+.ro-plot{height:250px}.ro-plot .rl-pilha{width:min(46px,62%)}
+.ro-tab{width:100%;border-collapse:collapse;font-size:14px}.ro-tab th,.ro-tab td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--linha)}.ro-tab tr:last-child th,.ro-tab tr:last-child td{border-bottom:0}.ro-tab thead th{font:500 12px/1.3 var(--f-texto);color:var(--fraco);vertical-align:bottom}.ro-tab th:first-child{text-align:left;padding-left:20px}.ro-tab td:last-child,.ro-tab th:last-child{padding-right:20px}.ro-tab tbody th{font-weight:600}.ro-tab tbody th{position:relative;padding-left:40px!important}.ro-tab th i{position:absolute;left:20px;top:50%;margin-top:-5.5px;width:11px;height:11px;border-radius:3px}.ro-tab small{display:block;font-size:11.5px;color:var(--fraco);font-weight:400}
+.ro-lisa th:first-child{padding-left:0!important}.ro-pe-tab{padding:10px 20px 16px;border-top:1px solid var(--linha)}
+.ro-mapa td{padding:4px 3px;text-align:center}.ro-mapa td:last-child{padding-right:17px}.ro-mapa thead th:not(:first-child){text-align:center}.ro-mapa td span{display:grid;place-items:center;min-height:36px;min-width:44px;border-radius:8px;background:rgba(255,181,46,calc(.04 + var(--a) * .9));color:var(--dim);font-weight:600}.ro-mapa td span.forte{color:var(--noite)}
+.ro-chips{padding:14px 20px 4px}.ro-chips .chip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.ro-lista{list-style:none;margin:0;padding:6px 8px 8px}.ro-lista li>*{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 130px 52px;gap:14px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--texto)}.ro-lista a:hover{background:rgba(246,243,236,.045);color:var(--texto)}
+.ro-l-quem{display:flex;flex-direction:column;min-width:0}.ro-l-quem b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ro-l-quem .sm{font-size:12.5px;color:var(--fraco)}.ro-l-de{display:flex;align-items:center;gap:9px;font-size:14px}.ro-l-de i{flex:none;width:11px;height:11px;border-radius:3px}.ro-l-dia{text-align:right;font-size:13px;color:var(--fraco)}
+.ro-mais{padding:4px 20px 18px}
+.ro-como{margin:0;padding:6px 20px}.ro-como div{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;padding:13px 0;border-bottom:1px solid var(--linha)}.ro-como dt{display:flex;align-items:center;gap:10px;font-weight:600;align-self:start}.ro-como dt i{flex:none;width:12px;height:12px;border-radius:3px}.ro-como dd{margin:0;color:var(--dim);font-size:14.5px;max-width:46em}
+.ro-regras{display:grid;gap:7px;padding:14px 20px 20px;color:var(--fraco);max-width:52em}
+@media (max-width:760px){
+.ro-chamada{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}.ro-ch-bt{justify-content:center;min-height:44px}
+.ro-abre{padding:20px 18px}.ro-frase{font-size:21px}.ro-botoes .btn{flex:1 1 140px;justify-content:center}
+.ro-canais{padding:6px 4px}.ro-canais button{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px}.ro-canais .rl-b-trilho{grid-column:1/-1;order:3}.ro-c-num{grid-template-columns:auto auto;justify-content:end}.ro-c-num .rl-var{grid-column:1/-1;text-align:right;padding:0}
+.ro-tab{font-size:13.5px}.ro-tab th,.ro-tab td{padding:10px 7px}.ro-tab th:first-child{padding-left:14px}.ro-tab tbody th{padding-left:33px!important}.ro-tab th i{left:14px}.ro-tab td:last-child,.ro-tab th:last-child{padding-right:14px}.ro-mapa td{padding:3px 2px}.ro-mapa td:last-child{padding-right:10px}.ro-mapa thead th{font-size:11.5px;padding-left:3px;padding-right:3px}.ro-mapa thead th:last-child{padding-right:10px}.ro-mapa td span{min-width:38px}
+.ro-chips{padding:14px 14px 4px}.ro-lista{padding:4px}.ro-lista li>*{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}.ro-l-dia{grid-column:2;grid-row:1}.ro-l-de{grid-column:1;font-size:13px}.ro-l-st{text-align:right}
+.ro-como{padding:4px 16px}.ro-como div{grid-template-columns:minmax(0,1fr);gap:5px}.ro-regras{padding:12px 16px 18px}}`;
+  document.head.appendChild(s);
+})();
