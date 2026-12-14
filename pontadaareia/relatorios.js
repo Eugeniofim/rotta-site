@@ -14,6 +14,7 @@
    De onde vem: só dos leads que a Milla anota (pedidos), os mesmos da tela Leads (LD.lista,
    os 500 mais recentes). Nada novo no banco. O que cada lead já traz:
      criadoEm, status (+ statusEm desde 16/11), temperatura, origem, imovelRef, produto;
+     (14/12/2026) e de onde a pessoa veio sai das mensagens do WhatsApp: ver "DE ONDE VEIO" abaixo;
      equipe = { avisados[], passouDe[] (perdeu a vez no rodízio), esgotou, em,
                 resposta: { acao: confirmado|outro|assumido, por, em } }   (aviso-equipe.js do cofre)
 
@@ -46,7 +47,21 @@ const RL_DIA = 86400000;
 const RL_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const RL_SEMANA_LONGA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 const RL_PERIODOS = [['mes', 'Este mês'], ['30', '30 dias'], ['90', '90 dias'], ['180', '6 meses']];
-const RL_ORIGENS = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['site', 'Site'], ['anuncio', 'Anúncio'], ['outro', 'Outros']];
+/* DE ONDE VEIO (14/12/2026, o Thiago, da Ponta d'a Areia: "informar nos relatórios de onde veio o lead, se veio do
+   Google, se veio da Meta, se veio do Instagram"). Nada novo no banco: a mensagem que a pessoa manda já traz a pista.
+     anúncio da Meta   a 1ª mensagem chega com o anúncio junto (dados.anuncio, meta.js do cofre). O link diz onde a pessoa
+                       tocou: instagram.com = Instagram; fb.me ou facebook.com = Facebook (o mesmo anúncio chega com os dois);
+     site do cliente   a etiqueta que o Thiago pôs no Tag Manager escreve a frase no botão de WhatsApp: "Vim pelo anúncio do
+                       Google" ou "Vim pelo site da Ponta d'Areia" (antes dela era "Olá! Gostaria de mais informações.");
+     portal            o texto pronto do portal ("vi no Chaves na Mão") ou o link dele;
+     o que ela disse   a Milla anota em "Veio de" quando a pessoa conta (Google, indicação, placa…).
+   Vale a última pista forte de antes do lead. Sem nenhuma, "WhatsApp, sem pista": é melhor dizer que não sabe do que inventar. */
+const RL_ORIGENS = [['ad-ig', 'Anúncio no Instagram', 'Meta'], ['ad-fb', 'Anúncio no Facebook', 'Meta'], ['ad-meta', 'Anúncio da Meta', 'Meta'],
+  ['ad-google', 'Anúncio no Google', 'Google'], ['google', 'Google', ''], ['instagram', 'Instagram', 'Perfil ou mensagem'], ['facebook', 'Facebook', 'Página'],
+  ['chaves', 'Chaves na Mão', 'Portal'], ['vivareal', 'Viva Real', 'Portal'], ['zap', 'Zap Imóveis', 'Portal'], ['olx', 'OLX', 'Portal'], ['imovelweb', 'Imovelweb', 'Portal'],
+  ['site', 'Site', 'Busca ou direto'], ['indicacao', 'Indicação', ''], ['placa', 'Placa', ''], ['outro', 'Outros', ''], ['whatsapp', 'WhatsApp, sem pista', 'Chamou direto']];
+const RL_PORTAIS = [['chaves', /chaves\s*na\s*m[ãa]o/i, 'chavesnamao.com'], ['vivareal', /viva\s*real/i, 'vivareal.com'], ['zap', /zap\s*im[óo]veis/i, 'zapimoveis.com'], ['olx', /\bolx\b/i, 'olx.com'], ['imovelweb', /im[óo]vel\s*web/i, 'imovelweb.com']];
+const RL_VEIO = { por: new Map(), em: 0, buscando: false, erro: false };
 const RL_MIN_NOTA = 5;
 const RL_PESOS = { Resposta: 30, Rapidez: 20, 'Conversão': 35, Cuidado: 15 };
 const RL = {
@@ -67,13 +82,65 @@ function rlProduto(p) {
   if (/compr|venda|financ|proposta/.test(txt)) return 'venda';
   return 'outro';
 }
+/* a pista de uma mensagem da pessoa; null = não diz nada */
+function rlPista(d) {
+  const a = d && d.anuncio;
+  if (a) return /instagram\.com/i.test(a.link || '') ? 'ad-ig' : /fb\.me|facebook\.com|fb\.com/i.test(a.link || '') ? 'ad-fb' : 'ad-meta';
+  const t = String((d && d.texto) || '').trim();
+  /* "Vim pelo…": a frase do site, ou a pessoa contando. Vem antes do portal porque o nome do imóvel vai junto no texto */
+  const vim = /\bvim pel[oa] ([^.,:;!?\n]{0,40})/i.exec(t), dito = vim ? rlVeioDe(vim[1]) : '';
+  if (dito && dito !== 'outro' && dito !== 'ad-meta') return dito;
+  /* só "no Chaves na Mão" ou o link: "casa chaves na mão", sozinho, é jeito de falar de imóvel pronto */
+  const portal = RL_PORTAIS.find(([, r, link]) => t.toLowerCase().includes(link) || new RegExp('\\bn[oa] ' + r.source, 'i').test(t)); if (portal) return portal[0];
+  return /^ol[áa]! gostaria de mais informa[çc][õo]es\.?$/i.test(t) ? 'site' : null;
+}
+/* o que a Milla anotou em "Veio de" (quando a pessoa contou, ou o anúncio) */
+function rlVeioDe(v) {
+  const t = String(v || '').toLowerCase(); if (!t.trim()) return '';
+  const portal = RL_PORTAIS.find(([, r]) => r.test(t)); if (portal) return portal[0];
+  if (/an[úu]ncio|impulsionad|patrocinad/.test(t)) return /google/.test(t) ? 'ad-google' : /insta/.test(t) ? 'ad-ig' : /face/.test(t) ? 'ad-fb' : 'ad-meta';
+  if (/google/.test(t)) return 'google';
+  if (/insta/.test(t)) return 'instagram';
+  if (/facebook|\bface\b/.test(t)) return 'facebook';
+  if (/indica|amig|parente|conhecid/.test(t)) return 'indicacao';
+  if (/placa|faixa|outdoor/.test(t)) return 'placa';
+  if (/\bsite\b/.test(t)) return 'site';
+  return /whats/.test(t) ? '' : 'outro';
+}
+const rlFim8 = n => String(n || '').replace(/\D/g, '').slice(-8);
 function rlOrigem(p) {
-  if (p.anuncio || p.tipo === 'anuncio') return 'anuncio';
+  const n = rlFim8(p.telefone || (p.robo && p.robo.de)), ate = (rlData(p.criadoEm) || new Date()).getTime() + 60000;
+  const pistas = n.length === 8 ? (RL_VEIO.por.get(n) || []).filter(x => x.em <= ate) : [];
+  if (pistas.length) return pistas[pistas.length - 1].de;
+  if (p.anuncio) return rlPista(p);
+  const dito = rlVeioDe(p.extra && p.extra['Veio de']); if (dito) return dito;
   const o = String(p.origem || '').toLowerCase();
   if (/instagram/.test(o)) return 'instagram';
   if (/whats|waqr/.test(o)) return 'whatsapp';
   if (/site|form/.test(o)) return 'site';
   return 'outro';
+}
+/* lê as mensagens com pista (só lê; a equipe já pode ver todas na tela WhatsApp) e redesenha a Gestão */
+async function rlLePistas() {
+  if (!REAL() || !LOGADO() || RL_VEIO.buscando || Date.now() - RL_VEIO.em < 120000) return;
+  RL_VEIO.buscando = true;
+  try {
+    const porT = new Map(), base = 'itens?colecao=eq.whats_msgs&apagado=eq.false&dados->>dir=eq.cliente&select=id,n:dados->>numero,quando:dados->>quando,texto:dados->>texto,anuncio:dados->anuncio&order=atualizado_em.desc,id.desc&limit=1000';
+    const filtros = ['dados->anuncio=not.is.null'].concat(['vim pel', 'gostaria de mais informa', 'chaves*na*m', 'viva*real', 'zap*im', 'olx', 'im*vel*web'].map(x => 'dados->>texto=ilike.' + encodeURIComponent('*' + x + '*')));
+    await Promise.all(filtros.map(async f => {
+      for (let pag = 0; pag < 5; pag++) { const l = await wzLer(base + '&offset=' + pag * 1000 + '&' + f); for (const d of l) porT.set(d.id, d); if (l.length < 1000) break; }
+    }));
+    const por = new Map();
+    for (const d of porT.values()) {
+      const de = rlPista(d), n = rlFim8(d.n), em = rlData(d.quando); if (!de || n.length !== 8 || !em) continue;
+      if (!por.has(n)) por.set(n, []);
+      por.get(n).push({ em: em.getTime(), de });
+    }
+    for (const l of por.values()) l.sort((a, b) => a.em - b.em);
+    RL_VEIO.por = por; RL_VEIO.erro = false;
+  } catch (_) { RL_VEIO.erro = true; }
+  finally { RL_VEIO.em = Date.now(); RL_VEIO.buscando = false; }
+  if (typeof rota === 'function' && rota().tela === 'gestao') render();
 }
 const rlData = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d : null; };
 const rlFechado = p => p.status === 'atendido';
@@ -351,6 +418,7 @@ function vRelatorios() {
   const topo = `${faixaCel()}<div class="topo rl-topo"><div><h1>Gestão <small>· como a ${esc(MARCA)} está indo</small></h1>${REAL() ? '' : '<div class="sm" style="margin-top:4px">Demonstração: seis meses de leads de exemplo.</div>'}</div>${filtro}</div>`;
   if (!LD.carregou) return `${topo}<div class="sm">Carregando os números…</div>`;
   if (LD.erro) return `${topo}<div class="wz-aviso sm">${esc(LD.erro)}</div>`;
+  rlLePistas();
   const R = rlContas(RL.per), P = R.P, J = R.J;
   RL.ultimo = R;
   if (!R.todos.length) return `${topo}<div class="box vazio"><b>A Gestão aparece com os primeiros leads.</b><span class="sm">Cada visita, reserva ou proposta que a Milla anota entra aqui: os números do período, o funil, a equipe, os meses, quando os leads chegam e os imóveis mais pedidos.</span></div>`;
@@ -450,8 +518,10 @@ function vRelatorios() {
     </div>
     <div class="rl-h-leg sm"><span>menos</span><i aria-hidden="true"></i><span>mais</span><span class="rl-h-exp">horário comercial</span></div>
     <div class="sm rl-nota">${R.foraPct == null ? '' : `${rlPct(R.foraPct)} dos leads ${esc(J.nome)} chegaram fora do expediente. Sem a Milla, eles esperariam até a manhã seguinte.`}</div></div>`);
-  const orig = R.origem.map(([k, v]) => ({ rot: (RL_ORIGENS.find(o => o[0] === k) || [, k])[1], v, cls: 'rl-unica' }));
-  const origem = rlSec('origem', 'De onde vêm', 'Leads ' + J.nome + ', pelo canal em que chegaram', orig.length ? rlBarras(orig) : '<div class="vazio"><span class="sm">Sem leads no período.</span></div>');
+  const lendo = REAL() && !RL_VEIO.em, totO = R.origem.reduce((s, [, v]) => s + v, 0);
+  const orig = R.origem.map(([k, v]) => { const o = RL_ORIGENS.find(x => x[0] === k) || [k, k, '']; return { rot: o[1], sub: [rlPct(v / Math.max(1, totO) * 100), o[2]].filter(Boolean).join(' · '), v, cls: 'rl-unica' }; });
+  const origem = rlSec('origem', 'De onde vêm', 'Leads ' + J.nome + ', por onde a pessoa chegou', lendo ? '<div class="vazio"><span class="sm">Lendo as conversas…</span></div>'
+    : orig.length ? rlBarras(orig) + (RL_VEIO.erro ? '<div class="sm rl-nota">Não consegui ler as conversas agora. Aqui está só o que a Milla anotou.</div>' : '') : '<div class="vazio"><span class="sm">Sem leads no período.</span></div>');
   const tmp = R.temp.map(([k, n, v]) => ({ rot: n, v, cls: 'rl-t-' + k })).concat(R.semTemp ? [{ rot: 'Sem temperatura', v: R.semTemp, cls: 'rl-unica' }] : []);
   const temperatura = rlSec('temp', 'Temperatura', 'Os ' + rlNum(R.abertos) + ' leads em aberto agora', R.abertos ? rlBarras(tmp) : '<div class="vazio"><span class="sm">Nenhum lead em aberto.</span></div>');
 
