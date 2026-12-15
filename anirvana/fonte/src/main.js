@@ -12,6 +12,7 @@ function vPorta(){
         <span class="eyebrow">Espaço holístico · ${ESPACO.cidade}</span>
         <h1>A escola inteira<br><em>num lugar só</em></h1>
         <p>Inscrição, aulas, chamada, mensalidades, repasses, lojinha, eventos e balanço. Cada pessoa entra e vê só o que é dela.</p></div>
+      ${faixaBaixarPorta()}
       <div class="doors">
         <div class="dcard dcard-aluno anim-in" style="animation-delay:60ms"><div class="top"><span class="ib" style="background:linear-gradient(135deg,var(--folha),#3E8E6E)">${ic('sprout','lg')}</span><div><h3>Alunos</h3><p>Quem pratica ou quer começar</p></div></div>
           <p>Inscrição em poucos minutos, próximas aulas, frequência, eventos e o pagamento por Pix ou cartão.</p>
@@ -49,6 +50,7 @@ function vPortaValendo(){
         <span class="eyebrow">Espaço holístico · ${ESPACO.cidade}</span>
         <h1>A escola inteira<br><em>num lugar só</em></h1>
         <p>Inscrição, aulas, chamada, mensalidades e avisos. Cada pessoa entra uma vez neste aparelho e vê só o que é dela.</p></div>
+      ${faixaBaixarPorta()}
       <div class="doors">
         <div class="dcard dcard-aluno anim-in" style="animation-delay:60ms"><div class="top"><span class="ib" style="background:linear-gradient(135deg,var(--folha),#3E8E6E)">${ic('sprout','lg')}</span><div><h3>Alunos</h3><p>Quem pratica ou quer começar</p></div></div>
           <p>Inscrição em poucos minutos, próximas aulas, frequência, eventos e o pagamento por Pix ou cartão.</p>
@@ -146,6 +148,7 @@ function folhaConta(){
     ${UI.role !== 'admin' ? `<button class="btn sec" data-act="sair">${ic('layout-dashboard','sm')}Voltar para a administração</button>` : ''}` : ''}
     ${SESSAO.papel === 'aluno' && meus.length > 1 ? `<div><div class="eyebrow" style="margin-bottom:8px">Trocar de ficha</div><div class="chips" style="flex-wrap:wrap">${meus.map(a => `<button class="chip ${UI.who.aluno === a.id ? 'on' : ''}" data-act="entrarAluno" data-who="${escapeH(a.id)}">${escapeH(String(a.nome || '').split(' ')[0])}</button>`).join('')}</div></div>` : ''}
     ${pushLigadoAqui() ? `<button class="btn sec" data-act="pushDesligar">${ic('bell-off','sm')}Desligar os avisos neste aparelho</button>` : `<button class="btn sol" data-act="pushLigar">${ic('bell','sm')}Ligar os avisos neste aparelho</button>`}
+    ${appJaAberto() ? '' : `<button class="btn sol" data-act="baixarApp">${ic('download','sm')}Baixar o app neste celular</button>`}
     <button class="btn sec" data-act="nuvemInfo">${ic('cloud','sm')}Seus dados na nuvem</button>
     <a class="btn ghost" href="manual.pdf" target="_blank" rel="noopener">${ic('book-open','sm')}Manual do app (PDF)</a>
     <button class="btn ghost" data-act="sairAparelho">${ic('log-out','sm')}Sair deste aparelho</button>
@@ -260,7 +263,7 @@ function render2(root, y){
   if (UI.role === 'instrutor' && !instrutorLiberado(UI.who.instrutor)){ const pid = UI.who.instrutor; UI.role = null; history.replaceState(null, '', location.pathname); root.innerHTML = vPorta(); depois(); setTimeout(() => folhaCodigo(pid), 60); return; }
   if (!UI.role){ root.innerHTML = vPorta(); depois(); return; }
   const v0 = UI.role === 'admin' ? vAdmin() : UI.role === 'instrutor' ? vInstrutor() : vAluno();
-  const v = (VALENDO && mostrarCardPush() ? cardPush() : '') + v0;
+  const v = (mostrarCardBaixar() ? cardBaixar() : VALENDO && mostrarCardPush() ? cardPush() : '') + v0;   /* primeiro baixar o app, depois ligar os avisos */
   root.innerHTML = casca(v);
   depois();
   if (VALENDO) setTimeout(carregarHistoricoCarteiro, 30);
@@ -280,6 +283,7 @@ function ir(role, tab, {topo=true}={}){
 function lerHash(){
   const h = location.hash.slice(1);
   if (h === 'inscricao'){ UI.abrirInscricao = true; return; }
+  if (h === 'baixar'){ UI.abrirBaixar = true; return; }
   if (h.startsWith('evento-')){ UI.role = 'aluno'; UI.tab.aluno = 'inicio'; UI.alunoAtv = 'eventos'; return; }
   const [r, t] = h.split('-');
   if (NAV[r]){ UI.role = r; if (t && NAV[r].some(n => n[0] === t)) UI.tab[r] = t; }
@@ -601,8 +605,12 @@ const ACT = {
     UI.insc = {passo, d:{...(f.respostas || {}), atv, nome:a.nome, nasc:a.nasc, saudeOk:f.saudeOk !== false}, minha:true}; folhaInscricao(); },
 
   /* pontos */
-  instalarApp:() => folhaInstalar(),
-  instalarAgora:async () => { const p = window.__pedidoInstalar; if (!p) return; p.prompt(); try{ const r = await p.userChoice; if (r.outcome === 'accepted') ACT.instalouDemo(); }catch(e){} },
+  instalarApp:() => folhaBaixar(),
+  baixarApp:() => folhaBaixar(),
+  baixarAdiar:() => { const d = new Date(HOJE_ISO + 'T12:00:00'); d.setDate(d.getDate() + 3); gravarJ(BAIXAR_ADIA, d.toISOString().slice(0, 10)); reRender(); avisar('Tudo bem. O botão "App" fica no alto da tela.', 'download'); },
+  baixarCopiar:() => copiarLinkBaixar(),
+  baixarCopiarMsg:() => copiarMsgDivulgar(),
+  instalarAgora:() => instalarJa(),
   instalouDemo:() => { ganhar('instalar'); fecharFolha(); reRender(); avisar('App instalado: +50 pontos', 'gift'); },
   ativarAvisos:() => { if (VALENDO){ ligarAvisosCelular(); return; } ganhar('notif'); reRender(); mostrarPush('Avisos ligados', 'Pronto! Você recebe o lembrete 2 horas antes de cada aula. +20 pontos.'); },
   indicar:() => { const a = alunoPor(S, UI.who.aluno); ACT.copiar({v:`Vem praticar comigo no Espaço Anirvana! Inscrição aqui: https://rottaguide.com/anirvana#inscricao (indicação de ${a.nome})`}); setTimeout(() => avisar('Convite copiado. Quando a pessoa se matricular, você ganha 100 pontos.', 'user-plus'), 900); },
@@ -951,9 +959,10 @@ document.addEventListener('submit', e => {
   }
 });
 
-window.addEventListener('hashchange', () => { lerHash(); render(); });
+window.addEventListener('hashchange', () => { lerHash(); render(); if (UI.abrirBaixar){ UI.abrirBaixar = false; history.replaceState(null, '', location.pathname); folhaBaixar(); } });
 lerHash();
 render();
 if (VALENDO && nuvemLigada()) sincronizarAoAbrir();
 else if (VALENDO) carregarCatalogo();
 if (UI.abrirInscricao){ UI.abrirInscricao = false; history.replaceState(null, '', location.pathname); ACT.inscricao(); }
+if (UI.abrirBaixar){ UI.abrirBaixar = false; history.replaceState(null, '', location.pathname); setTimeout(folhaBaixar, 250); }   /* link rottaguide.com/anirvana/#baixar */

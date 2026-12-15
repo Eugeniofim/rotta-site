@@ -276,3 +276,26 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 **Testes** (todos com dados inventados):
 - `fonte/teste-pedidos-v28.js` (28): usa a grade real exportada sem alunos (fica fora do repositório) e alunos inventados.
 - `fonte/teste-carteiro-v28.mjs` (10): para quem vai o "vence", aula cancelada sem lembrete e meditação sem horário.
+
+## v29 — "Baixar o app" bem visível
+
+**Pedido da Dessa (15/12):** as pessoas não achavam onde baixar o app. A causa: o único botão "Instalar" ficava dentro do cartão de Pontos, e os Pontos estão desligados no app de verdade, então ninguém via o botão.
+
+**Como ficou** (`src/baixar.js`):
+- **Entrada:** faixa grande "Baixe o app no seu celular" logo abaixo do título, com o botão "Baixar o app".
+- **No app, em qualquer painel:**
+  - Cartão "Baixe o app neste celular" no topo da primeira aba, antes do de "Ligar avisos". "Agora não" esconde por 3 dias.
+  - Botão laranja **App** no alto da tela (celular).
+  - **Baixar o app** no menu lateral (computador) e no menu da conta.
+  - Tudo some quando o app é aberto pelo ícone.
+- **Passo a passo do aparelho de quem abriu:**
+  - iPhone no Safari: Compartilhar → Adicionar à Tela de Início, com aviso para os três pontinhos do iOS novo.
+  - iPhone no Chrome: Compartilhar fica no alto.
+  - Android: três pontinhos → Instalar app.
+  - Samsung Internet: menu → Adicionar página a → Tela inicial.
+  - Aberto pelo Instagram ou Facebook: pede para abrir no navegador.
+  - Computador: QR code para apontar a câmera do celular.
+  - Quando o Chrome oferece, aparece **Instalar agora** e instala num toque.
+- **Link direto:** `rottaguide.com/anirvana/#baixar` abre o passo a passo sozinho.
+- **Divulgar → "Divulgar o app"** (administração): link, mensagem pronta para o WhatsApp e QR code para imprimir na recepção.
+- **Teste:** `fonte/teste-baixar-app-v29.js` (24), só com dados inventados, simulando iPhone, Android, Samsung, Instagram, computador e o app aberto pelo ícone.

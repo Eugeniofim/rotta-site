@@ -656,3 +656,32 @@ details>summary{min-height:36px;display:flex;align-items:center}
 .ag-canc .main-c .t,.ag-canc .main-c .s{text-decoration:line-through;opacity:.6}
 .vazia-btn.nao-teve{border-color:var(--line-2);background:var(--surface-2)}
 @media (max-width:560px){ .ag-li{flex-wrap:wrap;row-gap:8px}.ag-li .end{flex-basis:100%;justify-content:flex-start;padding-left:52px;flex-wrap:wrap} }
+
+/* ---------- baixar o app (v29): bem visível até a pessoa instalar ---------- */
+.baixar-faixa{display:flex;align-items:center;gap:14px;margin:4px auto 18px;max-width:760px;padding:14px 16px;border-radius:20px;background:var(--surface);border:2px solid var(--sol);box-shadow:0 14px 30px -18px rgba(200,90,20,.55)}
+.baixar-faixa .ib{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--sol),var(--acafrao));color:#2C2B2B}
+.baixar-faixa .main-c{flex:1;min-width:0;display:grid;gap:2px;text-align:left}
+.baixar-faixa .main-c b{font-family:var(--f-display);font-size:18px;font-weight:800;line-height:1.2;color:var(--ink)}
+.baixar-faixa .main-c span{font-size:13px;color:var(--muted);line-height:1.35}
+.baixar-faixa .btn{flex:none}
+@media (max-width:560px){ .baixar-faixa{flex-wrap:wrap} .baixar-faixa .main-c{flex:1 1 180px} .baixar-faixa .btn{width:100%;justify-content:center;height:48px;font-size:15.5px} }
+.alert.sol{border:1.5px solid var(--sol);background:color-mix(in srgb,var(--sol) 9%,var(--surface));flex-wrap:wrap}
+.alert.sol .ib{background:linear-gradient(135deg,var(--sol),var(--acafrao));color:#2C2B2B}
+.card-baixar{margin-bottom:14px}
+.baixar-btn{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 10px;border-radius:999px;background:var(--sol);color:#2C2B2B;font-weight:800;font-size:13.5px;white-space:nowrap;flex:none;box-shadow:0 8px 18px -8px rgba(200,90,20,.6)}
+@media (max-width:480px){ .topbar:has(.baixar-btn) .brand>div{display:none} }
+.rail .navi.navi-baixar{background:color-mix(in srgb,var(--sol) 16%,transparent);color:var(--ink);font-weight:800;margin-top:8px}
+.rail .navi.navi-baixar:hover{background:color-mix(in srgb,var(--sol) 26%,transparent)}
+.passos{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.passos li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5}
+.passos .pn{width:26px;height:26px;border-radius:13px;flex:none;display:grid;place-items:center;background:var(--sol);color:#2C2B2B;font-weight:800;font-size:13px;margin-top:1px}
+.ic-passo{display:inline-grid;place-items:center;width:26px;height:24px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);vertical-align:-6px;color:var(--pri)}
+.baixar-ja{font-size:16px;height:52px}
+.baixar-qr{display:flex;gap:16px;align-items:center}
+.baixar-qr .qr{flex:none;border-radius:12px;border:1px solid var(--line);background:#fff;margin:0!important;max-width:none}
+.baixar-qr>div{flex:1 1 auto;min-width:0}
+.eh-admin .topbar:has(.baixar-btn) .rolebtn>span{display:none}
+@media (max-width:480px){ .baixar-qr{flex-direction:column;align-items:flex-start} }
+.baixar-outro summary{cursor:pointer;font-weight:700;font-size:13.5px;display:flex;gap:6px;align-items:center;color:var(--pri);list-style:none}
+.baixar-outro summary::-webkit-details-marker{display:none}
+.baixar-link{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}

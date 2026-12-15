@@ -116,6 +116,7 @@ function casca(conteudo){
       ${!VALENDO || (SESSAO && papelPainel(SESSAO.papel) === 'admin') ? `<div class="sec">Ver como</div>
       ${['admin','instrutor','aluno'].map(r => `<button class="navi ${UI.role===r?'on':''}" data-act="role" data-v="${r}">${ic({admin:'layout-dashboard',instrutor:'hand-heart',aluno:'sprout'}[r])}<span>${ROLE_NOME[r]}</span></button>`).join('')}` : ''}
       ${(UI.pilha || []).length ? `<button class="navi" data-act="voltar">${ic('arrow-left')}<span>Voltar</span></button>` : ''}
+      ${navBaixar()}
       <div class="foot">${ESPACO.endereco}<br>${ESPACO.cidade}<br><br>${VALENDO ? 'Versão' : 'Protótipo ·'} ${VERSAO}<br>Hoje é ${dataLonga(HOJE_ISO)}</div>
     </aside>
     <main class="main">
@@ -125,6 +126,7 @@ function casca(conteudo){
         <div class="grow"></div>
         ${VALENDO ? chipNuvem() : ''}
         ${UI.role === 'admin' ? (() => { const n = (S.inscricoes || []).filter(i => i.estado === 'nova').length; return `<button class="insc-btn ${cur === 'inscricoes' ? 'on' : ''}" data-act="tab" data-v="inscricoes" aria-label="Inscrições${n ? ': ' + n + ' novas' : ''}">${ic('user-plus')}<span>Inscrições</span>${n ? `<b>${n}</b>` : ''}</button>`; })() : ''}
+        ${btnBaixarTopo()}
         <button class="iconbtn sino" data-act="sino" aria-label="Avisos${nAvisos ? ': ' + nAvisos : ''}">${ic('bell')}${nAvisos ? `<span class="dot">${nAvisos}</span>` : ''}</button>
         <button class="rolebtn" data-act="trocar" aria-label="Trocar de painel">${av(quemNome())}<span>${escapeH(quemNome().split(' ')[0])}</span>${ic('chevron-right','sm')}</button>
       </div>

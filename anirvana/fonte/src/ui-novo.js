@@ -14,19 +14,6 @@ function cardPontos(a){
     <div class="row wrap" style="margin-top:12px"><button class="btn pri" data-act="trocarPontos">${ic('gift')}Trocar pontos</button><button class="btn ghost" data-act="extratoPontos">Ver extrato</button></div>
   </div>`;
 }
-function folhaInstalar(){
-  const podeAgora = !!window.__pedidoInstalar;
-  abrirFolha(`${folhaCab('Instale o app', 'Fica na tela do celular, abre num toque e avisa das suas aulas. Vale +50 pontos.')}
-  <div class="stack">
-    ${podeAgora ? `<button class="btn sol block" data-act="instalarAgora">${ic('house')}Instalar agora</button>` : ''}
-    <div class="grid g2">
-      <div class="card flat"><div class="eyebrow" style="margin-bottom:8px">iPhone</div><ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Abra rottaguide.com/anirvana no <b>Safari</b></li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta)</li><li>Escolha <b>Adicionar à Tela de Início</b></li></ol></div>
-      <div class="card flat"><div class="eyebrow" style="margin-bottom:8px">Android</div><ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Abra rottaguide.com/anirvana no <b>Chrome</b></li><li>Toque nos <b>três pontinhos</b></li><li>Escolha <b>Instalar app</b></li></ol></div>
-    </div>
-    <p class="small muted">No app de verdade os pontos entram sozinhos na primeira vez que você abrir pelo ícone.</p>
-    <div class="sheet-foot"><button class="btn sec" data-act="fechar">Depois</button><button class="btn pri" data-act="instalouDemo">Já instalei (demonstração)</button></div>
-  </div>`);
-}
 function folhaTrocar(a){
   const P = pontosAluno(S, a.id), minhas = (S.trocas || []).filter(t => t.a === a.id);
   abrirFolha(`${folhaCab('Trocar pontos', `Você tem ${P.saldo} pontos`)}
@@ -180,6 +167,7 @@ function vDivulgar(){
   const vis = UI.div.vis;
   return `<div class="pagehead"><div><h1>Divulgar</h1><p>Avisos para todos, eventos, avisos automáticos e pontos. Tudo que chega no celular de alunos e professoras sai daqui.</p></div>
     <div class="row wrap"><div class="seg">${[['escrever','Escrever aviso'],['eventos','Eventos'],['avisos','Avisos automáticos'],['pontos','Pontos']].map(([k,l]) => `<button class="${vis===k?'on':''}" data-act="divVis" data-v="${k}">${l}</button>`).join('')}</div>${vis==='eventos'?`<button class="btn sol" data-act="novoEvento">${ic('calendar-plus')}Novo evento</button>`:''}</div></div>
+  ${vis === 'escrever' || vis === 'avisos' ? cardDivulgarApp() : ''}
   ${vis === 'escrever' ? vEscreverAviso() : vis === 'avisos' ? vAvisos(false) : vis === 'pontos' ? (pontosLigados() ? vPontosAdmin() : vPontosDesligados()) : vEventosAdmin()}`;
 }
 function vEventosAdmin(){
