@@ -354,3 +354,13 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - `fonte/teste-carteiro-v30.mjs` (10).
 - `fonte/teste-sino-v30.js` (10).
 - `fonte/teste-pedidos-v28.js` agora passa pelo lápis.
+
+## v31 — particular com 4 (ou mais) horários por semana
+
+**Pedido da Dessa (print de 15/12):** no plano "4x por semana" da particular, o "Horário combinado" só tinha 3 campos.
+
+**Como ficou:**
+- Os campos abrem conforme o plano: 4x abre 4. O mínimo continua 3.
+- Tem o botão **Mais um horário** (até 7).
+- Ao reabrir a matrícula, aparecem todos os horários salvos.
+- **Teste:** `fonte/teste-particular-4x-v31.js` (7), com dados inventados.

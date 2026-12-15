@@ -382,6 +382,7 @@ const ACT = {
   opt:(d, el) => {
     $$(`.opt[data-grp="${d.grp}"]`).forEach(o => o.classList.toggle('on', o === el));
     const h = $('#'+d.grp); if (h){ h.value = d.v; if (d.grp === 'f_menor') h.dataset.mexeu = '1'; }
+    if (d.grp === 'mtPlano' && $('#cbCampos')) cbMostrar(cbVis([], d.v));   /* plano 4x abre o 4º horário */
     if (d.grp === 'peModo'){ const a = $('#peAlgumas'); if (a) a.hidden = d.v !== 'algumas'; }
     if (d.grp === 'esQuando'){ $('#esDiaF').hidden = d.v === 'dia'; $('#esDataF').hidden = d.v !== 'dia'; }
     if (d.grp === 'esAtv' && $('#esSala')){ const sp = salaPadrao(d.v); $$('.opt[data-grp="esSala"]').forEach(o => o.classList.toggle('on', o.dataset.v === sp)); $('#esSala').value = sp; }
@@ -500,7 +501,8 @@ const ACT = {
   /* "não teve aula" (pela chamada) e "não vai ter" (pela agenda): a aula sai das contas */
   naoTeveAula:(d) => { if (!cancelarAulaDia(d.v)) return; salvar(); fecharFolha(); reRender(); avisar('Pronto: não teve aula. Não conta como aula dada nem como aula vazia.', 'calendar-x'); },
   cancelarAula:(d) => folhaCancelarAula(d.v),
-  editarAula:(d) => folhaEditarAula(d.v),   /* lápis da agenda do dia (administração) */
+  editarAula:(d) => folhaEditarAula(d.v),
+  cbMais:() => { const l = $$('#cbCampos .cb-linha').find(x => x.hidden); if (l){ l.hidden = false; l.querySelector('select').focus(); } cbMostrar(0); },   /* lápis da agenda do dia (administração) */
   aulaNormal:(d) => aulaNormal(d.v),
   confirmarCancelar:(d) => { const av = $('#cancAvisar') && $('#cancAvisar').checked; if (!cancelarAulaDia(d.v)) return; const n = av ? avisarCancelada(d.v) : 0; salvar(); fecharFolha(); reRender(); avisar(`Aula tirada da agenda${n ? ` · ${n === 1 ? 'o aluno vai receber' : n + ' alunos vão receber'} o aviso` : ''}`, 'calendar-x'); },
   voltarAula:(d) => { if (!voltarAulaDia(d.v)) return; salvar(); if (d.x === 'chamada' && CHAMADA && CHAMADA.sid === d.v) desenharChamada(); else if (d.x === 'turma') folhaMinhaTurma(d.v.split('_')[1]); else if (d.x === 'editar') fecharFolha(); reRender(); avisar('A aula voltou para a agenda', 'undo-2'); },

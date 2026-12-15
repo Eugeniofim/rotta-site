@@ -929,6 +929,13 @@ function planosDe(atv){
   if (PLANOS_ATV[atv]) return Object.entries(PLANOS_ATV[atv]).map(([k, p]) => ({k, campo:'planoAtv', nome:p.nome || k, v:((S.regras.planosAtv || {})[atv] || {})[k]}));
   return [];
 }
+/* horário combinado (particular): quantas linhas abrem — pelo menos 3, ou as vezes por semana do plano (4x abre 4), até 7 (pedido da Dessa, v30) */
+const vezesPlano = k => Math.min(7, parseInt(String(k || ''), 10) || 0);
+const cbVis = (slots, plano) => Math.min(7, Math.max(3, slots.length, vezesPlano(plano)));
+function cbMostrar(n){
+  const ls = $$('#cbCampos .cb-linha'); ls.forEach((l, i) => { if (i < n) l.hidden = false; });
+  const b = $('#cbCampos [data-act="cbMais"]'); if (b) b.hidden = ls.every(l => !l.hidden);
+}
 function folhaMat(aid, mid, atvNova){
   const a = alunoPor(S, aid); if (!a) return;
   const m = mid ? a.mats.find(x => x.id === mid) : null, atv = m ? m.atv : atvNova;
@@ -945,7 +952,7 @@ function folhaMat(aid, mid, atvNova){
     ${ps.length ? `<div class="field"><label>Plano</label><div class="optgrid">${ps.map(p => `<button type="button" class="opt ${p.k === atual ? 'on' : ''}" data-act="opt" data-grp="mtPlano" data-v="${p.k}"><span>${escapeH(p.nome)}${p.v ? `<br><b class="num">${brl(p.v)}</b>` : ''}</span></button>`).join('')}</div><input type="hidden" id="mtPlano" value="${escapeH(atual)}"></div>`
       : `<div class="field"><label>Mensalidade</label><p class="small"><b class="num">${(v => v > 0 ? brl(v) : 'a definir')(m && m.valor > 0 ? m.valor : precoAtv(atv))}</b> <span class="muted">· o valor vem de Mensalidades → Regras. Desconto só para este aluno: "Ajustar valor" na ficha.</span></p></div>`}
     ${turmas.length ? `<div class="field"><label>Horários</label><div class="optgrid">${turmas.map(t => `<button type="button" class="opt ${sel.has(t.id) ? 'on' : ''}" data-act="optMulti" data-grp="mtTur" data-v="${t.id}"><span>${DIAS[t.dia]} ${t.h}<br><span class="tiny muted">${escapeH((PESSOA[t.instr] || {nome:''}).nome)} · ${escapeH(t.sala)}</span></span></button>`).join('')}</div><input type="hidden" id="mtTur" value="${[...sel].join(',')}"></div>` : ''}
-    ${comb ? `<div class="field"><label>Horário combinado</label>${[0, 1, 2].map(i => { const t = slots[i]; return `<div class="row" style="gap:8px;margin-top:${i ? 6 : 0}px"><select class="inp" id="cbDia${i}" aria-label="Dia ${i + 1}"><option value="">—</option>${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}" ${t && t.dia === d ? 'selected' : ''}>${DIAS_L[d]}</option>`).join('')}</select><input class="inp" type="time" id="cbHora${i}" value="${t ? t.h : ''}" aria-label="Hora ${i + 1}" style="max-width:150px"></div>`; }).join('')}<span class="help">Aparece na agenda de quem dá a aula e nas próximas aulas do aluno. Não entra na grade da Escola. Deixe em branco se ainda não combinaram.</span></div>` : ''}
+    ${comb ? `<div class="field" id="cbCampos"><label>Horário combinado</label>${[0, 1, 2, 3, 4, 5, 6].map(i => { const t = slots[i]; return `<div class="row cb-linha" style="gap:8px;margin-top:${i ? 6 : 0}px" ${i >= cbVis(slots, atual) ? 'hidden' : ''}><select class="inp" id="cbDia${i}" aria-label="Dia ${i + 1}"><option value="">—</option>${[1, 2, 3, 4, 5, 6, 0].map(d => `<option value="${d}" ${t && t.dia === d ? 'selected' : ''}>${DIAS_L[d]}</option>`).join('')}</select><input class="inp" type="time" id="cbHora${i}" value="${t ? t.h : ''}" aria-label="Hora ${i + 1}" style="max-width:150px"></div>`; }).join('')}<button type="button" class="btn ghost sm" data-act="cbMais" style="justify-self:start;margin-top:6px" ${cbVis(slots, atual) >= 7 ? 'hidden' : ''}>${ic('plus','sm')}Mais um horário</button><span class="help">Aparece na agenda de quem dá a aula e nas próximas aulas do aluno. Não entra na grade da Escola. Deixe em branco se ainda não combinaram.</span></div>` : ''}
     ${escolhe && quem.length ? `<div class="field"><label>Com quem</label><div class="optgrid">${quem.map(p => `<button type="button" class="opt ${m && m.instr === p.id ? 'on' : ''}" data-act="opt" data-grp="mtInstr" data-v="${p.id}"><span>${escapeH(p.nome)}</span></button>`).join('')}</div><input type="hidden" id="mtInstr" value="${m && m.instr ? m.instr : ''}"></div>` : ''}
     <div class="grid g2">
       <div class="field"><label for="mtVenc">Vence no dia</label><input class="inp num" id="mtVenc" inputmode="numeric" maxlength="2" value="${m ? m.venc : Math.min(28, HOJE.getDate())}"></div>
@@ -963,7 +970,7 @@ function gravarMat(f){
   if ((atv === 'particular' || ATIV[atv].vis === 'escolhido') && $('#mtInstr') && !instr){ avisar('Escolha com quem', 'circle-alert'); return; }
   const m0 = f.dataset.id && a.mats.find(x => x.id === f.dataset.id), mid = m0 ? m0.id : `${a.id}-${novoId().slice(-5)}`;
   if (combinado(atv)){
-    const slots = [0, 1, 2].map(i => ({dia:$('#cbDia' + i)?.value ?? '', h:$('#cbHora' + i)?.value || ''})).filter(x => x.dia !== '' && /^\d{2}:\d{2}$/.test(x.h));
+    const slots = [0, 1, 2, 3, 4, 5, 6].map(i => ({dia:$('#cbDia' + i)?.value ?? '', h:$('#cbHora' + i)?.value || ''})).filter(x => x.dia !== '' && /^\d{2}:\d{2}$/.test(x.h));
     if (slots.length && !instr){ avisar('Escolha com quem é a aula', 'circle-alert'); return; }
     S.turmasNovas = S.turmasNovas || [];
     const antes = (m0 ? m0.turmas : []).filter(id => (TURMA[id] || {}).aluno === a.id);
