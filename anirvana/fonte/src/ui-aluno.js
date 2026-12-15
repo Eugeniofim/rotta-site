@@ -16,15 +16,15 @@ function tempoPratica(desde){
   return m <= 0 ? 'começou agora' : `${m} ${m===1?'mês':'meses'}`;
 }
 function proximasAulas(a, n=6){
-  const out = [], ativas = a.mats.filter(m => m.status === 'ativo'), tids = ativas.flatMap(m => m.turmas), atvs = ativas.map(m => m.atv);
+  const out = [], ativas = a.mats.filter(m => m.status === 'ativo'), tids = ativas.flatMap(turmasDaMat), atvs = ativas.map(m => m.atv);
   for (let i = 0; out.length < n && i < 28; i++){
     const d = addD(HOJE, i);
     if (semAula(iso(d))) continue;                                   /* feriado: a aula sai da agenda */
     TURMAS.filter(t => (tids.includes(t.id) || (t.periodo && atvs.includes(t.atv))) && t.dia === d.getDay() && vale(t, iso(d))).sort((x,y)=>x.h.localeCompare(y.h)).forEach(t => {
       const [hh,mm] = t.h.split(':').map(Number);
       if (i === 0 && hh*60+mm <= HOJE.getHours()*60+HOJE.getMinutes()) return;
-      const s = S.subs.find(x => x.turma === t.id && x.d === iso(d) && x.status === 'aceito');
-      out.push({t, d:iso(d), sid:`${iso(d)}_${t.id}`, instr: s ? s.para : t.instr});
+      const s = S.subs.find(x => x.turma === t.id && x.d === iso(d) && x.status === 'aceito'), sid = `${iso(d)}_${t.id}`;
+      out.push({t, d:iso(d), sid, instr: s ? s.para : t.instr, cancelada:aulaCancelada(S, sid)});
     });
   }
   return out.slice(0,n);
@@ -38,7 +38,7 @@ function vAlunoInicio(){
   if (UI.alunoAtv !== 'pratica') return `<div class="pagehead"><div><h1>Namaskar, ${escapeH(a.nome.split(' ')[0])}</h1><p>Conheça tudo o que acontece no Espaço.</p></div></div>${tabs}${vAtividadeInfo(a, UI.alunoAtv)}`;
   const pres = presencasDoAluno(S, a.id), doMes = pres.filter(p => mesDe(p.aula.d) === MES_ATUAL).length;
   const mPrin = a.mats[0];
-  let previstas = 0; for (let d = pd(MES_ATUAL+'-01'); iso(d) <= HOJE_ISO; d = addD(d,1)) if (!semAula(iso(d))) previstas += a.mats.flatMap(m => m.turmas).filter(t => TURMA[t].dia === d.getDay()).length;
+  let previstas = 0; for (let d = pd(MES_ATUAL+'-01'); iso(d) <= HOJE_ISO; d = addD(d,1)) if (!semAula(iso(d))) previstas += a.mats.flatMap(turmasDaMat).filter(t => TURMA[t] && TURMA[t].dia === d.getDay() && !aulaCancelada(S, `${iso(d)}_${t}`)).length;
   const prox = proximaCobranca(S, mPrin), diasPg = diasEntre(HOJE, pd(prox));
   const meses = (() => { const d = pd(a.desde); return (HOJE.getFullYear()-d.getFullYear())*12 + HOJE.getMonth()-d.getMonth(); })();
   const arcos = [
@@ -61,10 +61,10 @@ function vAlunoInicio(){
     <div class="stat"><span class="k">${ic('flame','sm')}Semanas seguidas</span><span class="v">${semanas}</span><span class="d">praticando sem falhar</span></div>
   </div>
   ${pontosLigados() ? cardPontos(a) : ''}
-  ${(() => { const tids = a.mats.filter(m => m.status === 'ativo').flatMap(m => m.turmas), fs = proximosSemAula(14).filter(f => tids.some(t => TURMA[t] && TURMA[t].dia === pd(f.d).getDay())); return fs.map(f => `<div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div><div class="t">${DIAS_L[pd(f.d).getDay()]}, ${dataBR(f.d)}: ${escapeH(f.nome)}</div><div class="s">Não tem aula nesse dia. Bom descanso!</div></div></div>`).join(''); })()}
+  ${(() => { const tids = a.mats.filter(m => m.status === 'ativo').flatMap(turmasDaMat), fs = proximosSemAula(14).filter(f => tids.some(t => TURMA[t] && TURMA[t].dia === pd(f.d).getDay())); return fs.map(f => `<div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div><div class="t">${DIAS_L[pd(f.d).getDay()]}, ${dataBR(f.d)}: ${escapeH(f.nome)}</div><div class="s">Não tem aula nesse dia. Bom descanso!</div></div></div>`).join(''); })()}
   <div class="split">
     <div class="card"><div class="card-h"><h3>Próximas aulas</h3><span class="sub">Avise se vai: ajuda a instrutora a se preparar</span></div>
-      <div class="list">${lista.map(x => { const v = S.vou[x.sid]; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(x.t)} · ${x.d===HOJE_ISO?'hoje':DIAS_L[pd(x.d).getDay()].toLowerCase()+' '+dataBR(x.d)} às ${x.t.h}</span><span class="s">${PESSOA[x.instr].nome}${x.instr!==x.t.instr?' (substituindo)':''} · ${x.t.sala}</span></div><div class="row">${v===true?`<span class="pill ok">${ic('check')}Vou</span><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="0">Mudar</button>`:v===false?`<span class="pill neu">Não vou</span><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="1">Mudar</button>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="0">Não vou</button>`}</div></div>`; }).join('')}</div></div>
+      <div class="list">${lista.map(x => { const v = S.vou[x.sid]; if (x.cancelada) return `<div class="li ag-canc"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic('calendar-x')}</span><div class="main-c"><span class="t">${nomeTurma(x.t)} · ${x.d===HOJE_ISO?'hoje':DIAS_L[pd(x.d).getDay()].toLowerCase()+' '+dataBR(x.d)} às ${x.t.h}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div><span class="pill neu" style="text-decoration:none">Não vai ter aula</span></div>`; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(x.t)} · ${x.d===HOJE_ISO?'hoje':DIAS_L[pd(x.d).getDay()].toLowerCase()+' '+dataBR(x.d)} às ${x.t.h}</span><span class="s">${PESSOA[x.instr].nome}${x.instr!==x.t.instr?' (substituindo)':''} · ${x.t.sala}</span></div><div class="row">${v===true?`<span class="pill ok">${ic('check')}Vou</span><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="0">Mudar</button>`:v===false?`<span class="pill neu">Não vou</span><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="1">Mudar</button>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button><button class="btn ghost sm" data-act="vou" data-v="${x.sid}" data-x="0">Não vou</button>`}</div></div>`; }).join('')}</div></div>
     ${cardPlanoResumo(a)}
   </div>
   ${cardContato()}`;
@@ -121,7 +121,7 @@ function cardPlanoResumo(a){
 }
 /* a tabelinha de horários para o aluno (no celular vira um dia embaixo do outro) */
 function vGradeAluno(a){
-  const minhas = new Set((a.mats || []).flatMap(m => m.turmas || []));
+  const minhas = new Set((a.mats || []).flatMap(turmasDaMat));
   const fixa = t => !t.periodo && !t.aluno && ATIV[t.atv] && !ATIV[t.atv].combinar && ATIV[t.atv].turma !== false && !(t.desde && t.desde > HOJE_ISO) && !(t.ate && t.ate < HOJE_ISO);
   const ts = TURMAS.filter(fixa), dias = [1, 2, 3, 4, 5, 6, ...(ts.some(t => t.dia === 0) ? [0] : [])];
   const atvs = [...new Set(ts.map(t => t.atv))];
@@ -151,10 +151,10 @@ function vAtividadeInfo(a, k){
 function vAlunoAulas(){
   const a = alunoPor(S, UI.who.aluno), lista = proximasAulas(a, 12);
   const grupos = {}; lista.forEach(x => (grupos[x.d] = grupos[x.d] || []).push(x));
-  const outras = TURMAS.filter(t => a.mats.some(m => m.atv === t.atv && m.atv === 'yoga') && !a.mats.some(m => m.turmas.includes(t.id)));
+  const outras = TURMAS.filter(t => a.mats.some(m => m.atv === t.atv && m.atv === 'yoga') && !a.mats.some(m => turmasDaMat(m).includes(t.id)));
   return `<div class="pagehead"><div><h1>Aulas</h1><p>Seus próximos horários. Confirme presença com um toque.</p></div><button class="btn sec sm" data-act="gradeAluno">${ic('calendar-days','sm')}Grade da semana</button></div>
   <div class="split">
-    <div class="card">${Object.entries(grupos).map(([d, xs]) => `<div style="margin-bottom:8px"><div class="eyebrow" style="margin:6px 0">${d===HOJE_ISO?'Hoje':DIAS_L[pd(d).getDay()]} · ${dataBR(d)}</div>${xs.map(x => { const v = S.vou[x.sid]; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div>${v===true?`<span class="pill ok">${ic('check')}Vou</span>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button>`}</div>`; }).join('')}</div>`).join('')}</div>
+    <div class="card">${Object.entries(grupos).map(([d, xs]) => `<div style="margin-bottom:8px"><div class="eyebrow" style="margin:6px 0">${d===HOJE_ISO?'Hoje':DIAS_L[pd(d).getDay()]} · ${dataBR(d)}</div>${xs.map(x => { const v = S.vou[x.sid]; if (x.cancelada) return `<div class="li ag-canc"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic('calendar-x')}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div><span class="pill neu" style="text-decoration:none">Não vai ter aula</span></div>`; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div>${v===true?`<span class="pill ok">${ic('check')}Vou</span>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button>`}</div>`; }).join('')}</div>`).join('')}</div>
     ${outras.length ? `<div class="card"><div class="card-h"><div><h3>Outros horários de yoga</h3><span class="sub">Faltou na sua turma? Faça reposição em outra.</span></div></div><div class="list">${outras.map(t => `<div class="li"><span class="ico-b">${ic('sun')}</span><div class="main-c"><span class="t">${DIAS_L[t.dia]} · ${t.h}${t.nome?' · '+t.nome:''}</span><span class="s">${PESSOA[t.instr].nome} · ${t.sala}</span></div><button class="btn ghost sm" data-act="reposicao" data-v="${t.id}">Repor aqui</button></div>`).join('')}</div></div>` : ''}
   </div>`;
 }
@@ -170,7 +170,7 @@ function vAlunoPlano(){
       <div class="list" style="margin:8px 0 14px">
         <div class="li"><span class="ico-b">${ic('calendar')}</span><div class="main-c"><span class="t">${m.status==='pausado'?'Plano pausado':`Próxima cobrança: ${dataBR(prox)}`}</span><span class="s">${st.st==='atrasado'?`<b style="color:var(--bad)">A de ${nomeMes(MES_ATUAL).toLowerCase()} venceu em ${dataBR(st.venc)}</b>`:st.st==='pago'?`${nomeMes(MES_ATUAL)} pago em ${dataBR(st.pg.d)}`:`vence todo dia ${m.venc}`}</span></div></div>
         ${st.st === 'plataforma' ? `<div class="li"><span class="ico-b">${ic('badge-check')}</span><div class="main-c"><span class="t">Você não paga mensalidade ao Espaço</span><span class="s">${st.txt}. Faça o check-in no app do ${PLANOS_YOGA[m.plano].plataforma} a cada aula.</span></div></div>` : `<div class="li"><span class="ico-b">${ic(m.metodo==='cartao'?'credit-card':'qr-code')}</span><div class="main-c"><span class="t">${m.metodo==='cartao'?'Cartão pelo link':'Pix'}</span><span class="s">${m.metodo==='cartao'?`Crédito ou débito · acréscimo de ${brl(S.regras.taxaCartao ?? TAXA_CARTAO)}`:'Pix copia e cola, sem taxa'}</span></div></div>`}
-        <div class="li"><span class="ico-b">${ic('clock')}</span><div class="main-c"><span class="t">${m.turmas.map(t => `${DIAS[TURMA[t].dia]} ${TURMA[t].h}`).join(' · ')}</span><span class="s">seus horários</span></div></div>
+        <div class="li"><span class="ico-b">${ic('clock')}</span><div class="main-c"><span class="t">${turmasDaMat(m).filter(t => TURMA[t]).map(t => `${DIAS[TURMA[t].dia]} ${TURMA[t].h}`).join(' · ') || 'Horário a combinar com o Espaço'}</span><span class="s">seus horários</span></div></div>
       </div>
       <div class="row wrap">${m.status==='cancelado' ? '<span class="small muted">Plano cancelado. Para voltar, fale com o Espaço.</span>' : st.st==='plataforma' ? '' : st.st==='analise' ? `<span class="small muted" style="max-width:36ch">${ic('clock','sm')} Você avisou que pagou. Assim que a administração conferir, aparece como pago.</span><button class="btn sec sm" data-act="comprovante" data-v="${m.id}" data-x="${st.aviso.mes}" data-y="${st.aviso.metodo}">${ic('message-circle','sm')}Mandar o comprovante</button>` : st.st!=='pago' && m.status!=='pausado' ? `<button class="btn sol" data-act="pagar" data-v="${m.id}">${ic('wallet')}Pagar ${brl(valorMat(S,m))}</button>` : `<button class="btn sec" data-act="pagar" data-v="${m.id}">${ic('wallet')}Adiantar pagamento</button>`}<button class="btn ghost" data-act="maisFin" data-v="${m.id}">Mais opções${ic('chevron-right','sm')}</button></div>
     </div>`; }).join('')}</div>

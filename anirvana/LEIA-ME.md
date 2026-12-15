@@ -243,3 +243,36 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - No celular, os três números ficam numa linha e o botão "Fazer chamada" desce para baixo do nome da aula.
 
 - Teste: `fonte/teste-chamadas-admin-v27.js` (12). Usa a grade real (sem alunos e sem as chamadas) e alunos inventados: a Kamala faz uma chamada na terça 08/12 e a Dessa abre na terça 15/12 13:30.
+
+## v28 — pedidos de 11/12 e 15/12 (agenda por dia, "não teve aula", grupos de aviso)
+
+**Pedidos da Dessa (documento "Pedidos Anirvana - WhatsApp"):** ver a agenda do Espaço por dia e cancelar uma aula só; marcar "não teve aula" na chamada; tirar as particulares das "chamadas por fazer"; escolher para quais atividades vai cada aviso automático (o "vence" não deve ir para particular); a meditação de uma aluna nova não aparecia no dia; saber se o teste de aviso chegou; "valor a definir" em Cursos.
+
+**Como ficou:**
+- **Horários → Por dia** (admin e instrutora): faixa com os próximos 14 dias e "Outro dia". Mostra as aulas do dia com quem dá, sala e quantos alunos. Cada aula tem:
+  - **Não vai ter:** cancela só aquela data. Abre uma confirmação com "Avisar os alunos" (marcado nas turmas, desmarcado na particular). O aviso vai por celular e e-mail, só para os alunos daquela aula.
+  - **Vai ter:** desfaz.
+  - **Chamada:** abre a chamada daquela aula.
+  - A instrutora vê só as aulas dela.
+- **Chamada → "Não teve aula"**, ao lado de "Ninguém veio":
+  - **Ninguém veio:** a aula aconteceu e ninguém apareceu. Conta como aula vazia (yoga: R$ 10) e, na particular, o aluno faltou sem avisar e a aula conta.
+  - **Não teve aula:** a aula não aconteceu (professora faltou, aluno avisou antes). Não conta como aula dada nem vazia, sai das chamadas por fazer e não entra no repasse. Dá para desfazer; salvar uma chamada nessa aula também desfaz.
+  - Para o aluno, a aula aparece riscada com "Não vai ter aula" e não conta nas previstas.
+- **Particulares fora de "chamadas por fazer":** o valor da particular vem da mensalidade, não da chamada. A chamada continua possível, e a aula pode ser cancelada.
+- **Escola → Chamadas:** as aulas canceladas aparecem como "Não teve" e o número diz "X não teve".
+- **Avisos automáticos → Para quem vai:** cada aviso para aluno (lembrete, vence, atraso, recibo, saudade, feriado, troca, aniversário) tem chips com as atividades. Os desmarcados ficam de fora (`fora` na regra). De fábrica, o "vence" já sai sem particular. "Voltar ao padrão" limpa a escolha. A lista mostra "· menos Particular" ou "· só Yoga". O carteiro (`regras.ts`) respeita a mesma regra.
+- **Matrícula sem horário escolhido** (a inscrição de meditação não pedia horário, então a matrícula ficava sem turma):
+  - Se a atividade tem um horário só na grade, o app e o carteiro usam esse (`turmasDaMat`).
+  - Ao confirmar a inscrição, o app já liga esse horário.
+  - Se houver mais de um, a ficha mostra "sem horário escolhido".
+- **Teste de aviso de 15/12:** foi só para a equipe, e ninguém da equipe tinha ligado os avisos no celular. O histórico (Avisos → O que o app mandou) agora mostra "Com aviso ligado" e "Equipe que ainda não ligou".
+- **Cursos:** em vez de "valor a definir", mostra a faixa de preço da atividade (Mensalidades → Regras). Particular e gestantes mostram "R$ X a R$ Y/mês", de acordo com os planos de cada uma. Na yoga, mostra "planos de 1x a 4x".
+
+**Banco:**
+- `carteiro_dados` também manda as aulas canceladas dos últimos 2 dias em diante (para o lembrete não ir).
+- `carteiro_historico` manda `ligados` (quem tem aviso ligado).
+- Os dois estão em `fonte/backend/sala-anirvana-avisos.sql`.
+
+**Testes** (todos com dados inventados):
+- `fonte/teste-pedidos-v28.js` (28): usa a grade real exportada sem alunos (fica fora do repositório) e alunos inventados.
+- `fonte/teste-carteiro-v28.mjs` (10): para quem vai o "vence", aula cancelada sem lembrete e meditação sem horário.

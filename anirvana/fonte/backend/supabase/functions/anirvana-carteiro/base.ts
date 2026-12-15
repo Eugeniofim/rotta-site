@@ -185,7 +185,8 @@ export default {
    "canais": [
     "push"
    ],
-   "modelo": "Namaskar, {nome}! Sua aula de {atividade} começa às {hora}. Até já."
+   "modelo": "Namaskar, {nome}! Sua aula de {atividade} começa às {hora}. Até já.",
+   "aluno": true
   },
   {
    "id": "vence",
@@ -198,7 +199,11 @@ export default {
     "whatsapp",
     "email"
    ],
-   "modelo": "Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana"
+   "modelo": "Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana",
+   "aluno": true,
+   "fora": [
+    "particular"
+   ]
   },
   {
    "id": "atraso",
@@ -210,7 +215,8 @@ export default {
    "canais": [
     "whatsapp"
    ],
-   "modelo": "Oi, {nome}, tudo bem? A mensalidade de {mes} ainda está em aberto. Se já pagou, pode desconsiderar."
+   "modelo": "Oi, {nome}, tudo bem? A mensalidade de {mes} ainda está em aberto. Se já pagou, pode desconsiderar.",
+   "aluno": true
   },
   {
    "id": "recibo",
@@ -219,7 +225,8 @@ export default {
     "email",
     "push"
    ],
-   "modelo": "Recebemos seu pagamento de {valor}. Obrigado, {nome}!"
+   "modelo": "Recebemos seu pagamento de {valor}. Obrigado, {nome}!",
+   "aluno": true
   },
   {
    "id": "saudade",
@@ -231,7 +238,8 @@ export default {
    "canais": [
     "whatsapp"
    ],
-   "modelo": "Oi, {nome}! Sentimos sua falta na {atividade}. Quer ajuda para encaixar um horário esta semana?"
+   "modelo": "Oi, {nome}! Sentimos sua falta na {atividade}. Quer ajuda para encaixar um horário esta semana?",
+   "aluno": true
   },
   {
    "id": "feriado",
@@ -244,7 +252,8 @@ export default {
     "push",
     "whatsapp"
    ],
-   "modelo": "Oi, {nome}! {data} é feriado ({feriado}): não tem aula de {atividade}. Bom descanso!"
+   "modelo": "Oi, {nome}! {data} é feriado ({feriado}): não tem aula de {atividade}. Bom descanso!",
+   "aluno": true
   },
   {
    "id": "troca",
@@ -252,7 +261,8 @@ export default {
    "canais": [
     "push"
    ],
-   "modelo": "A aula de {atividade} de {data} será com {professor}."
+   "modelo": "A aula de {atividade} de {data} será com {professor}.",
+   "aluno": true
   },
   {
    "id": "evento",
@@ -285,7 +295,8 @@ export default {
    "canais": [
     "whatsapp"
    ],
-   "modelo": "Feliz aniversário, {nome}! Que o sol faça chover felicidade no seu novo ciclo."
+   "modelo": "Feliz aniversário, {nome}! Que o sol faça chover felicidade no seu novo ciclo.",
+   "aluno": true
   },
   {
    "id": "inscricao",

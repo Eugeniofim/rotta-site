@@ -38,16 +38,16 @@ function folhaTrocar(a){
 const CANAIS = {push:{nome:'Push no celular', icon:'bell'}, whatsapp:{nome:'WhatsApp', icon:'phone'}, email:{nome:'E-mail', icon:'mail'}};
 /* q = quando vai (a administração edita): h = horas antes · d = dias antes/depois · hora = que horas sai */
 const REGRAS_AVISO = [
-  {id:'lembrete', nome:'Lembrete de aula', q:{h:2}, canais:['push'], modelo:'Namaskar, {nome}! Sua aula de {atividade} começa às {hora}. Até já.'},
-  {id:'vence', nome:'Mensalidade vai vencer', q:{d:3, hora:9}, canais:['whatsapp','email'], modelo:'Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana'},
-  {id:'atraso', nome:'Mensalidade em atraso', q:{d:1, hora:9}, canais:['whatsapp'], modelo:'Oi, {nome}, tudo bem? A mensalidade de {mes} ainda está em aberto. Se já pagou, pode desconsiderar.'},
-  {id:'recibo', nome:'Pagamento confirmado', canais:['email','push'], modelo:'Recebemos seu pagamento de {valor}. Obrigado, {nome}!', na:'na hora em que a administração dá baixa'},
-  {id:'saudade', nome:'Sentimos sua falta', q:{d:8, hora:10}, canais:['whatsapp'], modelo:'Oi, {nome}! Sentimos sua falta na {atividade}. Quer ajuda para encaixar um horário esta semana?'},
-  {id:'feriado', nome:'Feriado: sem aula', q:{d:2, hora:9}, canais:['push','whatsapp'], modelo:'Oi, {nome}! {data} é feriado ({feriado}): não tem aula de {atividade}. Bom descanso!'},
-  {id:'troca', nome:'Troca de professor', canais:['push'], modelo:'A aula de {atividade} de {data} será com {professor}.', na:'quando uma troca de aula é aceita'},
+  {id:'lembrete', aluno:true, nome:'Lembrete de aula', q:{h:2}, canais:['push'], modelo:'Namaskar, {nome}! Sua aula de {atividade} começa às {hora}. Até já.'},
+  {id:'vence', aluno:true, fora:['particular'], nome:'Mensalidade vai vencer', q:{d:3, hora:9}, canais:['whatsapp','email'], modelo:'Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana'},
+  {id:'atraso', aluno:true, nome:'Mensalidade em atraso', q:{d:1, hora:9}, canais:['whatsapp'], modelo:'Oi, {nome}, tudo bem? A mensalidade de {mes} ainda está em aberto. Se já pagou, pode desconsiderar.'},
+  {id:'recibo', aluno:true, nome:'Pagamento confirmado', canais:['email','push'], modelo:'Recebemos seu pagamento de {valor}. Obrigado, {nome}!', na:'na hora em que a administração dá baixa'},
+  {id:'saudade', aluno:true, nome:'Sentimos sua falta', q:{d:8, hora:10}, canais:['whatsapp'], modelo:'Oi, {nome}! Sentimos sua falta na {atividade}. Quer ajuda para encaixar um horário esta semana?'},
+  {id:'feriado', aluno:true, nome:'Feriado: sem aula', q:{d:2, hora:9}, canais:['push','whatsapp'], modelo:'Oi, {nome}! {data} é feriado ({feriado}): não tem aula de {atividade}. Bom descanso!'},
+  {id:'troca', aluno:true, nome:'Troca de professor', canais:['push'], modelo:'A aula de {atividade} de {data} será com {professor}.', na:'quando uma troca de aula é aceita'},
   {id:'evento', nome:'Lembrete de evento', q:{d:1, hora:18}, canais:['push','whatsapp'], modelo:'Amanhã tem {evento} às {horaEv}, {nome}! Te esperamos no Espaço.'},
   {id:'nivel', nome:'Subiu de nível nos pontos', canais:['push'], modelo:'Parabéns, {nome}! Você chegou ao nível {nivel}.', na:'quando o aluno muda de nível', pontos:true},
-  {id:'aniver', nome:'Aniversário', q:{hora:8}, canais:['whatsapp'], modelo:'Feliz aniversário, {nome}! Que o sol faça chover felicidade no seu novo ciclo.'},
+  {id:'aniver', aluno:true, nome:'Aniversário', q:{hora:8}, canais:['whatsapp'], modelo:'Feliz aniversário, {nome}! Que o sol faça chover felicidade no seu novo ciclo.'},
   {id:'inscricao', nome:'Nova inscrição (para a administração)', canais:['push','email'], modelo:'Nova inscrição: {nome} quer {atividade}.', na:'na hora em que alguém se inscreve'},
 ];
 function quandoTxt(r, q){
@@ -56,7 +56,14 @@ function quandoTxt(r, q){
   return {lembrete:`${q.h} ${q.h === 1 ? 'hora' : 'horas'} antes de cada aula`, vence:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} antes do vencimento${hora}`, atraso:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} depois do vencimento${hora}`,
     saudade:`${q.d} dias sem vir às aulas${hora}`, feriado:`${q.d} ${q.d === 1 ? 'dia' : 'dias'} antes do feriado${hora}`, evento:`${q.d === 0 ? 'no dia' : q.d === 1 ? 'na véspera' : q.d + ' dias antes'}${hora}, para quem se inscreveu`, aniver:`no dia${hora}`}[r.id] || r.na || '';
 }
-function regraAviso(id){ const r = REGRAS_AVISO.find(x => x.id === id) || {id, nome: id === 'livre' ? 'Aviso escrito' : 'Aviso', canais:[], modelo:''}, c = (S.avisos || {})[id] || {}; const q = r.q ? {...r.q, ...(c.q || {})} : null; return {...r, q, quando:quandoTxt(r, q), modelo:c.modelo || r.modelo, ativo: c.ativo !== false && !(r.pontos && !pontosLigados()), canais: c.canais || r.canais}; }
+function regraAviso(id){ const r = REGRAS_AVISO.find(x => x.id === id) || {id, nome: id === 'livre' ? 'Aviso escrito' : 'Aviso', canais:[], modelo:''}, c = (S.avisos || {})[id] || {}; const q = r.q ? {...r.q, ...(c.q || {})} : null; return {...r, q, quando:quandoTxt(r, q), modelo:c.modelo || r.modelo, ativo: c.ativo !== false && !(r.pontos && !pontosLigados()), canais: c.canais || r.canais, fora: r.aluno ? (Array.isArray(c.fora) ? c.fora : r.fora || []) : []}; }
+/* para quem vai: as atividades que ficam de fora não recebem (ex.: particular não recebe "vai vencer") */
+const avisoVaiPara = (r, atv) => !(r.fora || []).includes(atv);
+function grupoTxt(r){
+  const f = (r.fora || []).filter(k => ATIV[k]); if (!f.length) return '';
+  const dentro = Object.keys(ATIV).filter(k => !f.includes(k));
+  return dentro.length <= f.length ? ` · só ${dentro.map(k => ATIV[k].curto).join(', ')}` : ` · menos ${f.map(k => ATIV[k].curto).join(', ')}`;
+}
 function folhaEditarAviso(id){
   const r = regraAviso(id), q = r.q || {}, num_ = (k, l, max, suf) => `<div class="field"><label for="aq_${k}">${l}</label><div class="row"><input class="inp num" id="aq_${k}" type="number" min="0" max="${max}" value="${q[k]}" style="max-width:110px"><span class="small muted">${suf}</span></div></div>`;
   const hora = q.hora !== undefined ? `<div class="field"><label for="aq_hora">Que horas sai</label><select class="inp" id="aq_hora" style="max-width:160px">${Array.from({length:15}, (_, i) => i + 7).map(h => `<option value="${h}" ${h === q.hora ? 'selected' : ''}>${h}h</option>`).join('')}</select></div>` : '';
@@ -65,6 +72,7 @@ function folhaEditarAviso(id){
   abrirFolha(`${folhaCab(`Editar: ${escapeH(r.nome)}`, 'Quando vai e o que diz')}
   <form class="stack" id="fAviso" data-id="${id}">
     ${r.q ? `<div class="grid g2">${campos}${hora}</div>` : `<p class="small muted">Este aviso sai ${escapeH(r.na || 'na hora')}.</p>`}
+    ${r.aluno ? `<div class="field"><label>Para quem vai</label><div class="chips" style="flex-wrap:wrap" id="avGrupos">${Object.entries(ATIV).map(([k, a]) => `<button type="button" class="chip ${(r.fora || []).includes(k) ? '' : 'on'}" data-act="avGrupo" data-v="${k}" aria-pressed="${!(r.fora || []).includes(k)}">${ic(a.icon,'sm')}${escapeH(a.curto)}</button>`).join('')}</div><span class="help">Toque para tirar ou pôr. Só os alunos das atividades marcadas recebem este aviso.${id === 'vence' ? ' A particular já vem desmarcada: paga pelo número de aulas.' : ''}</span></div>` : ''}
     <div class="field"><label for="aq_txt">Mensagem</label><textarea class="inp" id="aq_txt" rows="4" maxlength="500">${escapeH(r.modelo)}</textarea><span class="help">Palavras entre chaves o app troca sozinho: {nome}, {atividade}, {hora}, {valor}, {vencimento}, {mes}, {data}, {feriado}, {evento}.</span></div>
     <div class="sheet-foot"><button type="button" class="btn ghost" data-act="avisoPadrao" data-v="${id}">Voltar ao padrão</button><button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
   </form>`);
@@ -77,13 +85,13 @@ function preencher(modelo, a){
 function proximosEnvios(){
   const out = [], agoraMin = HOJE.getHours()*60 + HOJE.getMinutes();
   const Q = id => regraAviso(id).q || {};
-  if (!semAula(HOJE_ISO)) TURMAS.filter(t => t.dia === HOJE.getDay() && vale(t, HOJE_ISO)).forEach(t => { const [h,m] = t.h.split(':').map(Number), ant = Q('lembrete').h * 60; if (h*60+m - ant > agoraMin){ const n = matriculadosNaTurma(S, t.id).length, x = h*60 + m - ant; if (n) out.push({quando:`hoje ${pad(Math.floor(x/60))}:${pad(x%60)}`, regra:'lembrete', txt:`${nomeTurma(t)} ${t.h} · ${n} ${n===1?'aluno':'alunos'}`}); } });
+  if (!semAula(HOJE_ISO)) TURMAS.filter(t => t.dia === HOJE.getDay() && vale(t, HOJE_ISO) && avisoVaiPara(regraAviso('lembrete'), t.atv) && !aulaCancelada(S, `${HOJE_ISO}_${t.id}`)).forEach(t => { const [h,m] = t.h.split(':').map(Number), ant = Q('lembrete').h * 60; if (h*60+m - ant > agoraMin){ const n = matriculadosNaTurma(S, t.id).length, x = h*60 + m - ant; if (n) out.push({quando:`hoje ${pad(Math.floor(x/60))}:${pad(x%60)}`, regra:'lembrete', txt:`${nomeTurma(t)} ${t.h} · ${n} ${n===1?'aluno':'alunos'}`}); } });
   const alvo = addD(HOJE, Q('vence').d + 1);
-  const vencem = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status === 'ativo' && !ehPlataforma(m.plano) && Math.min(m.venc,28) === alvo.getDate()));
+  const vencem = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status === 'ativo' && !ehPlataforma(m.plano) && avisoVaiPara(regraAviso('vence'), m.atv) && Math.min(m.venc,28) === alvo.getDate()));
   if (vencem.length) out.push({quando:`amanhã ${pad(Q('vence').hora)}:00`, regra:'vence', txt:vencem.map(a => a.nome.split(' ')[0]).join(', ')});
   const sumidos = S.alunos.filter(a => !saiu(a)).map(a => ({a, f:freqStatus(S,a)})).filter(x => x.f.dias === Q('saudade').d);
   if (sumidos.length) out.push({quando:`amanhã ${pad(Q('saudade').hora)}:00`, regra:'saudade', txt:sumidos.map(x => x.a.nome.split(' ')[0]).join(', ')});
-  proximosSemAula(Q('feriado').d + 7).forEach(f => { const n = TURMAS.filter(t => t.dia === pd(f.d).getDay() && !t.aluno).reduce((s, t) => s + matriculadosNaTurma(S, t.id).length, 0); if (n) out.push({quando:`${dataBR(iso(addD(pd(f.d), -Q('feriado').d)))} ${pad(Q('feriado').hora)}:00`, regra:'feriado', txt:`${f.nome} · ${n} alunos sem aula`}); });
+  proximosSemAula(Q('feriado').d + 7).forEach(f => { const n = TURMAS.filter(t => t.dia === pd(f.d).getDay() && !t.aluno && avisoVaiPara(regraAviso('feriado'), t.atv)).reduce((s, t) => s + matriculadosNaTurma(S, t.id).length, 0); if (n) out.push({quando:`${dataBR(iso(addD(pd(f.d), -Q('feriado').d)))} ${pad(Q('feriado').hora)}:00`, regra:'feriado', txt:`${f.nome} · ${n} alunos sem aula`}); });
   (S.eventos || []).filter(e => e.data > HOJE_ISO && e.inscritos.length).forEach(e => out.push({quando:`${dataBR(iso(addD(pd(e.data), -Q('evento').d)))} ${pad(Q('evento').hora)}:00`, regra:'evento', txt:`${e.nome} · ${e.inscritos.length} inscritos`}));
   return out.filter(e => regraAviso(e.regra).ativo);
 }
@@ -97,7 +105,7 @@ function vAvisos(cab = true){
   <div class="grid g3">${[['push', comPush, 'alunos com o app e os avisos ligados'],['whatsapp', comWhats, 'alunos aceitaram receber'],['email', comEmail, 'alunos com e-mail']].map(([k,n,s]) => `<div class="stat"><span class="k">${ic(CANAIS[k].icon,'sm')}${CANAIS[k].nome}</span><span class="v">${n}</span><span class="d">${s}</span></div>`).join('')}</div>
   <div class="split">
     <div class="card"><div class="card-h"><div><h3>O que o app avisa</h3><span class="sub">Toque em um canal para ligar ou desligar · em Editar, escolha quando vai</span></div></div>
-      <div class="list">${REGRAS_AVISO.filter(r0 => !r0.pontos || pontosLigados()).map(r0 => { const r = regraAviso(r0.id); return `<div class="li" style="align-items:flex-start;${r.ativo?'':'opacity:.55'}"><span class="ico-b">${ic(r.ativo?'bell':'pause')}</span><div class="main-c"><span class="t">${r.nome}</span><span class="s">${r.quando}</span>
+      <div class="list">${REGRAS_AVISO.filter(r0 => !r0.pontos || pontosLigados()).map(r0 => { const r = regraAviso(r0.id); return `<div class="li" style="align-items:flex-start;${r.ativo?'':'opacity:.55'}"><span class="ico-b">${ic(r.ativo?'bell':'pause')}</span><div class="main-c"><span class="t">${r.nome}</span><span class="s">${r.quando}${grupoTxt(r)}</span>
         <div class="row wrap" style="gap:6px;margin-top:6px">${Object.keys(CANAIS).map(c => `<button class="chip ${r.canais.includes(c)?'on':''}" style="height:30px;font-size:12px" data-act="canalAviso" data-v="${r.id}" data-x="${c}">${ic(CANAIS[c].icon,'sm')}${CANAIS[c].nome}</button>`).join('')}</div></div>
         <div class="end"><button class="btn ghost sm" data-act="editarAviso" data-v="${r.id}">${ic('pencil','sm')}Editar</button><button class="btn ghost sm" data-act="previaAviso" data-v="${r.id}">Ver</button><button class="chip ${r.ativo?'on':''}" style="height:30px" data-act="ligaAviso" data-v="${r.id}">${r.ativo?'Ligado':'Desligado'}</button></div></div>`; }).join('')}</div></div>
     <div class="grid" style="align-content:start">
@@ -546,13 +554,21 @@ function excluirInstrutor(pid, rep){
    ============================================================ */
 const ICONES_ATV = ['sun','flower-2','person-standing','heart','leaf','wind','sparkles','footprints','activity','palette','music','guitar','baby','user','book-open','coffee'];
 const CORES_ATV = ['#EE7A2F','#B9488E','#D46A8C','#6A55C9','#2F7FB8','#C08A12','#7A5C2E','#3E8E6E','#1F8A9E','#A2563A'];
+/* o valor que aparece no cartão do curso: o que está em Mensalidades → Regras (particular e gestantes têm um valor por plano) */
+function precoCurso(k, a){
+  const faixa = vs => { vs = vs.filter(v => +v > 0).map(Number); if (!vs.length) return null; const lo = Math.min(...vs), hi = Math.max(...vs); return lo === hi ? `${brl(lo)}/mês` : `${brl(lo)} a ${brl(hi)}/mês`; };
+  if (k === 'yoga') return 'planos de 1x a 4x';
+  if (k === 'particular') return faixa(Object.keys(PLANOS_PART).filter(p => PLANOS_PART[p].sem).map(p => (S.regras.planosPart || {})[p] ?? PLANOS_PART[p].preco)) || 'valor a definir';
+  if (PLANOS_ATV[k]) return faixa(Object.values(((S.regras.planosAtv || {})[k]) || {})) || (a.valor ? `${brl(a.valor)}/mês` : 'valor a definir');
+  return a.valor ? `${brl(a.valor)}/mês` : 'valor a definir';
+}
 function vAtividadesAdmin(){
   const nAl = k => S.alunos.filter(a => a.mats.some(m => m.atv === k && m.status !== 'cancelado')).length;
   return `<div class="row wrap" style="justify-content:space-between;align-items:center"><p class="small muted" style="max-width:62ch">As atividades que aparecem na inscrição, na grade e nas mensalidades. Inglês, massagem terapêutica e terapias integrais não são atividade regular: entram à mão no balanço.</p><button class="btn sol" data-act="novaAtividade">${ic('plus')}Nova atividade</button></div>
   <div class="grid g2">${Object.entries(ATIV).map(([k, a]) => { const ts = TURMAS.filter(t => t.atv === k && !t.aluno && !t.periodo), prof = EQUIPE.filter(p => p.atvs.includes(k));
     return `<div class="card" style="border-top:4px solid ${a.hex}"><div class="card-h"><div class="row" style="gap:12px;min-width:0"><span class="ico-b" style="color:${a.hex}">${ic(a.icon)}</span><div style="min-width:0"><h3>${escapeH(a.nome)}</h3><span class="sub">${FORMULARIOS[formDe(k)].crianca ? 'ficha de criança' : 'ficha do yoga'} · equipe ${Math.round((S.regras.pct[k] ?? .7) * 100)}% · ${a.vis === 'escolhido' ? 'só a professora escolhida vê' : 'todas da atividade veem'}</span></div></div><button class="iconbtn" data-act="editarAtividade" data-v="${k}" aria-label="Editar ${escapeH(a.nome)}">${ic('pencil','sm')}</button></div>
       <p class="small muted">${escapeH(a.desc || '')}</p>
-      <div class="row wrap small" style="gap:8px;margin:8px 0"><span class="pill neu">${ic('users')}${nAl(k)} alunos</span><span class="pill neu">${ic('wallet')}${k === 'yoga' ? 'planos de 1x a 4x' : a.valor ? brl(a.valor) + '/mês' : 'valor a definir'}</span><span class="pill neu">${ic('hand-heart')}${prof.map(p => p.nome).join(', ') || 'sem professora'}</span></div>
+      <div class="row wrap small" style="gap:8px;margin:8px 0"><span class="pill neu">${ic('users')}${nAl(k)} alunos</span><span class="pill neu">${ic('wallet')}${precoCurso(k, a)}</span><span class="pill neu">${ic('hand-heart')}${prof.map(p => p.nome).join(', ') || 'sem professora'}</span></div>
       ${a.vis !== 'escolhido' && !combinado(k) ? `<div class="eyebrow" style="margin:6px 0">Horários</div><div class="row wrap" style="gap:6px">${ts.map(t => `<span class="chip" style="height:34px">${DIAS[t.dia]} ${t.h} · ${escapeH(PESSOA[t.instr]?.nome || '—')}<button class="x-mini" data-act="tirarHorario" data-v="${t.id}" aria-label="Tirar o horário ${DIAS[t.dia]} ${t.h}">${ic('x','sm')}</button></span>`).join('') || '<span class="small muted">Nenhum horário ainda.</span>'}<button class="btn ghost sm" data-act="novoHorario" data-v="${k}">${ic('plus','sm')}Horário</button></div>` : `<p class="small muted">Horário combinado com ${prof.length === 1 ? escapeH(prof[0].nome) : 'quem dá a aula'}: marque o dia e a hora na ficha de cada aluno (toque no aluno → Editar). Aparece na agenda de quem dá a aula, não na grade da Escola.</p>`}
     </div>`; }).join('')}</div>
   <div class="card" style="border-top:4px solid var(--folha)"><div class="card-h"><div><h3>Terapias com hora marcada</h3><span class="sub">Aparecem na aba Terapias do aluno, com o botão do WhatsApp de quem atende. O valor é lançado à mão no balanço.</span></div><button class="btn sec sm" data-act="terapia">${ic('plus','sm')}Nova terapia</button></div>

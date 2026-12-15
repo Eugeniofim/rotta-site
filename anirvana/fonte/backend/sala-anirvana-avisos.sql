@@ -86,8 +86,9 @@ begin
     'itens', coalesce((select jsonb_agg(jsonb_build_object('c', colecao, 'i', id, 'd',
                 case when colecao = 'alunos' then dados - 'cpf' - 'ficha' else dados end, 't', atualizado_em))
               from anirvana.itens
-             where not apagado and colecao = any (array['alunos','pagamentos','avisosPag','inscricoes','subs','avisosLivres','eventos',
-                   'avisos','regras','config','feriados','periodos','turmasNovas','turmasFora','turmaInstr','turmaAjuste','atividades','equipe'])), '[]'::jsonb),
+             where not apagado and (colecao = any (array['alunos','pagamentos','avisosPag','inscricoes','subs','avisosLivres','eventos',
+                   'avisos','regras','config','feriados','periodos','turmasNovas','turmasFora','turmaInstr','turmaAjuste','atividades','equipe'])
+                   or (colecao = 'aulas' and dados->>'cancelada' = 'true' and id >= to_char(now() - interval '2 days', 'YYYY-MM-DD')))), '[]'::jsonb),   -- v28: aula cancelada não tem lembrete
     'subs', coalesce((select jsonb_agg(jsonb_build_object('papel', papel, 'quem', quem, 'alunos', alunos)) from anirvana.push_subs), '[]'::jsonb));
 end $$;
 
@@ -144,7 +145,9 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('canal', canal, 'para', para, 'email', email, 'titulo', titulo, 'texto', texto,
       'regra', regra, 'status', status, 'em', coalesce(enviado_em, criado_em)) order by id desc)
     from (select * from anirvana.envios order by id desc limit 60) x), '[]'::jsonb)
-    || jsonb_build_array(jsonb_build_object('aparelhos', (select jsonb_object_agg(papel, n) from (select papel, count(*) n from anirvana.push_subs group by papel) y)));
+    || jsonb_build_array(jsonb_build_object('aparelhos', (select jsonb_object_agg(papel, n) from (select papel, count(*) n from anirvana.push_subs group by papel) y),
+         -- v28: quem ligou os avisos (para a administração saber quem falta)
+         'ligados', coalesce((select jsonb_agg(jsonb_build_object('papel', papel, 'quem', quem, 'alunos', to_jsonb(alunos), 'aparelho', aparelho, 'visto', visto_em)) from anirvana.push_subs), '[]'::jsonb)));
 end $$;
 
 revoke execute on all functions in schema anirvana from public, anon, authenticated;

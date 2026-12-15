@@ -306,7 +306,8 @@ const ACT = {
   driveEnviar:() => { try{ const bytes = montarBackup(S, {quem:quemNome()}); S.config.drive.ultimo = HOJE_ISO; (S.backups = S.backups || []).push({mes:MES_ATUAL, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:quemNome(), drive:true}); salvar(); reRender(); avisar(`${nomeBackup()} (${Math.round(bytes.length / 1024)} KB) enviado para a pasta ${S.config.drive.pasta}. No protótipo o arquivo não sai daqui.`, 'cloud'); }catch(e){ avisar('Não deu para gerar o backup agora: ' + e.message, 'circle-alert'); } },
   driveSair:() => { S.config.drive = null; salvar(); reRender(); avisar('Google Drive desconectado. O backup continua indo para o e-mail e o cofre.', 'cloud-off'); },
   editarAviso:(d) => folhaEditarAviso(d.v),
-  avisoPadrao:(d) => { const c = (S.avisos = S.avisos || {})[d.v] = S.avisos[d.v] || {}; delete c.q; delete c.modelo; salvar(); fecharFolha(); reRender(); avisar('Aviso de volta ao padrão'); },
+  avGrupo:(d, el) => { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); },
+  avisoPadrao:(d) => { const c = (S.avisos = S.avisos || {})[d.v] = S.avisos[d.v] || {}; delete c.q; delete c.modelo; delete c.fora; salvar(); fecharFolha(); reRender(); avisar('Aviso de volta ao padrão'); },
   terapia:(d) => folhaTerapia(d.v),
   terapiaDel:(d) => { S.terapias = (S.terapias || []).filter(t => t.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Terapia tirada da aba do aluno'); },
   pontosLigar:() => { S.config.pontos = true; salvar(); reRender(); avisar('Pontos ligados: os alunos já veem os pontos e os presentes', 'gift'); },
@@ -420,7 +421,7 @@ const ACT = {
   escAtv:(d) => { UI.escAtv = d.v; reRender(); },
   verAluno:(d) => folhaAluno(d.v, 'admin'),
   verAlunoI:(d) => folhaAluno(d.v, 'instrutor'),
-  verTurma:(d) => { const t = TURMA[d.v]; const al = t.aluno ? [alunoPor(S,t.aluno)] : matriculadosNaTurma(S, d.v); abrirFolha(`${folhaCab(`${nomeTurma(t)} · ${DIAS_L[t.dia]} ${t.h}`, `${PESSOA[t.instr].nome} · ${t.sala}`)}<div class="list">${al.map(a => `<div class="li tap" data-act="verAluno" data-v="${a.id}">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${a.mats.filter(m=>m.turmas.includes(d.v)).map(nomePlano).join('')}</span></div>${pillFreq(freqStatus(S,a))}</div>`).join('')}</div>`); },
+  verTurma:(d) => { const t = TURMA[d.v]; const al = t.aluno ? [alunoPor(S,t.aluno)] : matriculadosNaTurma(S, d.v); abrirFolha(`${folhaCab(`${nomeTurma(t)} · ${DIAS_L[t.dia]} ${t.h}`, `${PESSOA[t.instr].nome} · ${t.sala}`)}<div class="list">${al.map(a => `<div class="li tap" data-act="verAluno" data-v="${a.id}">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${a.mats.filter(m=>turmasDaMat(m).includes(d.v)).map(nomePlano).join('')}</span></div>${pillFreq(freqStatus(S,a))}</div>`).join('')}</div>`); },
   novoAluno:() => folhaNovoAluno(),
 
   /* lojinha */
@@ -487,11 +488,18 @@ const ACT = {
     const x = aulasDoDia(S, dia).find(y => y.t.id === tid), instr = UI.role === 'instrutor' && UI.who.instrutor ? UI.who.instrutor : (x ? x.quem : t.instr);
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr, sub:instr !== t.instr});
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
-    au.feita = true; au.vazia = d.v === 'vazia' || n === 0;
+    au.feita = true; au.vazia = d.v === 'vazia' || n === 0; delete au.cancelada; delete au.cancPor; delete au.cancEm;   /* a aula aconteceu: sai o "não teve aula" */
     salvar(); fecharFolha(); reRender();
     avisar(au.vazia ? `Aula vazia registrada · vale ${brl(S.regras.aulaVazia)}` : `Chamada salva: ${n} ${n===1?'presente':'presentes'}`);
   },
   minhaTurma:(d) => folhaMinhaTurma(d.v),
+  /* "não teve aula" (pela chamada) e "não vai ter" (pela agenda): a aula sai das contas */
+  naoTeveAula:(d) => { if (!cancelarAulaDia(d.v)) return; salvar(); fecharFolha(); reRender(); avisar('Pronto: não teve aula. Não conta como aula dada nem como aula vazia.', 'calendar-x'); },
+  cancelarAula:(d) => folhaCancelarAula(d.v),
+  confirmarCancelar:(d) => { const av = $('#cancAvisar') && $('#cancAvisar').checked; if (!cancelarAulaDia(d.v)) return; const n = av ? avisarCancelada(d.v) : 0; salvar(); fecharFolha(); reRender(); avisar(`Aula tirada da agenda${n ? ` · ${n === 1 ? 'o aluno vai receber' : n + ' alunos vão receber'} o aviso` : ''}`, 'calendar-x'); },
+  voltarAula:(d) => { if (!voltarAulaDia(d.v)) return; salvar(); if (d.x === 'chamada' && CHAMADA && CHAMADA.sid === d.v) desenharChamada(); else if (d.x === 'turma') folhaMinhaTurma(d.v.split('_')[1]); reRender(); avisar('A aula voltou para a agenda', 'undo-2'); },
+  gradeVis:(d) => { UI.gradeVis = d.v; reRender(); },
+  gradeDia:(d) => { UI.gradeDia = d.v; reRender(); },
   pedirSub:(d) => folhaPedirSub(d.v, d.d),
   aceitarSub:(d) => { const s = S.subs.find(x => x.id === d.v); s.status = 'aceito'; s.para = UI.who.instrutor; salvar(); reRender(); avisar(`Combinado: você cobre ${PESSOA[s.de].nome} em ${dataBR(s.d)}. Ela e a administração já sabem.`); },
   recusarSub:(d) => { const s = S.subs.find(x => x.id === d.v); (s.recusas = s.recusas || []).push(UI.who.instrutor); salvar(); reRender(); avisar('Ok, o pedido segue aberto para as outras'); },
@@ -660,14 +668,14 @@ const ACT = {
 /* cliques */
 /* ---------- voltar para a tela anterior (setinha no topo e o "voltar" do celular) ---------- */
 UI.pilha = [];
-const ACTS_TELA = ['tab','ir','role','mensVis','mensSt','mensAtv','escolaVis','chamMes','chamInstr','balVis','balMes','lojaVis','divVis','alunoAtv','meuMes','instrFiltro','catFoco'];
-const fotoTela = () => JSON.stringify({role:UI.role, tab:UI.role ? UI.tab[UI.role] : null, mensVis:UI.mensVis, mensSt:UI.mensSt, mensAtv:UI.mensAtv, escolaVis:UI.escolaVis, chamMes:UI.chamMes, chamInstr:UI.chamInstr, balVis:UI.balVis, balMes:UI.balMes, lojaVis:UI.lojaVis, div:UI.div && UI.div.vis, alunoAtv:UI.alunoAtv, meuMes:UI.meuMes, instrFiltro:UI.instrFiltro, catFoco:UI.catFoco});
+const ACTS_TELA = ['tab','ir','role','mensVis','mensSt','mensAtv','escolaVis','chamMes','chamInstr','gradeVis','balVis','balMes','lojaVis','divVis','alunoAtv','meuMes','instrFiltro','catFoco'];
+const fotoTela = () => JSON.stringify({role:UI.role, tab:UI.role ? UI.tab[UI.role] : null, mensVis:UI.mensVis, mensSt:UI.mensSt, mensAtv:UI.mensAtv, escolaVis:UI.escolaVis, chamMes:UI.chamMes, chamInstr:UI.chamInstr, gradeVis:UI.gradeVis, balVis:UI.balVis, balMes:UI.balMes, lojaVis:UI.lojaVis, div:UI.div && UI.div.vis, alunoAtv:UI.alunoAtv, meuMes:UI.meuMes, instrFiltro:UI.instrFiltro, catFoco:UI.catFoco});
 function voltarTela(){
   const f = UI.pilha.pop(); if (!f) return false;
   const yVolta = (UI.pilhaY || []).pop() || 0;
   const o = JSON.parse(f);
   if (!o.role){ UI.role = null; } else { UI.role = o.role; UI.tab[o.role] = o.tab; }
-  Object.assign(UI, {mensVis:o.mensVis, mensSt:o.mensSt, mensAtv:o.mensAtv, escolaVis:o.escolaVis, chamMes:o.chamMes, chamInstr:o.chamInstr, balVis:o.balVis, balMes:o.balMes, lojaVis:o.lojaVis, alunoAtv:o.alunoAtv, meuMes:o.meuMes, instrFiltro:o.instrFiltro, catFoco:o.catFoco});
+  Object.assign(UI, {mensVis:o.mensVis, mensSt:o.mensSt, mensAtv:o.mensAtv, escolaVis:o.escolaVis, chamMes:o.chamMes, chamInstr:o.chamInstr, gradeVis:o.gradeVis, balVis:o.balVis, balMes:o.balMes, lojaVis:o.lojaVis, alunoAtv:o.alunoAtv, meuMes:o.meuMes, instrFiltro:o.instrFiltro, catFoco:o.catFoco});
   if (UI.div) UI.div.vis = o.div;
   const h = UI.role ? `${UI.role}-${UI.tab[UI.role]}` : '';
   history.replaceState({anv:UI.pilha.length}, '', h ? '#' + h : location.pathname);
@@ -709,6 +717,7 @@ document.addEventListener('change', e => {
     importarArquivo(arq, atv).then(rel => { salvar(); reRender(); if (!rel.n && !rel.repetidos.length){ fecharFolha(); avisar('Não achei respostas nesse arquivo', 'circle-alert'); return; } folhaRelatorioImport(rel, atv); })
       .catch(err => avisar('Não consegui ler essa planilha: ' + err.message, 'circle-alert')); return; }
   const el = e.target, k = el.dataset.actIn; if (!k) return;
+  if (k === 'gradeDia'){ if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)){ UI.gradeDia = el.value; reRender(); } return; }
   if (k === 'precoAvulsa'){ const v = num(el.value), atv = el.dataset.atv; S.regras.avulsaAtv = S.regras.avulsaAtv || {}; S.regras.avulsaAtv[atv] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto}: aula avulsa ou experimental ${brl(v)}` : `${ATIV[atv].curto}: aula avulsa a definir`); }
   if (k === 'precoAtv'){ const v = num(el.value), atv = el.dataset.atv, pk = el.dataset.k;
     if (pk){ const R = S.regras.planosAtv = S.regras.planosAtv || {}; (R[atv] = R[atv] || {})[pk] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto} ${pk}: ${brl(v)} por mês` : `${ATIV[atv].curto} ${pk}: valor a definir`); }
@@ -808,6 +817,9 @@ document.addEventListener('submit', e => {
     const id = f.dataset.id, r = REGRAS_AVISO.find(x => x.id === id), c = (S.avisos = S.avisos || {})[id] = S.avisos[id] || {};
     if (r.q){ const q = {}; Object.keys(r.q).forEach(k => { const el = $('#aq_' + k); if (el) q[k] = Math.max(0, Math.round(+el.value || 0)); }); c.q = q; }
     const t = $('#aq_txt').value.trim(); if (t && t !== r.modelo) c.modelo = t; else delete c.modelo;
+    if (r.aluno && $('#avGrupos')){ const fora = $$('#avGrupos [data-act="avGrupo"]').filter(b => !b.classList.contains('on')).map(b => b.dataset.v);
+      if (fora.length === $$('#avGrupos [data-act="avGrupo"]').length){ avisar('Escolha pelo menos uma atividade', 'circle-alert'); return; }
+      if (JSON.stringify(fora) === JSON.stringify(r.fora || [])) delete c.fora; else c.fora = fora; }
     salvar(); fecharFolha(); reRender(); avisar(`${r.nome}: ${regraAviso(id).quando}`, 'bell'); return;
   }
   if (f.id === 'fTerapia'){

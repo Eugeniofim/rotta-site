@@ -20,7 +20,7 @@ const primeiro = (nome: string) => String(nome || "").trim().split(/\s+/)[0] || 
 
 /* os itens da sala voltam a ser o "estado" do app (só as partes que o carteiro usa) */
 const LISTAS = ["alunos", "pagamentos", "avisosPag", "inscricoes", "subs", "avisosLivres", "eventos", "periodos", "turmasNovas", "equipe"];
-const MAPAS = ["avisos", "atividades", "turmaInstr", "turmaAjuste"];
+const MAPAS = ["avisos", "atividades", "turmaInstr", "turmaAjuste", "aulas"];   /* aulas: só as canceladas ("não teve aula") vêm do banco */
 export function montar(itens: Linha[]) {
   const S: any = { tempo: {} as Record<string, string> };
   LISTAS.forEach((k) => (S[k] = []));
@@ -64,6 +64,13 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   };
   const pausada = (t: any, di: string) => !t.periodo && (S.periodos || []).some((p: any) => p.de <= di && di <= p.ate && (p.para === "todas" || (Array.isArray(p.para) && p.para.includes(t.id))));
   const vale = (t: any, di: string) => !(t.desde && t.desde > di) && !(t.ate && t.ate < di) && !pausada(t, di);
+  const cancelada = (di: string, t: any) => !!(S.aulas[`${di}_${t.id}`] && S.aulas[`${di}_${t.id}`].cancelada);
+  /* matrícula sem horário escolhido: se a atividade tem um horário só na grade, é esse (igual ao app) */
+  const turmasDaMat = (m: any): string[] => {
+    if (Array.isArray(m.turmas) && m.turmas.length) return m.turmas;
+    const ts = turmas.filter((t: any) => t.atv === m.atv && !t.aluno && !t.periodo);
+    return ts.length === 1 ? [ts[0].id] : [];
+  };
 
   /* regra de aviso: a de fábrica + o que a administração configurou */
   const regra = (id: string) => {
@@ -71,7 +78,8 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     const c = S.avisos[id] || {};
     const q = r.q ? { ...r.q, ...(c.q || {}) } : null;
     const ativo = c.ativo !== false && !(r.pontos && !S.config.pontos);
-    return { ...r, q, modelo: c.modelo || r.modelo, canais: (c.canais || r.canais) as string[], ativo };
+    const fora: string[] = r.aluno ? (Array.isArray(c.fora) ? c.fora : r.fora || []) : [];   /* atividades que não recebem */
+    return { ...r, q, modelo: c.modelo || r.modelo, canais: (c.canais || r.canais) as string[], ativo, fora };
   };
   const preencher = (modelo: string, v: Record<string, string>) => modelo.replace(/\{(\w+)\}/g, (m, k) => (v[k] !== undefined ? v[k] : m));
   const ativos = () => S.alunos.filter((a: any) => a.status !== "inativo");
@@ -114,7 +122,9 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   if (rRe && rRe.ativo) for (const p of S.pagamentos) {
     if (!p.a || p.avulsa || !recente("pagamentos", p.id, 24 * 60) || (p.d && p.d < iso(addD(local, -3)))) continue;
     const a = aluno(p.a); if (!a) continue;
-    const texto = preencher(rRe.modelo, { nome: primeiro(a.nome), valor: brl(+p.valor || 0), atividade: nomeAtv((a.mats || []).find((m: any) => m.id === p.mat)?.atv) });
+    const atvP = (a.mats || []).find((m: any) => m.id === p.mat)?.atv;
+    if (atvP && rRe.fora.includes(atvP)) continue;
+    const texto = preencher(rRe.modelo, { nome: primeiro(a.nome), valor: brl(+p.valor || 0), atividade: nomeAtv(atvP) });
     paraAluno(rRe, a, `recibo:${p.id}`, "Pagamento recebido", texto);
   }
   /* trocas de aula */
@@ -127,7 +137,7 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     }
     if (s.status === "aceito" && s.para && recente("subs", s.id, 24 * 60) && s.d >= hoje) {
       out.push({ chave: `troca-ok:${s.id}`, canal: "push", para: `instrutor:${s.de}`, titulo: "Troca aceita", texto: `${pessoa(s.para).nome} vai dar a aula de ${nomeAtv(t.atv)} de ${dataBR(s.d)} às ${t.h}.`, url: `${app}#instrutor-hoje`, regra: "trocaOk" });
-      if (rTr && rTr.ativo) for (const a of ativos().filter((a: any) => matsAtivas(a).some((m: any) => (m.turmas || []).includes(t.id)))) {
+      if (rTr && rTr.ativo && !rTr.fora.includes(t.atv)) for (const a of ativos().filter((a: any) => matsAtivas(a).some((m: any) => turmasDaMat(m).includes(t.id)))) {
         paraAluno(rTr, a, `troca:${s.id}:${a.id}`, "Troca de professor", preencher(rTr.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), data: dataBR(s.d), professor: pessoa(s.para).nome }));
       }
     }
@@ -163,12 +173,13 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   const rLe = regra("lembrete");
   if (rLe && rLe.ativo && !semAula(hoje)) {
     const antes = Math.round((+rLe.q.h || 2) * 60);
-    for (const t of turmas.filter((t: any) => t.dia === local.getUTCDay() && vale(t, hoje))) {
+    for (const t of turmas.filter((t: any) => t.dia === local.getUTCDay() && vale(t, hoje) && !cancelada(hoje, t) && !rLe.fora.includes(t.atv))) {
       const [hh, mm] = String(t.h).split(":").map(Number), ini = hh * 60 + mm;
       if (!(agoraMin >= ini - antes && agoraMin < ini)) continue;
       const sub = S.subs.find((s: any) => s.turma === t.id && s.d === hoje && s.status === "aceito");
       const prof = sub && sub.para ? sub.para : t.instr;
-      const alunos = ativos().filter((a: any) => matsAtivas(a).some((m: any) => (m.turmas || []).includes(t.id) || (t.periodo && m.atv === t.atv)));
+      const alunos = t.aluno ? [aluno(t.aluno)].filter((a: any) => a && a.status !== "inativo")
+        : ativos().filter((a: any) => matsAtivas(a).some((m: any) => turmasDaMat(m).includes(t.id) || (t.periodo && m.atv === t.atv)));
       for (const a of alunos) paraAluno(rLe, a, `lemb:${hoje}_${t.id}:${a.id}`, `Aula às ${t.h}`, preencher(rLe.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), hora: t.h }));
       if (alunos.length && rLe.canais.includes("push")) out.push({ chave: `lemb:${hoje}_${t.id}:instr`, canal: "push", para: `instrutor:${prof}`, titulo: `Aula às ${t.h}`, texto: `${nomeAtv(t.atv)} às ${t.h}${t.sala ? " na " + t.sala : ""}: ${alunos.length} ${alunos.length === 1 ? "aluno" : "alunos"} na turma.`, url: `${app}#instrutor-hoje`, regra: "lembrete" });
     }
@@ -180,7 +191,7 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     if (!r || !r.ativo || !passouDa(r) || !r.canais.some((c: string) => c === "push" || c === "email")) continue;
     const alvo = addD(pd(hoje), sinal * (+r.q.d || 0)), mes = iso(alvo).slice(0, 7);
     for (const a of ativos()) for (const m of matsAtivas(a)) {
-      if (ehPlataforma(m.plano) || Math.min(+m.venc || 10, 28) !== alvo.getUTCDate() || pago(m, mes)) continue;
+      if (ehPlataforma(m.plano) || r.fora.includes(m.atv) || Math.min(+m.venc || 10, 28) !== alvo.getUTCDate() || pago(m, mes)) continue;
       const v = { nome: primeiro(a.nome), atividade: nomeAtv(m.atv), valor: brl(valorMat(m)), vencimento: dataBR(iso(alvo)), mes: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][+mes.slice(5) - 1] };
       paraAluno(r, a, `${r.id}:${m.id}:${mes}`, r.id === "vence" ? `Mensalidade vence dia ${v.vencimento}` : "Mensalidade em aberto", preencher(r.modelo, v), `${app}#aluno-plano`);
     }
@@ -190,7 +201,7 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   if (rFe && rFe.ativo && passouDa(rFe)) {
     const di = iso(addD(pd(hoje), +rFe.q.d || 0)), f = semAula(di);
     if (f) for (const a of ativos()) {
-      const ts = matsAtivas(a).flatMap((m: any) => m.turmas || []).map((id: string) => TURMA[id]).filter((t: any) => t && t.dia === pd(di).getUTCDay() && !(t.desde && t.desde > di) && !(t.ate && t.ate < di));
+      const ts = matsAtivas(a).flatMap(turmasDaMat).map((id: string) => TURMA[id]).filter((t: any) => t && !rFe.fora.includes(t.atv) && t.dia === pd(di).getUTCDay() && !(t.desde && t.desde > di) && !(t.ate && t.ate < di));
       if (!ts.length) continue;
       paraAluno(rFe, a, `feriado:${di}:${a.id}`, "Sem aula", preencher(rFe.modelo, { nome: primeiro(a.nome), data: dataBR(di), feriado: f.nome, atividade: [...new Set(ts.map((t: any) => nomeAtv(t.atv)))].join(" e ") }));
     }
@@ -208,6 +219,7 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   const rAn = regra("aniver");
   if (rAn && rAn.ativo && passouDa(rAn)) for (const a of ativos()) {
     if (!a.nasc || a.nasc.slice(5) !== hoje.slice(5)) continue;
+    if (rAn.fora.length && !matsAtivas(a).some((m: any) => !rAn.fora.includes(m.atv))) continue;
     paraAluno(rAn, a, `aniver:${hoje.slice(0, 4)}:${a.id}`, "Feliz aniversário!", preencher(rAn.modelo, { nome: primeiro(a.nome) }));
   }
   return out;

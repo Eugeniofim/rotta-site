@@ -19,7 +19,7 @@ function vAdminInicio(){
   let devidos = 0, pagos = 0;
   S.alunos.forEach(a => a.mats.forEach(m => { if (m.status !== 'ativo' || a.desde > HOJE_ISO || saiu(a)) return; devidos++; if (statusPagamento(S,a,m).st === 'pago') pagos++; }));
   const contas = contasDoMes(S, MES_ATUAL), cPagas = contas.filter(c => c.pago).length;
-  const aulasMes = aulasDoMesAteHoje(S, MES_ATUAL), feitas = aulasMes.filter(x => x.au && x.au.feita).length;   /* da grade: aula que já começou conta, com ou sem chamada */
+  const aulasMes = aulasDoMesAteHoje(S, MES_ATUAL).filter(x => !x.cancelada), feitas = aulasMes.filter(x => x.au && x.au.feita).length;   /* da grade: aula que já começou conta, com ou sem chamada */
   const diasFalta = diasEntre(HOJE, pd(fimDoMes(MES_ATUAL)));
   const arcos = [
     {lab:'Mensalidades recebidas', val:`${pagos} de ${devidos}`, pct:pagos/devidos},
@@ -303,9 +303,33 @@ function vEscolaAlunos(){
       return `<div class="li tap" data-act="verAluno" data-v="${a.id}" role="button" tabindex="0">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${a.mats.map(nomePlano).join(' + ')} · desde ${dataBR(a.desde)}/${a.desde.slice(2,4)}</span></div><div class="end">${saiu(a) ? `<span class="pill neu">${ic('log-out')}saiu${a.saiuEm ? ' em ' + dataBR(a.saiuEm) : ''}</span>` : pillPag(pior) + pillFreq(f)}</div></div>`; }).join('') || `<p class="small muted">${UI.escAtv === 'sairam' ? 'Ninguém saiu do Espaço.' : 'Nenhum aluno por aqui.'}</p>`}</div>
     ${UI.escAtv === 'sairam' ? '<p class="tiny muted" style="margin-top:8px">Quem saiu não entra na chamada nem nas cobranças. Para voltar: abra a ficha → Editar cadastro → Aluno do Espaço.</p>' : ''}</div>`;
 }
+/* agenda por dia: as aulas de uma data (com particulares e aulas especiais). Dá para tirar uma aula só daquele dia. */
+function vAgendaDia(meu){
+  const di = /^\d{4}-\d{2}-\d{2}$/.test(UI.gradeDia || '') ? UI.gradeDia : HOJE_ISO, f = semAula(di);
+  const strip = Array.from({length:14}, (_, i) => iso(addD(HOJE, i)));
+  const lista = f ? [] : aulasDoDia(S, di, meu || null, true);
+  const pode = x => !meu || x.quem === meu;
+  const quemTxt = x => (PESSOA[x.quem] || {nome:'—'}).nome + (x.sub && PESSOA[x.t.instr] ? ` (cobre ${PESSOA[x.t.instr].nome})` : '');
+  const alunosTxt = x => x.t.aluno ? escapeH((alunoPor(S, x.t.aluno) || {nome:'aluno'}).nome) : (n => `${n} ${n === 1 ? 'aluno' : 'alunos'}`)(matriculadosNaTurma(S, x.t.id).length);
+  const linha = x => { const au = x.au, comecou = jaComecou(x.t, di), n = au && au.feita ? S.presencas.filter(p => p.s === x.sid).length : 0;
+    const est = x.cancelada ? `<span class="pill neu">${ic('calendar-x')}${di < HOJE_ISO || comecou ? 'Não teve aula' : 'Não vai ter aula'}</span>${pode(x) ? `<button class="btn ghost sm" data-act="voltarAula" data-v="${x.sid}">${ic('undo-2','sm')}Vai ter</button>` : ''}`
+      : au && au.feita ? `<button class="pill ok" data-act="chamada" data-v="${x.sid}" style="border:0;cursor:pointer">${ic('check')}${au.vazia ? 'Aula vazia' : n + (n === 1 ? ' presente' : ' presentes')}</button>`
+      : !pode(x) ? '' : comecou ? `<button class="btn ${pedeChamada(x.t) ? 'sol' : 'sec'} sm" data-act="chamada" data-v="${x.sid}">${ic('list-checks','sm')}Chamada</button>` : `<button class="btn ghost sm" data-act="cancelarAula" data-v="${x.sid}">${ic('calendar-x','sm')}Não vai ter</button>`;
+    return `<div class="li ag-li ${x.cancelada ? 'ag-canc' : ''}"><span class="ico-b" style="color:${(ATIV[x.t.atv] || {}).hex || 'var(--pri)'}">${ic((ATIV[x.t.atv] || {}).icon || 'calendar')}</span><div class="main-c" style="min-width:0"><span class="t"><span class="num">${x.t.h}</span> · ${escapeH(nomeTurma(x.t))}</span><span class="s">${escapeH(quemTxt(x))} · ${escapeH(x.t.sala || '')} · ${alunosTxt(x)}</span></div><div class="end">${est}</div></div>`; };
+  const nC = lista.filter(x => x.cancelada).length;
+  return `<div class="ag-dias" role="tablist" aria-label="Escolha o dia">${strip.map(d => `<button class="ag-dia ${d === di ? 'on' : ''}" data-act="gradeDia" data-v="${d}" aria-pressed="${d === di}"><span>${d === HOJE_ISO ? 'Hoje' : DIAS[pd(d).getDay()]}</span><b class="num">${d.slice(8)}</b></button>`).join('')}</div>
+    <div class="row wrap" style="justify-content:space-between;gap:8px;margin:10px 0 6px"><b>${DIAS_L[pd(di).getDay()]}, ${dataBR(di)}${di === HOJE_ISO ? ' · hoje' : ''}</b><label class="row small muted" style="gap:6px">Outro dia <input class="inp" type="date" style="height:36px;max-width:170px" value="${di}" data-act-in="gradeDia" aria-label="Outro dia"></label></div>
+    ${f ? `<div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div><div class="t">${escapeH(f.nome)}</div><div class="s">Dia sem aula para todo mundo.</div></div></div>`
+      : `<div class="list">${lista.map(linha).join('') || `<p class="small muted">${meu ? 'Você não tem aula neste dia.' : 'Nenhuma aula neste dia.'}</p>`}</div>`}
+    ${nC ? `<p class="tiny muted" style="margin-top:8px">${nC === 1 ? 'A aula riscada saiu' : `As ${nC} aulas riscadas saíram`} da agenda dos alunos e não ${nC === 1 ? 'conta' : 'contam'} como aula dada.</p>` : ''}
+    <p class="tiny muted" style="margin-top:6px">"Não vai ter" tira só a aula desse dia (as outras semanas continuam). Se o aluno não avisou e não veio, não tire: faça a chamada com "Ninguém veio".</p>`;
+}
 function vGrade(meu){
-  const dias = [1,2,3,4,5,6];
+  const dias = [1,2,3,4,5,6], porDia = UI.gradeVis === 'dia';
+  const seg = `<div class="seg" style="margin-bottom:12px">${[['semana','Semana'],['dia','Por dia']].map(([k, l]) => `<button class="${(porDia ? 'dia' : 'semana') === k ? 'on' : ''}" data-act="gradeVis" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (porDia) return `<div class="card"><div class="card-h"><div><h3>Agenda do dia</h3><span class="sub">${meu ? 'Suas aulas na data escolhida, com as particulares e as aulas especiais.' : 'Todas as aulas da data escolhida, com as particulares e as aulas especiais.'}</span></div></div>${seg}${vAgendaDia(meu)}</div>${meu ? '' : vPeriodos() + vFeriados()}`;
   return `<div class="card"><div class="card-h"><div><h3>Grade da semana</h3><span class="sub">${meu ? 'Suas aulas em destaque. Toque numa delas para ver a chamada ou pedir troca.' : 'Toque no lápis para mudar dia, hora, casa ou quem dá'}</span></div>${meu ? '' : `<div class="row wrap" style="gap:6px"><button class="btn ghost sm" data-act="casas">${ic('house','sm')}Casas</button><button class="btn sec sm" data-act="editarTurma" data-v="">${ic('plus','sm')}Novo horário</button></div>`}</div>
+    ${seg}
     <div class="week">${dias.map(d => `<div class="day"><h4 class="${HOJE.getDay()===d?'today':''}"><span>${DIAS[d]}</span></h4><div>${TURMAS.filter(t => t.dia === d && !t.periodo && (meu || !t.aluno)).sort((a,b)=>a.h.localeCompare(b.h)).map(t => { const mine = meu && t.instr === meu; const n = t.aluno ? 1 : matriculadosNaTurma(S,t.id).length;
       const slot = `<button class="slot ${meu ? (mine?'mine':'dim') : ''}" style="--c:${ATIV[t.atv].hex}" ${(!meu||mine)?`data-act="${meu?'minhaTurma':'verTurma'}" data-v="${t.id}"`:'tabindex="-1"'}><span class="tiny muted">${t.h} · ${escapeH(t.sala)}</span><b>${escapeH(nomeTurma(t))}</b><span class="tiny">${escapeH((PESSOA[t.instr] || {nome:'—'}).nome)} · ${n} ${n===1?'aluno':'alunos'}</span></button>`;
       return meu ? slot : `<div class="slot-w">${slot}<button class="slot-ed" data-act="editarTurma" data-v="${t.id}" aria-label="Editar ${escapeH(nomeTurma(t))} de ${DIAS[t.dia]} ${t.h}">${ic('pencil','sm')}</button></div>`; }).join('')}</div></div>`).join('')}</div>
@@ -379,7 +403,9 @@ function vChamadasAdmin(){
   const pessoas = [...new Set(todas.map(x => x.quem))].filter(id => PESSOA[id]).sort((a, b) => PESSOA[a].nome.localeCompare(PESSOA[b].nome));
   const fi = pessoas.includes(UI.chamInstr) ? UI.chamInstr : 'todas';
   const lista = todas.filter(x => fi === 'todas' || x.quem === fi);
-  const feitas = lista.filter(x => x.au && x.au.feita).reverse(), sem = lista.filter(x => !(x.au && x.au.feita)).reverse();
+  const canc = lista.filter(x => x.cancelada), dadas = lista.filter(x => !x.cancelada);
+  const feitas = lista.filter(x => x.cancelada || (x.au && x.au.feita)).reverse(), sem = dadas.filter(x => !(x.au && x.au.feita)).reverse();
+  const nFeitas = dadas.filter(x => x.au && x.au.feita).length;
   const pres = sid => S.presencas.filter(p => p.s === sid);
   const nPres = feitas.reduce((s, x) => s + pres(x.sid).length, 0);
   const quando = x => `${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} · ${x.t.h}`;
@@ -387,13 +413,14 @@ function vChamadasAdmin(){
   const quemDeu = x => PESSOA[x.quem] ? PESSOA[x.quem].nome + (x.sub && PESSOA[x.t.instr] ? ` (cobriu ${PESSOA[x.t.instr].nome})` : '') : '';
   const nomeDe = p => p.a ? ((alunoPor(S, p.a) || {}).nome || 'Aluno').split(' ')[0] : `${(p.nome || 'Visitante').split(' ')[0]} (${p.t === 'wellhub' ? 'Wellhub' : p.t === 'gogood' ? 'GoGood' : 'avulsa'})`;
   const linhaFeita = x => { const ps = pres(x.sid), n = ps.length;
+    if (x.cancelada) return `<button class="li tap" style="width:100%;text-align:left" data-act="chamada" data-v="${x.sid}">${icone(x)}<div class="main-c" style="min-width:0"><span class="t">${escapeH(nomeTurma(x.t))} · ${quando(x)}</span><span class="s">${escapeH(quemDeu(x))} · não teve aula (cancelada com aviso${x.au.cancPor ? ' por ' + escapeH(x.au.cancPor) : ''}). Não conta como aula dada.</span></div><span class="pill neu">${ic('calendar-x')}Não teve</span></button>`;
     return `<button class="li tap" style="width:100%;text-align:left" data-act="chamada" data-v="${x.sid}">${icone(x)}<div class="main-c" style="min-width:0"><span class="t">${escapeH(nomeTurma(x.t))} · ${quando(x)}</span><span class="s">${escapeH(quemDeu(x))} · ${x.au.vazia || !n ? 'aula vazia' : `${n} ${n === 1 ? 'presente' : 'presentes'}: ${escapeH(ps.map(nomeDe).join(', '))}`}</span></div><span class="pill ok">${ic('check')}${x.au.vazia || !n ? 'Vazia' : n}</span></button>`; };
   const linhaSem = x => `<div class="li cham">${icone(x)}<div class="main-c" style="min-width:0"><span class="t">${escapeH(nomeTurma(x.t))} · ${quando(x)}</span><span class="s">${escapeH(quemDeu(x))} · ${escapeH(x.t.sala || '')} · ainda sem chamada</span></div>${fechado ? '' : `<div class="end"><button class="btn sol sm" data-act="chamada" data-v="${x.sid}">${ic('list-checks','sm')}Fazer chamada</button></div>`}</div>`;
-  return `<div class="card"><div class="card-h"><div><h3>Chamadas</h3><span class="sub">Quem veio em cada aula. As instrutoras fazem a chamada pelo app; vocês acompanham aqui e, se precisar, fazem ou corrigem por elas.</span></div></div>
+  return `<div class="card"><div class="card-h"><div><h3>Chamadas</h3><span class="sub">Quem veio em cada aula. As instrutoras fazem a chamada pelo app; vocês acompanham aqui e, se precisar, fazem ou corrigem por elas. Particular de yoga não fica pendente aqui: quando não acontece, marca-se "Não teve aula".</span></div></div>
     ${meses.length > 1 ? `<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${meses.map(m => `<button class="chip ${m === mes ? 'on' : ''}" data-act="chamMes" data-v="${m}">${nomeMes(m)}</button>`).join('')}</div>` : ''}
     ${pessoas.length > 1 ? `<div class="chips" style="flex-wrap:wrap;margin-bottom:12px"><button class="chip ${fi === 'todas' ? 'on' : ''}" data-act="chamInstr" data-v="todas">Todas</button>${pessoas.map(id => `<button class="chip ${fi === id ? 'on' : ''}" data-act="chamInstr" data-v="${id}">${escapeH(PESSOA[id].nome)}</button>`).join('')}</div>` : ''}
     <div class="cham-nums">
-      <div class="stat"><span class="k">${ic('list-checks','sm')}Feitas</span><span class="v">${feitas.length}</span><span class="d">de ${lista.length} aulas até hoje</span></div>
+      <div class="stat"><span class="k">${ic('list-checks','sm')}Feitas</span><span class="v">${nFeitas}</span><span class="d">de ${dadas.length} aulas até hoje${canc.length ? ` · ${canc.length} não ${canc.length === 1 ? 'teve' : 'tiveram'}` : ''}</span></div>
       <div class="stat"><span class="k">${ic('users','sm')}Presenças</span><span class="v">${nPres}</span><span class="d">alunos, avulsas e plataformas</span></div>
       <div class="stat"><span class="k">${ic('clock','sm')}Sem chamada</span><span class="v" style="color:${sem.length ? 'var(--warn)' : 'var(--ok)'}">${sem.length}</span><span class="d">${sem.length ? 'aulas para fazer' : 'tudo em dia'}</span></div>
     </div>
@@ -413,7 +440,7 @@ function folhaAluno(aid, modo='admin'){
   <div class="stack">
     <div class="row wrap">${pillFreq(f)}<span class="sp"></span><span class="small muted">${pres.length} aulas desde agosto</span></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Presença nas últimas 12 semanas</div>${pontosSemanas(aid, 12)}</div>
-    <div class="list">${(modo === 'admin' ? a.mats : matsVisiveis(a, UI.who.instrutor)).map(m => { const st = statusPagamento(S,a,m); return `<div class="li"><span class="ico-b" style="color:${ATIV[m.atv].hex}">${ic(ATIV[m.atv].icon)}</span><div class="main-c"><span class="t">${nomePlano(m)}${m.instr?` com ${PESSOA[m.instr].nome}`:''}</span><span class="s">${m.turmas.map(t => TURMA[t] ? `${DIAS[TURMA[t].dia]} ${TURMA[t].h}` : '').join(', ')}${modo==='admin'?` · ${brl(valorMat(S,m))}${m.ajuste ? ` <b style="color:var(--pri)">(${m.ajuste.tipo === 'pct' ? m.ajuste.v + '% de desconto' : 'valor próprio'}${m.ajuste.motivo ? ': ' + escapeH(m.ajuste.motivo) : ''})</b>` : ''} · vence dia ${m.venc}`:''}</span></div>${modo==='admin'?`<div class="end">${pillPag(st.st)}<button class="btn ghost sm" data-act="editarMat" data-v="${a.id}" data-x="${m.id}">${ic('pencil','sm')}Editar</button>${ehPlataforma(m.plano) ? '' : `<button class="btn ghost sm" data-act="ajusteMat" data-v="${m.id}">${ic('percent','sm')}Ajustar valor</button>`}</div>`:''}</div>`; }).join('')}</div>
+    <div class="list">${(modo === 'admin' ? a.mats : matsVisiveis(a, UI.who.instrutor)).map(m => { const st = statusPagamento(S,a,m); return `<div class="li"><span class="ico-b" style="color:${ATIV[m.atv].hex}">${ic(ATIV[m.atv].icon)}</span><div class="main-c"><span class="t">${nomePlano(m)}${m.instr?` com ${PESSOA[m.instr].nome}`:''}</span><span class="s">${(ts => ts.length ? ts.map(t => `${DIAS[TURMA[t].dia]} ${TURMA[t].h}`).join(', ') : combinado(m.atv) ? 'horário a combinar' : '<b style="color:var(--warn)">sem horário escolhido</b>')(turmasDaMat(m).filter(t => TURMA[t]))}${modo==='admin'?` · ${brl(valorMat(S,m))}${m.ajuste ? ` <b style="color:var(--pri)">(${m.ajuste.tipo === 'pct' ? m.ajuste.v + '% de desconto' : 'valor próprio'}${m.ajuste.motivo ? ': ' + escapeH(m.ajuste.motivo) : ''})</b>` : ''} · vence dia ${m.venc}`:''}</span></div>${modo==='admin'?`<div class="end">${pillPag(st.st)}<button class="btn ghost sm" data-act="editarMat" data-v="${a.id}" data-x="${m.id}">${ic('pencil','sm')}Editar</button>${ehPlataforma(m.plano) ? '' : `<button class="btn ghost sm" data-act="ajusteMat" data-v="${m.id}">${ic('percent','sm')}Ajustar valor</button>`}</div>`:''}</div>`; }).join('')}</div>
     ${modo==='admin' ? `<div class="row wrap"><button class="btn sec sm" data-act="editarAluno" data-v="${a.id}">${ic('pencil','sm')}Editar cadastro</button><button class="btn ghost sm" data-act="editarMat" data-v="${a.id}" data-x="">${ic('plus','sm')}Outra atividade</button></div>` : ''}
     ${blocoFicha(a, modo)}
     <div class="row wrap"><span class="small muted">Telefone</span><b class="num">${a.tel}</b><button class="btn ghost sm" data-act="copiar" data-v="${a.tel}">${ic('copy','sm')}Copiar</button>${f.st !== 'ok' ? `<button class="btn sec sm" data-act="saudade" data-v="${a.id}">${ic('heart','sm')}Mensagem de saudade</button>` : ''}</div>
