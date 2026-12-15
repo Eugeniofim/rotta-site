@@ -372,7 +372,7 @@ const ACT = {
   sair:() => { fecharFolha(); UI.pilha = []; if (VALENDO && nuvemLigada()){ const r = papelPainel(SESSAO.papel); UI.who[r] = SESSAO.quem; ir(r, NAV[r][0][0]); return; } UI.role = null; history.replaceState(null,'',location.pathname); render(); scrollTo({top:0}); },
   reset:() => { restaurarBases(); S = semear(); ligarFornecedores(); ligarAtividades(); ligarEquipe(); salvar(); UI.cart = {}; fecharFolha(); render(); avisar('Demonstração recomeçada'); },
   fechar:() => fecharFolha(),
-  ir:(d) => { const [r,t] = d.v.split('-'); if (t === 'confirmar'){ UI.mensVis = 'alunos'; UI.mensSt = 'analise'; UI.mensAtv = 'todas'; ir(null,'mensalidades'); return; } if (t === 'alunos'){ UI.escolaVis = 'alunos'; ir(null,'escola'); return; } if (t === 'mais'){ UI.escolaVis = 'subs'; ir(null,'escola'); return; } if (d.sub) UI.lojaVis = d.sub; if (t === 'mensalidades'){ UI.mensVis = 'alunos'; UI.mensSt = 'atrasado'; } ir(null, t); },
+  ir:(d) => { const [r,t] = d.v.split('-'); if (t === 'confirmar'){ UI.mensVis = 'alunos'; UI.mensSt = 'analise'; UI.mensAtv = 'todas'; ir(null,'mensalidades'); return; } if (t === 'alunos'){ UI.escolaVis = 'alunos'; ir(null,'escola'); return; } if (t === 'mais' || t === 'trocas'){ UI.escolaVis = 'subs'; ir(null,'escola'); return; } if (t === 'chamadas'){ UI.escolaVis = 'chamadas'; ir(null,'escola'); return; } if (d.sub) UI.lojaVis = d.sub; if (t === 'mensalidades'){ UI.mensVis = 'alunos'; UI.mensSt = 'atrasado'; } ir(null, t); },
   copiar:(d) => { const ok = () => avisar('Copiado'); try{ navigator.clipboard.writeText(d.v).then(ok, () => avisar(d.v,'copy')); }catch(e){ avisar(d.v,'copy'); } },
   opt:(d, el) => {
     $$(`.opt[data-grp="${d.grp}"]`).forEach(o => o.classList.toggle('on', o === el));
@@ -415,6 +415,8 @@ const ACT = {
     salvar(); reRender(); avisar(`${a.nome.split(' ')[0]} vai receber o aviso de que o pagamento não apareceu`, 'bell'); },
   pagarEquipe:(d) => { S.repEquipe.push({id:'re'+novoId(), p:d.v, mes:d.mes, d:HOJE_ISO}); salvar(); reRender(); avisar(`Repasse de ${PESSOA[d.v].nome} marcado como pago`); },
   escolaVis:(d) => { UI.escolaVis = d.v; reRender(); },
+  chamMes:(d) => { UI.chamMes = d.v; reRender(); },
+  chamInstr:(d) => { UI.chamInstr = d.v; reRender(); },
   escAtv:(d) => { UI.escAtv = d.v; reRender(); },
   verAluno:(d) => folhaAluno(d.v, 'admin'),
   verAlunoI:(d) => folhaAluno(d.v, 'instrutor'),
@@ -658,14 +660,14 @@ const ACT = {
 /* cliques */
 /* ---------- voltar para a tela anterior (setinha no topo e o "voltar" do celular) ---------- */
 UI.pilha = [];
-const ACTS_TELA = ['tab','ir','role','mensVis','mensSt','mensAtv','escolaVis','balVis','balMes','lojaVis','divVis','alunoAtv','meuMes','instrFiltro','catFoco'];
-const fotoTela = () => JSON.stringify({role:UI.role, tab:UI.role ? UI.tab[UI.role] : null, mensVis:UI.mensVis, mensSt:UI.mensSt, mensAtv:UI.mensAtv, escolaVis:UI.escolaVis, balVis:UI.balVis, balMes:UI.balMes, lojaVis:UI.lojaVis, div:UI.div && UI.div.vis, alunoAtv:UI.alunoAtv, meuMes:UI.meuMes, instrFiltro:UI.instrFiltro, catFoco:UI.catFoco});
+const ACTS_TELA = ['tab','ir','role','mensVis','mensSt','mensAtv','escolaVis','chamMes','chamInstr','balVis','balMes','lojaVis','divVis','alunoAtv','meuMes','instrFiltro','catFoco'];
+const fotoTela = () => JSON.stringify({role:UI.role, tab:UI.role ? UI.tab[UI.role] : null, mensVis:UI.mensVis, mensSt:UI.mensSt, mensAtv:UI.mensAtv, escolaVis:UI.escolaVis, chamMes:UI.chamMes, chamInstr:UI.chamInstr, balVis:UI.balVis, balMes:UI.balMes, lojaVis:UI.lojaVis, div:UI.div && UI.div.vis, alunoAtv:UI.alunoAtv, meuMes:UI.meuMes, instrFiltro:UI.instrFiltro, catFoco:UI.catFoco});
 function voltarTela(){
   const f = UI.pilha.pop(); if (!f) return false;
   const yVolta = (UI.pilhaY || []).pop() || 0;
   const o = JSON.parse(f);
   if (!o.role){ UI.role = null; } else { UI.role = o.role; UI.tab[o.role] = o.tab; }
-  Object.assign(UI, {mensVis:o.mensVis, mensSt:o.mensSt, mensAtv:o.mensAtv, escolaVis:o.escolaVis, balVis:o.balVis, balMes:o.balMes, lojaVis:o.lojaVis, alunoAtv:o.alunoAtv, meuMes:o.meuMes, instrFiltro:o.instrFiltro, catFoco:o.catFoco});
+  Object.assign(UI, {mensVis:o.mensVis, mensSt:o.mensSt, mensAtv:o.mensAtv, escolaVis:o.escolaVis, chamMes:o.chamMes, chamInstr:o.chamInstr, balVis:o.balVis, balMes:o.balMes, lojaVis:o.lojaVis, alunoAtv:o.alunoAtv, meuMes:o.meuMes, instrFiltro:o.instrFiltro, catFoco:o.catFoco});
   if (UI.div) UI.div.vis = o.div;
   const h = UI.role ? `${UI.role}-${UI.tab[UI.role]}` : '';
   history.replaceState({anv:UI.pilha.length}, '', h ? '#' + h : location.pathname);

@@ -438,6 +438,14 @@ function chamadasPorFazer(S, pid){
   }
   return out;
 }
+/* todas as aulas do mês que já deviam ter chamada (desde que a chamada passou a valer), com ou sem chamada.
+   Chamada gravada de aula que depois saiu da grade continua contando. */
+function aulasDoMesAteHoje(S, mes){
+  const out = [], ini = mes + '-01' < CHAMADA_DESDE ? CHAMADA_DESDE : mes + '-01', fim = fimDoMes(mes) < HOJE_ISO ? fimDoMes(mes) : HOJE_ISO;
+  for (let d = pd(ini); iso(d) <= fim; d = addD(d, 1)){ const di = iso(d); aulasDoDia(S, di).forEach(x => { if (jaComecou(x.t, di)) out.push(x); }); }
+  Object.values(S.aulas).forEach(au => { if (au.feita && mesDe(au.d) === mes && TURMA[au.turma] && !out.some(x => x.sid === au.id)) out.push({t:TURMA[au.turma], d:au.d, sid:au.id, au, quem:au.instr || TURMA[au.turma].instr, sub:!!au.sub}); });
+  return out.sort((a, b) => (a.d + a.t.h).localeCompare(b.d + b.t.h));
+}
 function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.turmas.includes(tid) && m.status === 'ativo')); }
 
 /* ---------- receitas por atividade no mês ---------- */
@@ -591,9 +599,9 @@ function alertasAdmin(S){
   const fiado = S.fiado.filter(f => !f.pago);
   if (fiado.length) A.push({cls:'pri', icon:'receipt', t:`${brl(fiado.reduce((s,f) => s+f.valor,0))} a receber da lojinha`, s:`${fiado.length} compras fiadas ou parceladas`, go:'admin-lojinha', sub:'receber'});
   const subs = S.subs.filter(s => s.status === 'aberto');
-  if (subs.length) A.push({cls:'warn', icon:'repeat', t:`${subs.length} pedido de substituição sem resposta`, s:subs.map(s => `${PESSOA[s.de].nome} · ${nomeTurma(TURMA[s.turma])} ${DIAS[pd(s.d).getDay()]} ${dataBR(s.d)}`).join(' · '), go:'admin-mais'});
+  if (subs.length) A.push({cls:'warn', icon:'repeat', t:`${subs.length} pedido de substituição sem resposta`, s:subs.map(s => `${PESSOA[s.de].nome} · ${nomeTurma(TURMA[s.turma])} ${DIAS[pd(s.d).getDay()]} ${dataBR(s.d)}`).join(' · '), go:'admin-trocas'});
   const pend = chamadasPorFazer(S);
-  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} ${pend.length === 1 ? 'chamada' : 'chamadas'} por fazer`, s:pend.map(x => `${nomeTurma(x.t)} ${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} ${x.t.h} · ${PESSOA[x.quem] ? PESSOA[x.quem].nome : ''}`).join(' · '), go:'admin-mais'});
+  if (pend.length) A.push({cls:'pri', icon:'list-checks', t:`${pend.length} ${pend.length === 1 ? 'chamada' : 'chamadas'} por fazer`, s:pend.map(x => `${nomeTurma(x.t)} ${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} ${x.t.h} · ${PESSOA[x.quem] ? PESSOA[x.quem].nome : ''}`).join(' · '), go:'admin-chamadas'});
   return A;
 }
 /* ---------- formação ---------- */

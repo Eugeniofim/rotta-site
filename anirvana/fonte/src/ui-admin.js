@@ -19,12 +19,12 @@ function vAdminInicio(){
   let devidos = 0, pagos = 0;
   S.alunos.forEach(a => a.mats.forEach(m => { if (m.status !== 'ativo' || a.desde > HOJE_ISO || saiu(a)) return; devidos++; if (statusPagamento(S,a,m).st === 'pago') pagos++; }));
   const contas = contasDoMes(S, MES_ATUAL), cPagas = contas.filter(c => c.pago).length;
-  const aulasMes = Object.values(S.aulas).filter(a => mesDe(a.d) === MES_ATUAL), feitas = aulasMes.filter(a => a.feita).length;
+  const aulasMes = aulasDoMesAteHoje(S, MES_ATUAL), feitas = aulasMes.filter(x => x.au && x.au.feita).length;   /* da grade: aula que já começou conta, com ou sem chamada */
   const diasFalta = diasEntre(HOJE, pd(fimDoMes(MES_ATUAL)));
   const arcos = [
     {lab:'Mensalidades recebidas', val:`${pagos} de ${devidos}`, pct:pagos/devidos},
     {lab:'Contas do mês pagas', val:`${cPagas} de ${contas.length}`, pct:cPagas/contas.length},
-    {lab:'Chamadas feitas', val:`${feitas} de ${aulasMes.length}`, pct:feitas/aulasMes.length},
+    {lab:'Chamadas feitas', val:`${feitas} de ${aulasMes.length}`, pct:aulasMes.length ? feitas/aulasMes.length : 0},
   ];
   const alertas = alertasAdmin(S);
   const rep = repassesEquipe(S, MES_ATUAL).reduce((s,r) => s + r.total, 0) + saldoFornecedores(S).reduce((s,f) => s + Math.max(0,f.saldo), 0);
@@ -286,9 +286,9 @@ function vRegras(){
 /* ---------- ESCOLA: alunos, horários, equipe, substituições ---------- */
 function vEscola(){
   return `
-  <div class="pagehead"><div><h1>Escola</h1><p>Alunos, horários, equipe e trocas de aula.</p></div>
-    <div class="row wrap"><div class="seg">${[['alunos','Alunos'],['horarios','Horários'],['equipe','Equipe'],['subs','Trocas']].map(([k,l]) => `<button class="${UI.escolaVis===k?'on':''}" data-act="escolaVis" data-v="${k}">${l}</button>`).join('')}</div>${UI.escolaVis==='alunos'?`<button class="btn pri" data-act="novoAluno">${ic('user-plus')}Novo aluno</button>`:''}</div></div>
-  ${UI.escolaVis === 'horarios' ? vGrade(null) : UI.escolaVis === 'equipe' ? vEquipe() : UI.escolaVis === 'subs' ? vSubsAdmin() : vEscolaAlunos()}`;
+  <div class="pagehead"><div><h1>Escola</h1><p>Alunos, horários, chamadas, equipe e trocas de aula.</p></div>
+    <div class="row wrap"><div class="seg">${[['alunos','Alunos'],['horarios','Horários'],['chamadas','Chamadas'],['equipe','Equipe'],['subs','Trocas']].map(([k,l]) => `<button class="${UI.escolaVis===k?'on':''}" data-act="escolaVis" data-v="${k}">${l}</button>`).join('')}</div>${UI.escolaVis==='alunos'?`<button class="btn pri" data-act="novoAluno">${ic('user-plus')}Novo aluno</button>`:''}</div></div>
+  ${UI.escolaVis === 'horarios' ? vGrade(null) : UI.escolaVis === 'chamadas' ? vChamadasAdmin() : UI.escolaVis === 'equipe' ? vEquipe() : UI.escolaVis === 'subs' ? vSubsAdmin() : vEscolaAlunos()}`;
 }
 function vEscolaAlunos(){
   const q = UI.busca.trim().toLowerCase();
@@ -368,7 +368,40 @@ function vSubsAdmin(){
   return `<div class="card"><div class="card-h"><div><h3>Pedidos de troca de aula</h3><span class="sub">As instrutoras pedem e aceitam pelo app; vocês só acompanham</span></div></div>
   <div class="list">${S.subs.slice().reverse().map(s => `<div class="li"><span class="ico-b">${ic('repeat')}</span><div class="main-c"><span class="t">${nomeTurma(TURMA[s.turma])} · ${DIAS[pd(s.d).getDay()]} ${dataBR(s.d)} ${TURMA[s.turma].h}</span><span class="s">${PESSOA[s.de].nome} pediu${s.para?` · ${PESSOA[s.para].nome} assume`:''} · "${escapeH(s.motivo)}"</span></div>${s.status==='aberto'?'<span class="pill warn">Aguardando</span>':s.status==='aceito'?`<span class="pill ok">${ic('check')}Coberta</span>`:'<span class="pill neu">Cancelado</span>'}</div>`).join('') || '<p class="muted">Nenhum pedido.</p>'}</div>
   <h3 style="font-size:15px;margin:16px 0 6px">Trocas que já aconteceram</h3>
-  <div class="list">${Object.values(S.aulas).filter(a => a.sub).map(a => `<div class="li"><span class="ico-b">${ic('check')}</span><div class="main-c"><span class="t">${nomeTurma(TURMA[a.turma])} · ${dataBR(a.d)}</span><span class="s">${PESSOA[a.instr].nome} cobriu ${PESSOA[TURMA[a.turma].instr].nome}. A aula conta para quem deu.</span></div></div>`).join('')}</div></div>`;
+  <div class="list">${Object.values(S.aulas).filter(a => a.sub).map(a => `<div class="li"><span class="ico-b">${ic('check')}</span><div class="main-c"><span class="t">${nomeTurma(TURMA[a.turma])} · ${dataBR(a.d)}</span><span class="s">${PESSOA[a.instr].nome} cobriu ${PESSOA[TURMA[a.turma].instr].nome}. A aula conta para quem deu.</span></div></div>`).join('') || '<p class="muted">Nenhuma troca ainda.</p>'}</div></div>`;
+}
+
+/* chamadas: o que já foi feito (quem veio) e o que ficou por fazer, mês a mês */
+function vChamadasAdmin(){
+  const meses = [...new Set([MES_ATUAL, ...Object.values(S.aulas).filter(a => a.feita).map(a => mesDe(a.d))])].filter(m => m <= MES_ATUAL).sort().reverse().slice(0, 6);
+  const mes = meses.includes(UI.chamMes) ? UI.chamMes : MES_ATUAL, fechado = (S.fechados || {})[mes];
+  const todas = aulasDoMesAteHoje(S, mes);
+  const pessoas = [...new Set(todas.map(x => x.quem))].filter(id => PESSOA[id]).sort((a, b) => PESSOA[a].nome.localeCompare(PESSOA[b].nome));
+  const fi = pessoas.includes(UI.chamInstr) ? UI.chamInstr : 'todas';
+  const lista = todas.filter(x => fi === 'todas' || x.quem === fi);
+  const feitas = lista.filter(x => x.au && x.au.feita).reverse(), sem = lista.filter(x => !(x.au && x.au.feita)).reverse();
+  const pres = sid => S.presencas.filter(p => p.s === sid);
+  const nPres = feitas.reduce((s, x) => s + pres(x.sid).length, 0);
+  const quando = x => `${x.d === HOJE_ISO ? 'hoje' : DIAS[pd(x.d).getDay()] + ' ' + dataBR(x.d)} · ${x.t.h}`;
+  const icone = x => `<span class="ico-b" style="color:${(ATIV[x.t.atv] || {}).hex || 'var(--pri)'}">${ic((ATIV[x.t.atv] || {}).icon || 'calendar')}</span>`;
+  const quemDeu = x => PESSOA[x.quem] ? PESSOA[x.quem].nome + (x.sub && PESSOA[x.t.instr] ? ` (cobriu ${PESSOA[x.t.instr].nome})` : '') : '';
+  const nomeDe = p => p.a ? ((alunoPor(S, p.a) || {}).nome || 'Aluno').split(' ')[0] : `${(p.nome || 'Visitante').split(' ')[0]} (${p.t === 'wellhub' ? 'Wellhub' : p.t === 'gogood' ? 'GoGood' : 'avulsa'})`;
+  const linhaFeita = x => { const ps = pres(x.sid), n = ps.length;
+    return `<button class="li tap" style="width:100%;text-align:left" data-act="chamada" data-v="${x.sid}">${icone(x)}<div class="main-c" style="min-width:0"><span class="t">${escapeH(nomeTurma(x.t))} · ${quando(x)}</span><span class="s">${escapeH(quemDeu(x))} · ${x.au.vazia || !n ? 'aula vazia' : `${n} ${n === 1 ? 'presente' : 'presentes'}: ${escapeH(ps.map(nomeDe).join(', '))}`}</span></div><span class="pill ok">${ic('check')}${x.au.vazia || !n ? 'Vazia' : n}</span></button>`; };
+  const linhaSem = x => `<div class="li cham">${icone(x)}<div class="main-c" style="min-width:0"><span class="t">${escapeH(nomeTurma(x.t))} · ${quando(x)}</span><span class="s">${escapeH(quemDeu(x))} · ${escapeH(x.t.sala || '')} · ainda sem chamada</span></div>${fechado ? '' : `<div class="end"><button class="btn sol sm" data-act="chamada" data-v="${x.sid}">${ic('list-checks','sm')}Fazer chamada</button></div>`}</div>`;
+  return `<div class="card"><div class="card-h"><div><h3>Chamadas</h3><span class="sub">Quem veio em cada aula. As instrutoras fazem a chamada pelo app; vocês acompanham aqui e, se precisar, fazem ou corrigem por elas.</span></div></div>
+    ${meses.length > 1 ? `<div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${meses.map(m => `<button class="chip ${m === mes ? 'on' : ''}" data-act="chamMes" data-v="${m}">${nomeMes(m)}</button>`).join('')}</div>` : ''}
+    ${pessoas.length > 1 ? `<div class="chips" style="flex-wrap:wrap;margin-bottom:12px"><button class="chip ${fi === 'todas' ? 'on' : ''}" data-act="chamInstr" data-v="todas">Todas</button>${pessoas.map(id => `<button class="chip ${fi === id ? 'on' : ''}" data-act="chamInstr" data-v="${id}">${escapeH(PESSOA[id].nome)}</button>`).join('')}</div>` : ''}
+    <div class="cham-nums">
+      <div class="stat"><span class="k">${ic('list-checks','sm')}Feitas</span><span class="v">${feitas.length}</span><span class="d">de ${lista.length} aulas até hoje</span></div>
+      <div class="stat"><span class="k">${ic('users','sm')}Presenças</span><span class="v">${nPres}</span><span class="d">alunos, avulsas e plataformas</span></div>
+      <div class="stat"><span class="k">${ic('clock','sm')}Sem chamada</span><span class="v" style="color:${sem.length ? 'var(--warn)' : 'var(--ok)'}">${sem.length}</span><span class="d">${sem.length ? 'aulas para fazer' : 'tudo em dia'}</span></div>
+    </div>
+    ${sem.length ? `<div class="eyebrow" style="margin:4px 0 6px">Sem chamada</div><div class="list" id="chamSem">${sem.map(linhaSem).join('')}</div>` : ''}
+    <div class="eyebrow" style="margin:16px 0 6px">Feitas · toque para ver ou corrigir</div>
+    <div class="list" id="chamFeitas">${feitas.map(linhaFeita).join('') || '<p class="muted">Nenhuma chamada neste mês ainda.</p>'}</div>
+    ${fechado ? `<p class="small muted" style="margin-top:10px">${nomeMes(mes)} já foi fechado: dá para ver, mas não para mudar.</p>` : ''}
+  </div>`;
 }
 
 /* ficha do aluno */

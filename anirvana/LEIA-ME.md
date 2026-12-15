@@ -224,3 +224,22 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
   - Funções `atvDaAula` e `quemDeuAula`, usadas por `receitaMes` e `fechamentoYoga`.
 
 - Teste: `fonte/teste-visitante-meditacao-v26.js` (14). Usa a grade real e alunos inventados, com relógio na terça 08/12 20:45.
+
+
+## v27 — a administração vê as chamadas (Escola → Chamadas)
+
+**Pedido da Dessa (vídeo de 08/12):** ela não achava onde ver as chamadas. Só aparecia "1 chamada por fazer" em "O que pede atenção" e, ao tocar, o app abria Escola → Trocas. Ela sugeriu uma parte de chamadas dentro de Escola.
+
+**Como ficou:**
+- **Escola → Chamadas** (nova aba, entre Horários e Equipe):
+  - Escolha do mês (só aparece quando há mais de um) e da instrutora (Todas, Ana Julia, Kamala…).
+  - Três números: chamadas feitas (de quantas aulas até hoje), presenças e aulas sem chamada.
+  - **Sem chamada:** as aulas da grade que já começaram e não têm chamada, desde que a chamada passou a valer (08/12). Cada uma tem **Fazer chamada**: a administração pode fazer por quem esqueceu, e a aula fica gravada como dada por quem dá a aula (conta no repasse dela, não no da administração).
+  - **Feitas:** quem deu a aula (e quem ela cobriu, se foi troca) e quem veio, pelo primeiro nome. Avulsa, Wellhub e GoGood aparecem marcados. Tocar abre a chamada para ver ou corrigir.
+  - Mês fechado: dá para ver, não para mudar.
+- **O alerta "N chamadas por fazer"** agora leva para Escola → Chamadas. O de "pedido de substituição" continua levando para Trocas.
+- **Arco "Chamadas feitas" no Início:** antes contava só as aulas que já tinham chamada, então dava sempre "7 de 7". Agora conta as aulas da grade que já começaram neste mês (`aulasDoMesAteHoje` em `engine.js`).
+- **Trocas:** quando ainda não houve troca, aparece "Nenhuma troca ainda." embaixo de "Trocas que já aconteceram" (antes o título ficava solto).
+- No celular, os três números ficam numa linha e o botão "Fazer chamada" desce para baixo do nome da aula.
+
+- Teste: `fonte/teste-chamadas-admin-v27.js` (12). Usa a grade real (sem alunos e sem as chamadas) e alunos inventados: a Kamala faz uma chamada na terça 08/12 e a Dessa abre na terça 15/12 13:30.
