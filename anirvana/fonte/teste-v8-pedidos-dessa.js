@@ -126,10 +126,12 @@ const conf = (c, m) => (c ? ok : falhas).push(m);
   conf(/Yoga particular/.test(rg) && /Wellhub \(por aula\)/.test(rg) && /GoGood \(por aula\)/.test(rg) && /Link do cartão/.test(rg), 'Regras: particular, Wellhub 25,50, GoGood 27,00, link do cartão');
   conf(await p.evaluate(() => S.regras.planos.wellhub === 25.5 && S.regras.planos.gogood === 27), 'valores Wellhub e GoGood');
   conf(/todo dia 15 sai o backup do mês anterior/.test(rg) && /15\/11/.test(rg), 'backup todo dia 15 (próximo 15/11)');
-  await clicar('[data-act=driveConectar]'); await clicar('[data-act=driveOk]');
-  conf(/Google Drive conectado/.test(await p.textContent('#root')), 'Google Drive conectado');
-  await clicar('[data-act=driveEnviar]');
-  conf(await p.evaluate(() => !!S.config.drive.ultimo && S.backups.some(x => x.drive)), 'enviar agora para o Drive');
+  /* v32: o "conectar o Drive" era só demonstração; agora "Salvar no Drive" gera o Excel de verdade e abre o compartilhar/baixa */
+  conf(/Guardar no Google Drive/.test(await p.textContent('#root')) && !(await p.$('[data-act=driveConectar]')), 'Drive: sem o "conectar" de mentira');
+  const nbk = await p.evaluate(() => (S.backups || []).length);
+  await clicar('[data-act=driveEnviar]'); await p.waitForTimeout(500);
+  conf(await p.evaluate(n => (S.backups || []).length === n + 1, nbk), 'Salvar no Drive gera o backup');
+  await p.evaluate(() => fecharFolha());
   await shot('10-backup-drive');
   await p.evaluate(() => { UI.mensVis = 'alunos'; UI.mensSt = 'plataforma'; ir('admin','mensalidades'); }); await p.waitForTimeout(200);
   conf(/Tiago Melo/.test(await p.textContent('#root')) && /Wellhub e GoGood/.test(await p.textContent('#root')), 'Mensalidades: filtro Wellhub e GoGood');

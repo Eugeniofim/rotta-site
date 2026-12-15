@@ -101,7 +101,7 @@ function vFormacaoAluno(a){
     </div>
     <div class="eyebrow" style="margin:16px 0 6px">Mentores</div>
     <div class="grid g2">${FORMACAO.mentores.map(m => `<div class="li">${av(m.nome)}<div class="main-c"><span class="t">${m.nome}</span><span class="s">${m.bio}</span></div></div>`).join('')}</div>
-    ${f ? '' : `<div class="row wrap" style="margin-top:16px"><button class="btn sol" data-act="formacaoInteresse">${ic('graduation-cap')}Quero saber da próxima turma</button></div>`}
+    ${f ? '' : `<div class="row wrap" style="margin-top:16px">${(S.pedidos || []).some(p => p.a === UI.who.aluno && p.tipo === 'formacao' && p.estado === 'novo') ? `<span class="pill ok">${ic('check')}Pedido enviado: a administração te avisa</span>` : `<button class="btn sol" data-act="formacaoInteresse">${ic('graduation-cap')}Quero saber da próxima turma</button>`}</div>`}
   </div>`;
 }
 function vEventos(a){
@@ -155,7 +155,7 @@ function vAlunoAulas(){
   return `<div class="pagehead"><div><h1>Aulas</h1><p>Seus próximos horários. Confirme presença com um toque.</p></div><button class="btn sec sm" data-act="gradeAluno">${ic('calendar-days','sm')}Grade da semana</button></div>
   <div class="split">
     <div class="card">${Object.entries(grupos).map(([d, xs]) => `<div style="margin-bottom:8px"><div class="eyebrow" style="margin:6px 0">${d===HOJE_ISO?'Hoje':DIAS_L[pd(d).getDay()]} · ${dataBR(d)}</div>${xs.map(x => { const v = vouDe(S, x.sid, a.id); if (x.cancelada) return `<div class="li ag-canc"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic('calendar-x')}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div><span class="pill neu" style="text-decoration:none">Não vai ter aula</span></div>`; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome}${x.instr!==x.t.instr?' (substituindo)':''} · ${x.t.sala}${eraTxt(x.t) ? ` · <b>mudou: era ${eraTxt(x.t)}</b>` : ''}</span></div>${v===true?`<span class="pill ok">${ic('check')}Vou</span>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button>`}</div>`; }).join('')}</div>`).join('')}</div>
-    ${outras.length ? `<div class="card"><div class="card-h"><div><h3>Outros horários de yoga</h3><span class="sub">Faltou na sua turma? Faça reposição em outra.</span></div></div><div class="list">${outras.map(t => `<div class="li"><span class="ico-b">${ic('sun')}</span><div class="main-c"><span class="t">${DIAS_L[t.dia]} · ${t.h}${t.nome?' · '+t.nome:''}</span><span class="s">${PESSOA[t.instr].nome} · ${t.sala}</span></div><button class="btn ghost sm" data-act="reposicao" data-v="${t.id}">Repor aqui</button></div>`).join('')}</div></div>` : ''}
+    ${outras.length ? `<div class="card"><div class="card-h"><div><h3>Outros horários de yoga</h3><span class="sub">Faltou na sua turma? Faça reposição em outra.</span></div></div><div class="list">${outras.map(t => `<div class="li"><span class="ico-b">${ic('sun')}</span><div class="main-c"><span class="t">${DIAS_L[t.dia]} · ${t.h}${t.nome?' · '+t.nome:''}</span><span class="s">${PESSOA[t.instr].nome} · ${t.sala}</span></div>${(dm => dm ? `<span class="pill ok">${ic('check')}Vou ${dataBR(dm)}</span>` : `<button class="btn ghost sm" data-act="reposicao" data-v="${t.id}">Repor aqui</button>`)(repoMarcada(t, a.id))}</div>`).join('')}</div></div>` : ''}
   </div>`;
 }
 function vAlunoPlano(){
@@ -183,6 +183,7 @@ function cardMeusDados(a){
   return `<div class="card"><div class="card-h"><div><h3>Seus dados</h3><span class="sub">Você decide. Dá para mudar quando quiser (LGPD).</span></div></div>
     <div class="list">${linha('whatsapp','Avisos pelo WhatsApp','Lembretes de aula e de pagamento')}${linha('imagem','Fotos nas redes do Espaço','Só com o seu sim, e você pode tirar depois')}</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn sec sm" data-act="lgpd" data-v="copia">${ic('copy','sm')}Pedir cópia dos meus dados</button><button class="btn ghost sm" data-act="lgpd" data-v="excluir">Pedir para apagar meus dados</button></div>
+    ${(S.pedidos || []).filter(p => p.a === a.id && p.estado === 'novo' && String(p.tipo).startsWith('lgpd')).map(p => `<p class="small" style="margin-top:8px">${ic('check','sm')} ${p.tipo === 'lgpd-copia' ? 'Cópia dos dados pedida' : 'Pedido para apagar os dados enviado'} em ${dataBR(p.d)}. A administração responde.</p>`).join('')}
     <p class="tiny muted" style="margin-top:8px">Dúvidas sobre seus dados: ${ESPACO.email}. Pagamentos e presenças ficam guardados pelo prazo da lei fiscal, sem o seu nome.</p></div>`;
 }
 function vAlunoHist(){

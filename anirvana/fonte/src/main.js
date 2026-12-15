@@ -301,13 +301,11 @@ function reRender(){ const y = scrollY; render(); scrollTo({top:y}); }
 const ACT = {
   entrar:(d) => { if (d.v === 'instrutor' && !instrutorLiberado(d.who)){ folhaCodigo(d.who); return; } fecharFolha(); UI.who[d.v] = d.who; if (d.v === 'aluno'){ UI.alunoAtv = 'pratica'; if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ganhar('instalar', d.who); } ir(d.v, NAV[d.v][0][0]); },
   tab:(d) => { fecharFolha(); ir(null, d.v); },
-  semLinkCartao:() => avisar('No protótipo o link ainda não está ligado. A administração põe o link em Mensalidades → Regras.', 'info'),
   feriadoNovo:() => folhaFeriadoNovo(),
   feriadoToggle:(d) => { const X = S.feriados = S.feriados || {extra:[], comAula:[]}; X.comAula = X.comAula || []; const i = X.comAula.indexOf(d.v); if (i >= 0) X.comAula.splice(i, 1); else X.comAula.push(d.v); salvar(); reRender(); avisar(i >= 0 ? `${dataBR(d.v)}: sem aula. Os alunos recebem o aviso.` : `${dataBR(d.v)}: vai ter aula normal`, 'calendar'); },
   feriadoDel:(d) => { S.feriados.extra = (S.feriados.extra || []).filter(x => x.d !== d.v); salvar(); reRender(); avisar(`${dataBR(d.v)} voltou a ter aula`, 'calendar'); },
   driveConectar:() => folhaDriveConectar(),
   driveOk:() => { const conta = ($('#drConta')?.value || ESPACO.email).trim(); S.config = S.config || {}; S.config.drive = {conta, pasta:'Backups Anirvana', em:HOJE_ISO, ultimo:null}; salvar(); fecharFolha(); reRender(); avisar(`Google Drive conectado: ${conta}. O backup do mês cai sozinho na pasta Backups Anirvana.`, 'cloud'); },
-  driveEnviar:() => { try{ const bytes = montarBackup(S, {quem:quemNome()}); S.config.drive.ultimo = HOJE_ISO; (S.backups = S.backups || []).push({mes:MES_ATUAL, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:quemNome(), drive:true}); salvar(); reRender(); avisar(`${nomeBackup()} (${Math.round(bytes.length / 1024)} KB) enviado para a pasta ${S.config.drive.pasta}. No protótipo o arquivo não sai daqui.`, 'cloud'); }catch(e){ avisar('Não deu para gerar o backup agora: ' + e.message, 'circle-alert'); } },
   driveSair:() => { S.config.drive = null; salvar(); reRender(); avisar('Google Drive desconectado. O backup continua indo para o e-mail e o cofre.', 'cloud-off'); },
   editarAviso:(d) => folhaEditarAviso(d.v),
   avGrupo:(d, el) => { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); },
@@ -534,7 +532,7 @@ const ACT = {
   verCodigo:(d) => { UI.verCod = UI.verCod === d.v ? null : d.v; reRender(); },
   novoCodigo:(d) => { novoCodigo(d.v); reRender(); folhaCodigoNovo(d.v); },
   sino:() => folhaCaixa(),
-  irAviso:(d) => { fecharFolha(); if (d.v === 'confirmar'){ ACT.ir({v:'admin-confirmar'}); return; } if (UI.role === 'admin' && d.v === 'eventos'){ UI.div.vis = 'eventos'; ir('admin', 'divulgar'); return; } if (UI.role === 'aluno' && d.v === 'eventos'){ UI.alunoAtv = 'eventos'; ir(null, 'inicio'); return; } if (d.v === 'inscricoes'){ ir('admin', 'inscricoes'); return; } ir(null, d.v); },
+  irAviso:(d) => { fecharFolha(); if (d.v === 'zapHoje'){ setTimeout(() => folhaZap('hoje'), 250); return; } if (String(d.v).startsWith('pedido:')){ setTimeout(() => folhaPedido(d.v.slice(7)), 250); return; } if (d.v === 'backup'){ backupNoDrive().then(() => reRender()); return; } if (d.v === 'confirmar'){ ACT.ir({v:'admin-confirmar'}); return; } if (UI.role === 'admin' && d.v === 'eventos'){ UI.div.vis = 'eventos'; ir('admin', 'divulgar'); return; } if (UI.role === 'aluno' && d.v === 'eventos'){ UI.alunoAtv = 'eventos'; ir(null, 'inicio'); return; } if (d.v === 'inscricoes'){ ir('admin', 'inscricoes'); return; } ir(null, d.v); },
   divVis:(d) => { UI.div.vis = d.v; reRender(); },
   avAlvo:(d) => { UI.av.texto = $('#avTexto')?.value ?? UI.av.texto; UI.av.titulo = $('#avTitulo')?.value ?? UI.av.titulo; UI.av.alvo = d.v; reRender(); },
   avCanal:(d) => { UI.av.texto = $('#avTexto')?.value ?? UI.av.texto; UI.av.titulo = $('#avTitulo')?.value ?? UI.av.titulo; const c = new Set(UI.av.canais); c.has(d.v) ? c.delete(d.v) : c.add(d.v); UI.av.canais = [...c]; reRender(); },
@@ -544,7 +542,6 @@ const ACT = {
   canalAviso:(d) => { const r = regraAviso(d.v), c = (S.avisos = S.avisos || {})[d.v] = S.avisos[d.v] || {}; const set = new Set(r.canais); set.has(d.x) ? set.delete(d.x) : set.add(d.x); c.canais = [...set]; salvar(); reRender(); avisar(`${r.nome}: ${c.canais.length ? c.canais.map(k => CANAIS[k].nome).join(', ') : 'nenhum canal'}`, 'bell'); },
   ligaAviso:(d) => { const r = regraAviso(d.v), c = (S.avisos = S.avisos || {})[d.v] = S.avisos[d.v] || {}; c.ativo = !r.ativo; salvar(); reRender(); avisar(`${r.nome}: ${c.ativo ? 'ligado' : 'desligado'}`, c.ativo ? 'bell' : 'pause'); },
   previaAviso:(d) => folhaPreviaAviso(d.v),
-  testeAviso:(d) => { const r = regraAviso(d.v); fecharFolha(); mostrarPush('Espaço Anirvana', preencher(r.modelo, alunoPor(S,'a01'))); (S.enviados = S.enviados || []).push({para:`${quemNome()} (teste)`, canal:r.canais[0] || 'push', regra:r.id, quando:'hoje 10:50'}); salvar(); setTimeout(reRender, 300); },
 
   /* inscrição (réplica dos Google Forms de cada atividade) */
   inscricao:() => { UI.insc = {passo:0, d:{}}; folhaInscricao(); carregarCatalogo(); },
@@ -638,8 +635,11 @@ const ACT = {
     const reais = canais.filter(c => c === 'push' || c === 'email');
     if (reais.length) (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo:e.nome, texto:msg, alvo:'evento:' + e.id, para:`Evento · ${ALVOS[alvo].nome} e equipe`, canais:reais, alcance:A.al.length + EQUIPE.length, agendado:false, quando:'', alvos:{alunos:A.al.map(a => a.id), equipe:EQUIPE.map(p => p.id)}});
     salvar(); fecharFolha(); reRender();
-    mostrarPush(`${e.nome} · Espaço Anirvana`, msg);
-    setTimeout(() => avisar(`Enviado para ${A.unicos.size} pessoas: ${canais.map(c => `${A.c[c].length} por ${CANAIS[c].nome.toLowerCase()}`).join(', ')}`, 'send'), 1200);
+    if (!VALENDO) mostrarPush(`${e.nome} · Espaço Anirvana`, msg);
+    /* v32: o WhatsApp não sai sozinho: abre a lista de um toque por pessoa */
+    const auto = canais.filter(c => c !== 'whatsapp').map(c => `${CANAIS[c].nome.toLowerCase()}: ${A.c[c].length}`);
+    avisar(`No sino de ${A.al.length} alunos${auto.length ? ' · ' + auto.join(' · ') : ''}${canais.includes('whatsapp') ? ' · WhatsApp: toque em cada nome' : ''}`, 'send');
+    if (canais.includes('whatsapp')) setTimeout(() => folhaZap('ev:' + e.id), 500);
   },
   arteEvento:(d) => folhaArte(d.v),
   arteFmt:(d) => { UI.div.fmt = d.v; folhaArte(d.ev); },
@@ -663,9 +663,6 @@ const ACT = {
   },
   experimental:(d) => abrirFolha(`${folhaCab(`Aula experimental de ${ATIV[d.v].curto}`, 'Escolha um horário. A gente confirma pelo WhatsApp.')}<div class="stack">${ATIV[d.v].agendada ? `<div class="field"><label for="expD">Dia preferido</label><input class="inp" type="date" id="expD" value="${iso(addD(HOJE,2))}"></div>` : `<div class="optgrid">${TURMAS.filter(t=>t.atv===d.v).map((t,i) => `<button class="opt ${i===0?'on':''}" data-act="opt" data-grp="expT" data-v="${t.id}">${DIAS_L[t.dia]} ${t.h}</button>`).join('')}</div>`}<div class="sheet-foot"><button class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" data-act="expOk" data-v="${d.v}">Quero experimentar</button></div></div>`),
   estagio:(d) => { const f = S.formandos.find(x => x.id === d.v); f.estagio = Math.min(60, f.estagio + 4); salvar(); reRender(); avisar(`${f.nome.split(' ')[0]}: ${f.estagio}h de estágio`); },
-  formacaoInteresse:() => avisar('Pedido enviado. A equipe avisa quando abrir a próxima turma.', 'graduation-cap'),
-  expOk:(d) => { fecharFolha(); avisar(`Pedido enviado. A equipe de ${ATIV[d.v].curto} vai confirmar.`); },
-  reposicao:(d) => { const t = TURMA[d.v]; avisar(`Reposição marcada: ${DIAS_L[t.dia].toLowerCase()} ${t.h} com ${PESSOA[t.instr].nome}`); },
   pagar:(d) => folhaPagar(d.v, 'pix'),
   pagarModo:(d) => folhaPagar(d.v, d.x),
   confirmarPag:(d) => {
@@ -683,10 +680,10 @@ const ACT = {
   retomar:(d) => { const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v); m.status = 'ativo'; delete m.pausaAte; salvar(); fecharFolha(); reRender(); avisar('Plano retomado. Bom te ver de volta!'); },
   cancelarPlano:(d) => { const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v); const dias = diasEntre(pd(m.inicio || a.desde), HOJE); m.status = 'cancelado'; m.fim = HOJE_ISO; salvar(); fecharFolha(); reRender(); avisar(dias <= 7 ? 'Plano cancelado. Como foi nos 7 primeiros dias, o valor pago volta inteiro.' : 'Plano cancelado. Nenhuma cobrança nova.', 'check'); },
   consent:(d) => { const a = alunoPor(S, UI.who.aluno); const c = (S.consent = S.consent || {})[a.id] = S.consent[a.id] || {}; c[d.v] = !c[d.v]; c[d.v + 'Em'] = HOJE_ISO; salvar(); reRender(); avisar(c[d.v] ? 'Autorização registrada com data' : 'Autorização retirada'); },
-  lgpd:(d) => avisar(d.v === 'copia' ? 'Pedido registrado. A cópia chega no seu e-mail dentro do prazo da LGPD.' : 'Pedido registrado. A administração confirma com você antes de apagar.', 'check'),
   saudade:(d) => { const a = alunoPor(S, d.v), nome = a.nome.split(' ')[0]; const txt = `Oi, ${nome}! Sentimos sua falta no Espaço Anirvana 🙏 Está tudo bem? Se quiser, a gente te ajuda a encaixar um horário esta semana.`; try{ navigator.clipboard.writeText(txt).then(() => avisar('Mensagem copiada. É só colar no WhatsApp.'), () => avisar(txt)); }catch(e){ avisar(txt); } },
   alterarPlano:(d) => { const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v), novo = $('#fPlano').value; if (novo === m.plano){ fecharFolha(); return; } m.plano = novo; salvar(); fecharFolha(); reRender(); avisar(`Plano alterado para ${PLANOS_YOGA[novo].nome} · ${brl(S.regras.planos[novo])} a partir da próxima cobrança`); },
 };
+Object.assign(ACT, ACT_V32);   /* v32: ligar.js (WhatsApp de um toque, pedidos, reposição, teste de aviso de verdade) */
 
 /* cliques */
 /* ---------- voltar para a tela anterior (setinha no topo e o "voltar" do celular) ---------- */
@@ -923,7 +920,7 @@ document.addEventListener('submit', e => {
     const nome = $('#eqNome').value.trim(), completo = $('#eqCompleto').value.trim(), atvs = $('#eqAtvs').value.split(',').filter(Boolean);
     if (!nome){ $('#eqNome').focus(); avisar('Digite o nome', 'circle-alert'); return; }
     if (!atvs.length){ avisar('Escolha pelo menos uma atividade', 'circle-alert'); return; }
-    const dados = {nome, nomeCompleto:completo || undefined, atvs, tel:$('#eqTel').value.trim(), pix:$('#eqPix').value.trim(), bio:$('#eqBio').value.trim() || undefined};
+    const dados = {nome, nomeCompleto:completo || undefined, atvs, tel:$('#eqTel').value.trim(), email:($('#eqEmail')?.value || '').trim() || undefined, pix:$('#eqPix').value.trim(), bio:$('#eqBio').value.trim() || undefined};
     const ed = f.dataset.id && PESSOA[f.dataset.id];
     if (ed){ Object.assign(ed, dados); ligarEquipe(); salvar(); fecharFolha(); reRender(); avisar(`${nome} atualizada`, 'check'); return; }
     if (S.equipe.some(p => p.ativo !== false && p.nome.toLowerCase() === nome.toLowerCase())){ avisar('Já tem alguém com esse nome na equipe', 'circle-alert'); return; }

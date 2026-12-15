@@ -117,7 +117,7 @@ language sql stable as $$
                         'eventos','terapias','config','pacotes','formsAjuste'])
       or (c = 'alunos' and i = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))
-      or (c in ('pagamentos', 'avisosPag', 'presencas', 'trocas', 'vou') and coalesce(d->>'a', '') = any (a.alunos))
+      or (c in ('pagamentos', 'avisosPag', 'presencas', 'trocas', 'vou', 'pedidos') and coalesce(d->>'a', '') = any (a.alunos))   -- pedidos (v32)
       or (c = 'formandos' and coalesce(d->>'aluno', '') = any (a.alunos))
       or (c = 'caixa' and left(i, 2) = 'a:' and substr(i, 3) = any (a.alunos))   -- v30: o sino do aluno
     else false end
@@ -130,7 +130,7 @@ language sql stable as $$
     when d is null or jsonb_typeof(d) <> 'object' or a.papel in ('dono', 'adm') then d
     when c = 'alunos' then (d - array['cpf','email','endereco','rg'])
          #- '{ficha,respostas,cpf}' #- '{ficha,respostas,email}' #- '{ficha,respostas,endereco}' #- '{ficha,respostas,rg}'
-    when c = 'equipe' and i <> a.quem then d - 'pix'
+    when c = 'equipe' and i <> a.quem then d - 'pix' - 'email'   -- v32: e-mail da colega também não
     when c = 'codigos' and i <> a.quem then d - 'c'
     when c = 'config' and a.papel = 'instrutor' then d - 'drive'
     when c = 'config' and a.papel = 'aluno' then d - 'drive'
@@ -147,7 +147,9 @@ language sql stable as $$
     when a.papel = 'aluno' then not x and (
          (c in ('avisosPag', 'trocas') and coalesce(d->>'a', '') = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))
-      or (c = 'vou' and coalesce(d->>'a', '') = any (a.alunos) and i = coalesce(d->>'sid', '') || '~' || coalesce(d->>'a', '')))   -- v30: "Vou" do próprio aluno
+      or (c = 'vou' and coalesce(d->>'a', '') = any (a.alunos) and i = coalesce(d->>'sid', '') || '~' || coalesce(d->>'a', ''))   -- v30: "Vou" do próprio aluno
+      or (c = 'pedidos' and coalesce(d->>'a', '') = any (a.alunos)
+          and coalesce(d->>'tipo', '') in ('experimental', 'formacao', 'lgpd-copia', 'lgpd-apagar')))   -- v32: pedidos do próprio aluno
     else false end
 $$;
 

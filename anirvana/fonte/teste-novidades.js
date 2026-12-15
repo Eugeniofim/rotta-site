@@ -65,8 +65,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   // administração: inscrições, ficha, confirmar
   await entraP('admin','dessa',900); await shot('08-admin-inicio');
   const nInsc = await page.locator('#root [data-act=confirmarInscricao]').count(); conf(nInsc === 5, `admin: ${nInsc} inscrições novas (esperado 5)`);
-  { const n = await page.locator('.sino .dot').innerText(), it = await page.evaluate(() => caixaDe().map(i => i.t)), base = it.filter(t => /^Nova inscrição|avisou que pagou/.test(t)).length, ev = it.filter(t => /^Evento: |^Enviado: /.test(t)).length;
-    conf(base === 6 && +n === it.length && it.length === base + ev, `admin: sino com ${n} (5 inscrições + 1 pagamento para confirmar + ${ev} eventos/avisos enviados, v30)`); }
+  { const n = await page.locator('.sino .dot').innerText(), it = await page.evaluate(() => caixaDe().map(i => i.t)), base = it.filter(t => /^Nova inscrição|avisou que pagou/.test(t)).length, ev = it.filter(t => /^Evento: |^Enviado: |^WhatsApp de hoje|^Backup de |quer uma aula|quer saber|pediu /.test(t)).length;
+    conf(base === 6 && +n === it.length && it.length === base + ev, `admin: sino com ${n} (5 inscrições + 1 pagamento para confirmar + ${ev} eventos/avisos/WhatsApp/backup, v32)`); }
   await overflow('admin início');
   const btns = page.locator('#root [data-act=verInscricao]'); await btns.nth(3).click(); await espera(700); await shot('09-ficha-inscricao');
   conf(await page.locator('#sheet').innerText().then(t => t.includes('Escoliose') && t.includes('Alta') && t.includes('529.982.247-25') && t.includes('Marta')), 'admin: ficha mostra saúde, CPF e responsável');
@@ -92,6 +92,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   await page.fill('#dMsg', 'Lua cheia no Espaço: mantras, respiração e chá. Vagas no app!'); await page.dispatchEvent('#dMsg', 'input'); await espera(200);
   conf((await page.locator('#dPrev').innerText()).startsWith('Lua cheia'), 'divulgação: prévia acompanha o texto');
   await clica('[data-act=enviarDivulgacao]', 900); await shot('14-push-enviado'); await espera(1200);
+  conf(await page.evaluate(() => /O WhatsApp não sai sozinho/.test($('#sheet').innerText)), 'v32: divulgação com WhatsApp abre a lista de um toque');
+  await page.evaluate(() => fecharFolha()); await espera(200);
   conf(await page.evaluate(() => S.eventos.find(e => e.nome.startsWith('Roda')).divulgado === HOJE_ISO), 'divulgação: evento marcado como divulgado');
   await clica('[data-act=arteEvento]', 2500); await shot('15-arte-story');
   const px = await page.evaluate(() => { const c = document.querySelector('#arteCv'); const d = c.getContext('2d').getImageData(540, 1200, 1, 1).data; return [c.width, c.height, d[0], d[1], d[2]]; });

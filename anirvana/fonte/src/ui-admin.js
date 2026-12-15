@@ -33,6 +33,7 @@ function vAdminInicio(){
     <button class="btn pri" data-act="lancar">${ic('plus')}Lançar</button></div>
   ${faixaProto('Protótipo. Mensalidades de jan–mar e vendas da lojinha de mar–jul são os números reais das planilhas. Nomes de alunos, horários e o resto são exemplo.')}
   ${(S.inscricoes || []).some(i => i.estado === 'nova') ? cardInscricoes() : ''}
+  ${cardPedidosAdmin()}${cardZapHoje()}
   <section class="hero anim-in">
     ${solArcos(arcos, diasFalta + (diasFalta===1?' dia':' dias'), `para fechar ${mesCurto(MES_ATUAL)}`)}
     <div class="legend"><h2>${nomeMes(MES_ATUAL)} em andamento</h2><p class="lead">Saldo do Espaço até agora: <b class="num" style="color:${b.saldo>=0?'var(--ok)':'var(--bad)'}">${brl(b.saldo)}</b></p>${legendaArcos(arcos)}</div>

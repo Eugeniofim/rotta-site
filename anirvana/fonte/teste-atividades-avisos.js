@@ -70,6 +70,8 @@ const path = require('path');
   conf((await p.locator('#avPrev').innerText()).startsWith('Amanhã'), 'prévia acompanha o texto');
   const bt = await p.locator('[data-act=avEnviar]').innerText(); conf(/Enviar para \d+/.test(bt), 'aviso: ' + bt);
   await clica('[data-act=avEnviar]', 1400); await shot('ex-08-aviso-enviado');
+  conf(await p.evaluate(() => /O WhatsApp não sai sozinho/.test($('#sheet').innerText)), 'v32: com WhatsApp marcado, abre a lista de um toque');
+  await p.evaluate(() => fecharFolha()); await w(200);
   conf(await p.evaluate(() => (S.avisosLivres || [])[0]?.texto.startsWith('Amanhã') && (S.caixa['a:a01'] || []).some(x => x.s.startsWith('Amanhã'))), 'aviso chega no sino dos alunos de yoga');
   await clica('[data-act=avAlvo][data-v=equipe]', 400); await p.fill('#avTexto', 'Reunião de equipe sexta às 14h.'); await clica('[data-act=avQuando][data-v=depois]', 400);
   await p.fill('#avTexto', 'Reunião de equipe sexta às 14h.'); await clica('[data-act=avEnviar]', 600);

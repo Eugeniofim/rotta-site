@@ -88,7 +88,8 @@ function vAvisos(cab = true){
   const comWhats = S.alunos.filter(a => !saiu(a) && (((S.consent || {})[a.id] || {whatsapp:true}).whatsapp)).length;
   const comEmail = S.alunos.filter(a => !saiu(a) && a.email).length;
   const prox = proximosEnvios();
-  return `${cab ? '<div class="pagehead"><div><h1>Avisos automáticos</h1><p>O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p></div></div>' : '<p class="small muted" style="margin-top:-6px">O app avisa sozinho, pelo canal que cada pessoa aceitou. Vocês só ligam e desligam.</p>'}
+  return `${cab ? '<div class="pagehead"><div><h1>Avisos automáticos</h1><p>Push e e-mail saem sozinhos. WhatsApp fica pronto em Início → WhatsApp de hoje: um toque por pessoa.</p></div></div>' : '<p class="small muted" style="margin-top:-6px">Push e e-mail saem sozinhos. WhatsApp fica pronto em Início → WhatsApp de hoje: um toque por pessoa.</p>'}
+  ${cardEmailSemApp()}
   ${VALENDO ? `<div class="card"><div class="card-h"><div><h3>O que o app mandou</h3><span class="sub">Avisos no celular e e-mails que saíram sozinhos. WhatsApp continua pelos botões de WhatsApp do app.</span></div></div><div id="histCarteiro"><p class="small muted">Carregando…</p></div></div>` : ''}
   <div class="grid g3">${[['push', comPush, 'alunos com o app e os avisos ligados'],['whatsapp', comWhats, 'alunos aceitaram receber'],['email', comEmail, 'alunos com e-mail']].map(([k,n,s]) => `<div class="stat"><span class="k">${ic(CANAIS[k].icon,'sm')}${CANAIS[k].nome}</span><span class="v">${n}</span><span class="d">${s}</span></div>`).join('')}</div>
   <div class="split">
@@ -99,7 +100,7 @@ function vAvisos(cab = true){
     <div class="grid" style="align-content:start">
       <div class="card"><div class="card-h"><h3>Próximos envios</h3></div><div class="list">${prox.map(e => `<div class="li"><span class="ico-b">${ic('clock')}</span><div class="main-c"><span class="t">${regraAviso(e.regra).nome}</span><span class="s">${e.quando} · ${escapeH(e.txt)}</span></div></div>`).join('') || '<p class="muted small">Nada agendado para as próximas horas.</p>'}</div></div>
       <div class="card"><div class="card-h"><h3>Enviados</h3></div><div class="list">${(S.enviados || []).slice(-6).reverse().map(e => `<div class="li"><span class="ico-b" style="background:var(--ok-bg);color:var(--ok)">${ic(CANAIS[e.canal].icon)}</span><div class="main-c"><span class="t">${escapeH(e.para)}</span><span class="s">${e.quando} · ${regraAviso(e.regra).nome}</span></div></div>`).join('')}</div></div>
-      <div class="alert pri"><span class="ib">${ic('check')}</span><div><div class="t">Dentro da LGPD</div><div class="s">WhatsApp e e-mail só para quem aceitou em "Seus dados". Toda mensagem tem como parar de receber. Push só chega para quem instalou o app e ligou os avisos.</div></div></div>
+      <div class="alert pri"><span class="ib">${ic('check')}</span><div><div class="t">Dentro da LGPD</div><div class="s">WhatsApp só para quem aceitou em "Seus dados". Push só chega para quem instalou o app e ligou os avisos. E-mail só para quem cadastrou e-mail na ficha.</div></div></div>
     </div>
   </div>`;
 }
@@ -108,7 +109,7 @@ function folhaPreviaAviso(id){
   abrirFolha(`${folhaCab(r.nome, r.quando)}
   <div class="stack">
     ${r.canais.includes('push') ? `<div><div class="eyebrow" style="margin-bottom:6px">Push no celular</div><div class="push-mock"><img src="${LOGO_MARK}" alt=""><div><b>Espaço Anirvana</b><span>${escapeH(txt)}</span></div><small>agora</small></div></div>` : ''}
-    ${r.canais.includes('whatsapp') ? `<div><div class="eyebrow" style="margin-bottom:6px">WhatsApp</div><div class="zap-mock"><span>${escapeH(txt)}</span><small>10:50 ✓✓</small></div><p class="tiny muted" style="margin-top:6px">No WhatsApp oficial (Meta) cada modelo é aprovado uma vez antes de ser usado.</p></div>` : ''}
+    ${r.canais.includes('whatsapp') ? `<div><div class="eyebrow" style="margin-bottom:6px">WhatsApp</div><div class="zap-mock"><span>${escapeH(txt)}</span><small>10:50 ✓✓</small></div><p class="tiny muted" style="margin-top:6px">O WhatsApp não sai sozinho: no dia, a mensagem fica pronta em Início → WhatsApp de hoje e você manda com um toque.</p></div>` : ''}
     ${r.canais.includes('email') ? `<div><div class="eyebrow" style="margin-bottom:6px">E-mail</div><div class="card flat"><b>${escapeH(r.nome)} · Espaço Anirvana</b><p class="small" style="margin-top:6px">${escapeH(txt)}</p><p class="tiny muted" style="margin-top:8px">Não quer mais receber? Toque aqui para sair.</p></div></div>` : ''}
     <div class="sheet-foot"><button class="btn sec" data-act="fechar">Fechar</button><button class="btn pri" data-act="testeAviso" data-v="${id}">${ic('bell')}Enviar teste para mim</button></div>
   </div>`);
@@ -125,7 +126,11 @@ function caixaDe(){
   const k = UI.role === 'admin' ? 'admin' : UI.role === 'instrutor' ? 'i:' + UI.who.instrutor : 'a:' + UI.who.aluno;
   const fixos = [];
   if (UI.role === 'admin'){ (S.avisosPag || []).filter(x => x.estado === 'aguardando').forEach(x => fixos.push({t:`${alunoPor(S, x.a).nome} avisou que pagou`, s:`${brl(x.valor)} · ${x.metodo === 'cartao' ? 'cartão' : 'Pix'} em ${dataBR(x.d)} · confira e dê baixa`, icon:'badge-check', go:'confirmar'}));
-    (S.inscricoes || []).filter(i => i.estado === 'nova').forEach(i => fixos.push({t:`Nova inscrição: ${i.dados.nome}`, s:`${ATIV[i.dados.atv].curto} · ${dataBR(i.d)}`, icon:'user-plus', go:'inscricoes'})); }
+    (S.inscricoes || []).filter(i => i.estado === 'nova').forEach(i => fixos.push({t:`Nova inscrição: ${i.dados.nome}`, s:`${ATIV[i.dados.atv].curto} · ${dataBR(i.d)}`, icon:'user-plus', go:'inscricoes'}));
+    /* v32: pedidos dos alunos, WhatsApp pronto para mandar e o backup do mês */
+    pedidosNovos().forEach(p => { const X = pedidoTxt(p); fixos.push({t:X.t, s:`${dataBR(p.d)}${X.det ? ' · ' + X.det : ''} · toque para responder`, icon:X.icon, go:'pedido:' + p.id}); });
+    const zh = zapContagem('hoje'); if (zh.total > zh.feitos) fixos.push({t:`WhatsApp de hoje: ${zh.total - zh.feitos} para mandar`, s:'Aniversários, vencimentos e outros avisos que vão por WhatsApp · toque para mandar', icon:'phone', go:'zapHoje'});
+    const bk = proxBackup(), mesAnt = somaMes(MES_ATUAL, -1); if (HOJE.getDate() >= DIA_BACKUP && !(S.backups || []).some(b => b.mes === mesAnt)) fixos.push({t:`Backup de ${nomeMes(mesAnt).toLowerCase()}: guarde no Drive`, s:'Toque para gerar o Excel e salvar no Google Drive', icon:'cloud', go:'backup'}); }
   if (UI.role === 'instrutor') pedidosPara(UI.who.instrutor).forEach(s => fixos.push({t:`${PESSOA[s.de].nome} pediu troca`, s:`${nomeTurma(TURMA[s.turma])} · ${dataBR(s.d)}`, icon:'repeat', go:'hoje'}));
   if (UI.role === 'aluno'){ const a = alunoPor(S, UI.who.aluno), px = proximasAulas(a, 1)[0]; if (px) fixos.push({t:'Lembrete de aula', s:`${nomeTurma(px.t)} ${px.d === HOJE_ISO ? 'hoje' : dataBR(px.d)} às ${px.t.h}`, icon:'bell'}); fixos.push({t:`Você tem ${pontosAluno(S, a.id).saldo} pontos`, s:'Veja o que dá para trocar', icon:'gift'}); }
   /* v30: eventos que vêm aí aparecem para todo mundo (equipe e administração também, não só alunos) */
@@ -148,7 +153,7 @@ function folhaCaixa(){
   setTimeout(() => document.querySelectorAll('.sino .dot').forEach(x => x.remove()), 0);
   abrirFolha(`${folhaCab('Avisos', 'O que chegou para você')}
   <div class="stack"><div class="list">${itens.map(i => `<div class="li ${i.go?'tap':''}" ${i.go?`data-act="irAviso" data-v="${i.go}" role="button" tabindex="0"`:''}><span class="ico-b">${ic(i.icon||'bell')}</span><div class="main-c"><span class="t">${i.novo ? '<b class="sino-novo" aria-label="novo"></b>' : ''}${escapeH(i.t)}</span><span class="s">${escapeH(i.s||'')}</span></div>${i.go?ic('chevron-right','sm'):''}</div>`).join('') || '<p class="muted">Nenhum aviso.</p>'}</div>
-  ${UI.role === 'admin' ? `<button class="btn sec" data-act="tab" data-v="avisos">${ic('settings','sm')}Configurar avisos automáticos</button>` : ''}</div>`);
+  </div>`);
 }
 
 /* ============================================================
@@ -168,7 +173,7 @@ const alcance = (alvo, canais) => {
   const al = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado') && ALVOS[alvo].f(a));
   const c = {
     push: al.filter(a => ((S.pontosAcoes || {})[a.id] || {}).notif),
-    whatsapp: al.filter(a => ((S.consent || {})[a.id] || {}).whatsapp),
+    whatsapp: al.filter(a => zapAceita(a) && zapNum(telAluno(a))),
     email: al.filter(a => a.email),
   };
   const unicos = new Set(canais.flatMap(k => c[k].map(a => a.id)));
@@ -198,7 +203,7 @@ function vEventosAdmin(){
       </div>
       <div class="hbar" style="margin-top:12px"><span class="small">${e.vagas - tot > 0 ? `${e.vagas - tot} vagas livres` : 'Lotado'}</span><span class="small muted">${Math.round(pct*100)}%</span><div class="track"><span style="width:${RM?Math.round(pct*100):0}%;background:linear-gradient(90deg,var(--sol),var(--acafrao))" data-w="${Math.round(pct*100)}"></span></div></div>
       <p class="small muted" style="margin-top:4px">${e.divulgado ? `${ic('check','sm')} Divulgado em ${dataBR(e.divulgado)} por ${(e.canais||[]).map(c => CANAIS[c].nome.toLowerCase()).join(' e ')} para ${ALVOS[e.alvo||'todos'].nome.toLowerCase()}` : `${ic('circle-alert','sm')} Ainda não divulgado`}</p>
-      <div class="row wrap" style="margin-top:12px"><button class="btn ${e.divulgado?'sec':'sol'}" data-act="divulgarEvento" data-v="${e.id}">${ic('megaphone')}${e.divulgado ? 'Divulgar de novo' : 'Divulgar'}</button><button class="btn sec" data-act="arteEvento" data-v="${e.id}">${ic('image')}Arte para o Instagram</button><button class="btn ghost" data-act="inscritosEvento" data-v="${e.id}">${ic('users','sm')}Inscritos</button><button class="btn ghost" data-act="copiar" data-v="https://${linkEvento(e)}">${ic('copy','sm')}Link</button><button class="btn ghost" data-act="editarEvento" data-v="${e.id}">${ic('pencil','sm')}Editar</button></div>
+      <div class="row wrap" style="margin-top:12px"><button class="btn ${e.divulgado?'sec':'sol'}" data-act="divulgarEvento" data-v="${e.id}">${ic('megaphone')}${e.divulgado ? 'Divulgar de novo' : 'Divulgar'}</button><button class="btn sec" data-act="arteEvento" data-v="${e.id}">${ic('image')}Arte para o Instagram</button>${e.divulgado && (e.canais || []).includes('whatsapp') ? (n => n.total ? `<button class="btn ghost" data-act="zapAbrir" data-v="ev:${e.id}">${ic('phone','sm')}WhatsApp: ${n.feitos} de ${n.total}</button>` : '')(zapContagem('ev:' + e.id)) : ''}<button class="btn ghost" data-act="inscritosEvento" data-v="${e.id}">${ic('users','sm')}Inscritos</button><button class="btn ghost" data-act="copiar" data-v="https://${linkEvento(e)}">${ic('copy','sm')}Link</button><button class="btn ghost" data-act="editarEvento" data-v="${e.id}">${ic('pencil','sm')}Editar</button></div>
     </div>`; }).join('') || '<p class="muted">Nenhum evento ainda.</p>'}`;
 }
 function folhaEvento(id){
@@ -220,7 +225,7 @@ function folhaDivulgar(id){
   <div class="stack">
     <div class="field"><label>Para quem</label><div class="optgrid">${Object.entries(ALVOS).map(([k,x]) => `<button type="button" class="opt ${alvo===k?'on':''}" data-act="divAlvo" data-v="${k}" data-ev="${id}"><span>${x.nome}<br><span class="tiny muted">${alcance(k, canais).al.length} alunos</span></span></button>`).join('')}</div></div>
     <div class="field"><label>Por onde</label><div class="row wrap" style="gap:8px">${Object.entries(CANAIS).map(([k,c]) => `<button type="button" class="chip ${canais.includes(k)?'on':''}" data-act="divCanal" data-v="${k}" data-ev="${id}">${ic(c.icon,'sm')}${c.nome} <span class="n">${A.c[k].length}</span></button>`).join('')}</div>
-      <span class="help">Push: quem instalou o app e ligou os avisos · WhatsApp: quem aceitou · E-mail: quem cadastrou</span></div>
+      <span class="help">Push: quem instalou o app e ligou os avisos · E-mail: sai sozinho para quem tem e-mail${(S.config || {}).emailSemApp !== false ? ' (e para quem não tem o app, se marcar push)' : ''} · WhatsApp: depois de enviar, você manda com um toque em cada nome</span></div>
     <div class="field"><label for="dMsg">Mensagem</label><textarea class="inp" id="dMsg" rows="4" data-act-in="divMsg">${escapeH(msg)}</textarea></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Como chega no celular</div><div class="push-mock"><img src="${LOGO_MARK}" alt=""><div><b>${escapeH(e.nome)} · Espaço Anirvana</b><span id="dPrev">${escapeH(msg)}</span></div><small>agora</small></div></div>
     <label class="row small" style="gap:10px;cursor:pointer"><input type="checkbox" id="dLembrete" checked style="width:20px;height:20px;accent-color:var(--pri)"> Lembrar quem se inscrever na véspera, às 18h</label>
@@ -324,11 +329,11 @@ const DIA_BACKUP = 15;   /* todo dia 15 sai o backup do mês anterior */
 function proxBackup(){ const d = HOJE.getDate() < DIA_BACKUP ? new Date(HOJE.getFullYear(), HOJE.getMonth(), DIA_BACKUP) : new Date(HOJE.getFullYear(), HOJE.getMonth() + 1, DIA_BACKUP); const ant = new Date(d.getFullYear(), d.getMonth() - 1, 1); return {d:iso(d), mes:`${ant.getFullYear()}-${pad(ant.getMonth() + 1)}`}; }
 function cardBackup(){
   const bk = (S.backups || []).slice().reverse(), prox = proxBackup(), dv = (S.config || {}).drive;
-  return `<div class="card" style="border-top:4px solid var(--pri)"><div class="card-h"><div><h3>Backup mensal em Excel</h3><span class="sub">Regra do app: todo dia ${DIA_BACKUP} sai o backup do mês anterior, no formato das planilhas de vocês</span></div><span class="pill ok">${ic('check')}Ligado</span></div>
-    <div class="drive ${dv ? 'on' : ''}"><span class="ico-b">${ic(dv ? 'cloud' : 'cloud-off')}</span><div class="main-c"><span class="t">${dv ? `Google Drive conectado · ${escapeH(dv.conta)}` : 'Google Drive de vocês: não conectado'}</span><span class="s">${dv ? `Pasta <b>${escapeH(dv.pasta)}</b> · ${dv.ultimo ? `último envio ${dataBR(dv.ultimo)}` : 'o primeiro envio sai no próximo backup'}` : 'Conecte uma vez e o Excel do mês cai sozinho numa pasta do Drive: é o segundo backup na nuvem.'}</span></div>
-      <div class="end">${dv ? `<button class="btn sec sm" data-act="driveEnviar">${ic('upload','sm')}Enviar agora</button><button class="btn ghost sm" data-act="driveSair">Desconectar</button>` : `<button class="btn sol sm" data-act="driveConectar">${ic('cloud','sm')}Conectar o Google Drive</button>`}</div></div>
+  return `<div class="card" style="border-top:4px solid var(--pri)"><div class="card-h"><div><h3>Backup mensal em Excel</h3><span class="sub">Regra do app: todo dia ${DIA_BACKUP} sai o backup do mês anterior, no formato das planilhas de vocês</span></div><span class="pill pri">${ic('bell')}Lembrete dia ${DIA_BACKUP}</span></div>
+    <div class="drive on"><span class="ico-b">${ic('cloud')}</span><div class="main-c"><span class="t">Guardar no Google Drive</span><span class="s">Toque em <b>Salvar no Drive</b>: o app gera o Excel e abre o "Compartilhar" do celular. Escolha <b>Drive</b> e a pasta <b>Backups Anirvana</b>. No computador, ele baixa o arquivo e abre o Drive.</span></div>
+      <div class="end"><button class="btn sol sm" data-act="driveEnviar">${ic('upload','sm')}Salvar no Drive</button></div></div>
     <div class="list">
-      <div class="li"><span class="ico-b">${ic('calendar')}</span><div class="main-c"><span class="t">Próximo: ${dataBR(prox.d)} às 03:00 · backup de ${nomeMes(prox.mes).toLowerCase()}</span><span class="s">Sai sozinho e vai para três lugares: ${dv ? `a pasta <b>${escapeH(dv.pasta)}</b> no Google Drive de vocês` : 'o Google Drive de vocês (quando conectado)'}, o e-mail ${ESPACO.email} e o cofre do app (Supabase, São Paulo). Ao fechar um mês, sai outro.</span></div></div>
+      <div class="li"><span class="ico-b">${ic('calendar')}</span><div class="main-c"><span class="t">Próximo: ${dataBR(prox.d)} · backup de ${nomeMes(prox.mes).toLowerCase()}</span><span class="s">Nesse dia o sino da administração lembra de salvar o Excel no Drive. Os dados ficam também no cofre do app (Supabase, São Paulo), com cópia diária do servidor.</span></div></div>
       <div class="li"><span class="ico-b">${ic('layers')}</span><div class="main-c"><span class="t">O que vai no arquivo</span><span class="s">Controle financeiro (uma aba por mês e o ANO), Mensalidades com o fechamento da yoga, Lojinha com fiado e fornecedores, alunos e fichas, presenças, equipe, eventos e pontos</span></div></div>
       ${bk.slice(0, 3).map(b => `<div class="li"><span class="ico-b" style="background:var(--ok-bg);color:var(--ok)">${ic('check')}</span><div class="main-c"><span class="t">Backup de ${nomeMes(b.mes).toLowerCase()}</span><span class="s">${dataBR(b.d)} às ${b.h} · ${b.por === 'automático' ? `automático, enviado para ${ESPACO.email}` : b.drive ? `enviado ao Drive por ${escapeH(b.por)}` : `baixado por ${escapeH(b.por)}`}</span></div></div>`).join('')}
     </div>
@@ -516,7 +521,7 @@ function folhaCodigoNovo(pid){
    EQUIPE: cadastrar e excluir instrutores
    ============================================================ */
 function folhaInstrutor(id){
-  const p = id ? PESSOA[id] : {nome:'', nomeCompleto:'', atvs:[], tel:'', pix:'', bio:''};
+  const p = id ? PESSOA[id] : {nome:'', nomeCompleto:'', atvs:[], tel:'', email:'', pix:'', bio:''};
   abrirFolha(`${folhaCab(id ? `Editar ${escapeH(p.nome)}` : 'Cadastrar instrutor', id ? 'Mudou atividade, telefone ou Pix? Atualize aqui.' : 'Ao salvar, o app cria o código de acesso pessoal dela.')}
   <form class="stack" id="fEquipe" data-id="${id || ''}">
     <div class="grid g2"><div class="field"><label for="eqNome">Nome (como aparece no app)</label><input class="inp" id="eqNome" required maxlength="30" value="${escapeH(p.nome)}" placeholder="Ex.: Giorgia"></div>
@@ -524,6 +529,7 @@ function folhaInstrutor(id){
     <div class="field"><label>O que ela dá no Espaço</label><div class="optgrid">${Object.entries(ATIV).map(([k,a]) => `<button type="button" class="opt ${p.atvs.includes(k)?'on':''}" data-act="optMulti" data-grp="eqAtvs" data-v="${k}">${ic(a.icon)}<span>${a.curto}</span></button>`).join('')}</div><input type="hidden" id="eqAtvs" value="${p.atvs.join(',')}"><span class="help">Ela só vê os alunos dessas atividades (e os particulares que a escolherem).</span></div>
     <div class="grid g2"><div class="field"><label for="eqTel">WhatsApp</label><input class="inp" id="eqTel" inputmode="tel" value="${escapeH(p.tel || '')}" placeholder="(41) 9 0000-0000"></div>
       <div class="field"><label for="eqPix">Chave Pix (para o repasse)</label><input class="inp" id="eqPix" value="${escapeH(p.pix || '')}"></div></div>
+    <div class="field"><label for="eqEmail">E-mail <span class="muted">(recebe os avisos por e-mail enquanto não liga os avisos no app)</span></label><input class="inp" id="eqEmail" type="email" inputmode="email" value="${escapeH(p.email || '')}" placeholder="nome@gmail.com"></div>
     <div class="field"><label for="eqBio">Sobre ela (aparece para os alunos)</label><textarea class="inp" id="eqBio" maxlength="300" placeholder="Formação, estilo de aula...">${escapeH(p.bio || '')}</textarea></div>
     <div class="sheet-foot">${id ? `<button type="button" class="btn ghost" data-act="excluirInstrutor" data-v="${id}">${ic('x','sm')}Excluir da equipe</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}${id ? 'Salvar' : 'Cadastrar e gerar código'}</button></div>
   </form>`);
@@ -710,7 +716,7 @@ function alcanceAviso(alvo, canais){
   const D = destinatarios(alvo);
   const c = {
     push: [...D.alunos.filter(a => ((S.pontosAcoes || {})[a.id] || {}).notif), ...D.equipe],
-    whatsapp: [...D.alunos.filter(a => ((S.consent || {})[a.id] || {}).whatsapp), ...D.equipe],
+    whatsapp: [...D.alunos.filter(a => zapAceita(a) && zapNum(telAluno(a))), ...D.equipe.filter(p => zapNum(p.tel))],
     email: [...D.alunos.filter(a => a.email), ...D.equipe.filter(p => p.email)],
   };
   const unicos = new Set(canais.flatMap(k => c[k].map(x => x.id)));
@@ -728,10 +734,10 @@ function vEscreverAviso(){
       <div class="field"><label>Quando</label><div class="row wrap" style="gap:8px"><button type="button" class="chip ${A.quando === 'agora' ? 'on' : ''}" data-act="avQuando" data-v="agora">${ic('send','sm')}Agora</button><button type="button" class="chip ${A.quando !== 'agora' ? 'on' : ''}" data-act="avQuando" data-v="depois">${ic('clock','sm')}Agendar</button>${A.quando !== 'agora' ? `<input class="inp" type="datetime-local" id="avData" style="max-width:240px" value="${A.quando === 'depois' ? iso(addD(HOJE, 1)) + 'T08:00' : A.quando}" min="${HOJE_ISO}T00:00">` : ''}</div></div>
       <div><div class="eyebrow" style="margin-bottom:6px">Como chega no celular</div><div class="push-mock"><img src="${LOGO_MARK}" alt=""><div><b id="avPrevT">${escapeH(A.titulo || 'Espaço Anirvana')}</b><span id="avPrev">${escapeH(A.texto || 'Sua mensagem aparece aqui.')}</span></div><small>agora</small></div></div>
       <div class="row wrap" style="margin-top:14px;justify-content:flex-end"><button class="btn sol" data-act="avEnviar" ${R.unicos.size ? '' : 'disabled'}>${ic(A.quando === 'agora' ? 'send' : 'clock')}${A.quando === 'agora' ? `Enviar para ${R.unicos.size} ${R.unicos.size === 1 ? 'pessoa' : 'pessoas'}` : `Agendar para ${R.unicos.size} ${R.unicos.size === 1 ? 'pessoa' : 'pessoas'}`}</button></div>
-      <p class="tiny muted" style="margin-top:8px">WhatsApp e e-mail só para quem aceitou. Push só para quem instalou o app e ligou os avisos. Ninguém recebe duas vezes.</p>
+      <p class="tiny muted" style="margin-top:8px">Push e e-mail saem sozinhos (push só para quem instalou o app e ligou os avisos${(S.config || {}).emailSemApp !== false ? '; quem não tem o app recebe por e-mail' : ''}). WhatsApp: depois de enviar, abre a lista para mandar com um toque. Todos veem no sino do app.</p>
     </div>
     <div class="card"><div class="card-h"><h3>Avisos enviados</h3></div>
-      <div class="list">${hist.map(h => `<div class="li" style="align-items:flex-start"><span class="ico-b" style="${h.agendado ? '' : 'background:var(--ok-bg);color:var(--ok)'}">${ic(h.agendado ? 'clock' : 'check')}</span><div class="main-c"><span class="t">${escapeH(h.titulo || h.texto.slice(0, 40))}</span><span class="s">${escapeH(h.texto.slice(0, 120))}${h.texto.length > 120 ? '…' : ''}</span><span class="s">${h.agendado ? `agendado para ${dataBR(h.quando.slice(0, 10))} ${h.quando.slice(11, 16)}` : `${dataBR(h.d)} ${h.h}`} · ${escapeH(h.para)} · ${h.alcance} pessoas · ${h.canais.map(c => CANAIS[c].nome.toLowerCase()).join(', ')}</span></div></div>`).join('') || '<p class="small muted">Os avisos que vocês mandarem aparecem aqui.</p>'}</div></div>
+      <div class="list">${hist.map(h => `<div class="li" style="align-items:flex-start"><span class="ico-b" style="${h.agendado ? '' : 'background:var(--ok-bg);color:var(--ok)'}">${ic(h.agendado ? 'clock' : 'check')}</span><div class="main-c"><span class="t">${escapeH(h.titulo || h.texto.slice(0, 40))}</span><span class="s">${escapeH(h.texto.slice(0, 120))}${h.texto.length > 120 ? '…' : ''}</span><span class="s">${h.agendado ? `agendado para ${dataBR(h.quando.slice(0, 10))} ${h.quando.slice(11, 16)}` : `${dataBR(h.d)} ${h.h}`} · ${escapeH(h.para)} · ${h.alcance} pessoas · ${h.canais.map(c => CANAIS[c].nome.toLowerCase()).join(', ')}</span>${!h.agendado && h.canais.includes('whatsapp') ? (n => n.total ? `<button class="btn ghost sm" style="margin-top:6px;align-self:flex-start" data-act="zapAbrir" data-v="livre:${h.id}">${ic('phone','sm')}WhatsApp: ${n.feitos} de ${n.total}</button>` : '')(zapContagem('livre:' + h.id)) : ''}</div></div>`).join('') || '<p class="small muted">Os avisos que vocês mandarem aparecem aqui.</p>'}</div></div>
   </div>`;
 }
 function enviarAvisoLivre(){
@@ -740,7 +746,8 @@ function enviarAvisoLivre(){
   const agendar = A.quando !== 'agora', quando = agendar ? ($('#avData')?.value || '') : '';
   if (agendar && (!quando || quando < `${HOJE_ISO}T${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`)){ avisar('Escolha um dia e hora daqui para frente', 'circle-alert'); return; }
   const para = alvosAviso().find(([k]) => k === A.alvo)?.[1] || 'Todos';
-  (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo, texto, alvo:A.alvo, para, canais:A.canais.slice(), alcance:R.unicos.size, agendado:agendar, quando, alvos:{alunos:R.D.alunos.map(a => a.id), equipe:R.D.equipe.map(p => p.id)}});
+  const idAv = 'al' + novoId();
+  (S.avisosLivres = S.avisosLivres || []).unshift({id:idAv, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo, texto, alvo:A.alvo, para, canais:A.canais.slice(), alcance:R.unicos.size, agendado:agendar, quando, alvos:{alunos:R.D.alunos.map(a => a.id), equipe:R.D.equipe.map(p => p.id)}});
   if (!agendar) A.canais.forEach(c => (S.enviados = S.enviados || []).push({para:`${R.c[c].length} · ${para}`, canal:c, regra:'livre', quando:'hoje ' + `${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`}));
   /* sino de cada um (agendado: aparece na hora marcada) */
   S.caixa = S.caixa || {};
@@ -750,7 +757,9 @@ function enviarAvisoLivre(){
   A.texto = ''; A.titulo = ''; A.quando = 'agora';
   salvar(); reRender();
   if (!agendar && !VALENDO) mostrarPush(titulo || 'Espaço Anirvana', texto);
-  setTimeout(() => avisar(agendar ? `Aviso agendado para ${dataBR(quando.slice(0, 10))} às ${quando.slice(11, 16)}` : `Aviso enviado para ${R.unicos.size} pessoas`, agendar ? 'clock' : 'send'), agendar ? 0 : 1100);
+  const auto = A.canais.filter(c => c !== 'whatsapp').map(c => `${CANAIS[c].nome.toLowerCase()}: ${R.c[c].length}`);
+  avisar(agendar ? `Aviso agendado para ${dataBR(quando.slice(0, 10))} às ${quando.slice(11, 16)}` : `No sino de ${R.total} pessoas${auto.length ? ' · ' + auto.join(' · ') : ''}${A.canais.includes('whatsapp') ? ' · WhatsApp: toque em cada nome' : ''}`, agendar ? 'clock' : 'send');
+  if (!agendar && A.canais.includes('whatsapp')) setTimeout(() => folhaZap('livre:' + idAv), 500);
 }
 
 /* backup no Google Drive com um toque: no celular abre o "Compartilhar" (escolha Drive); no computador baixa e abre o Drive */

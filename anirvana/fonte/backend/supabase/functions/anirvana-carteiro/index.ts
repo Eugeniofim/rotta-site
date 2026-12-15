@@ -3,9 +3,10 @@
      1) pergunta ao banco os dados da sala (sem CPF);
      2) decide quem recebe o quê agora (regras.ts: inscrição nova, recibo, lembrete de aula, vencimento...);
      3) põe na fila (a chave única impede repetir) e entrega: aviso no celular (Web Push) e e-mail (Brevo).
+        Push que não acha aparelho vira e-mail para quem tem e-mail na ficha (v32; a administração pode desligar).
    Só roda com a senha do carteiro, que mora no banco (anirvana.srv) e vem no cabeçalho x-carteiro.
    Segredos: ANIRVANA_VAPID_PUBLICA, ANIRVANA_VAPID_PRIVADA, BREVO_API_KEY. */
-import { planejar, emailHtml } from "./regras.ts";
+import { planejar, emailHtml, emailReserva } from "./regras.ts";
 import { enviar, type Vapid } from "./webpush.ts";
 import base from "./base.ts";
 
@@ -40,11 +41,16 @@ Deno.serve(async (req) => {
     const fila = await banco("carteiro_fila", { p_senha: senha }) as any[];
     const publica = Deno.env.get("ANIRVANA_VAPID_PUBLICA"), privada = Deno.env.get("ANIRVANA_VAPID_PRIVADA");
     const v: Vapid = { publica: publica || "", privada: privada || "", contato: "https://rottaguide.com" };
-    const marcas: { id: number; status: string; detalhe?: string }[] = [], mortos: string[] = [];
+    const marcas: { id: number; status: string; detalhe?: string }[] = [], mortos: string[] = [], reserva: any[] = [];
     for (const e of fila) {
       if (e.canal === "push") {
         if (!publica || !privada) { marcas.push({ id: e.id, status: "erro", detalhe: "sem chaves do push" }); continue; }
-        if (!e.subs || !e.subs.length) { marcas.push({ id: e.id, status: "sem_aparelho", detalhe: "ninguém ligou os avisos nesse papel" }); continue; }
+        if (!e.subs || !e.subs.length) {
+          const r = emailReserva(dados.itens || [], e);   /* v32: quem não tem o app recebe por e-mail (sai na próxima rodada) */
+          if (r) reserva.push(r);
+          marcas.push({ id: e.id, status: "sem_aparelho", detalhe: r ? "sem aparelho: foi por e-mail" : "ninguém ligou os avisos nesse papel" });
+          continue;
+        }
         const res = await Promise.all(e.subs.map((s: any) => enviar(s, { titulo: e.titulo || "Espaço Anirvana", texto: e.texto, url: e.url, tag: e.regra || "aviso" }, v)));
         res.forEach((x, k) => { if (x.resultado === "morto") mortos.push(e.subs[k].endpoint); });
         const ok = res.filter((x) => x.resultado === "ok").length;
@@ -67,6 +73,7 @@ Deno.serve(async (req) => {
       }
     }
     if (marcas.length || mortos.length) await banco("carteiro_marcar", { p_senha: senha, p_marcas: marcas, p_mortos: mortos });
+    if (reserva.length) await banco("carteiro_enfileirar", { p_senha: senha, p_itens: reserva });
     return json({ planejados: planos.length, novos: (novos?.novos || []).length, entregues: marcas.filter((m) => m.status === "ok").length, marcas });
   } catch (e) {
     console.log("[anirvana-carteiro]", String((e as Error).message || e).slice(0, 300));

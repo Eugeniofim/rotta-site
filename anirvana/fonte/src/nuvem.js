@@ -9,14 +9,14 @@ const NK = {sessao:'anirvana_sessao', sombra:'anirvana_sombra', fila:'anirvana_f
 
 /* como cada parte do estado vira linha no banco */
 const COL_LOCAL = new Set(['v', 'seq', 'pinAdmin']);                              /* fica só neste aparelho */
-const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste', 'formsAjuste']);
+const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste', 'formsAjuste', 'zapFeitos']);
 const COL_UNICO = new Set(['regras', 'config', 'feriados', 'cats']);
 const COL_CONTEUDO = new Set(['presencas', 'backups', 'enviados', 'turmasFora', 'sessoes']);   /* listas sem id: a linha é o conteúdo */
 const COL_LISTA = new Set(['pacotes', 'alunos', 'pagamentos', 'vendas', 'repLoja', 'fiado', 'lanc', 'repEquipe', 'subs', 'formandos', 'trocas', 'produtos',
-  'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas', 'vou']);   /* vou: o aluno avisa que vem e a professora vê (v30) */
+  'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas', 'vou', 'pedidos']);   /* pedidos (v32): aula experimental, formação e LGPD */   /* vou: o aluno avisa que vem e a professora vê (v30) */
 const COL_NOVOS_NO_TOPO = new Set(['avisosLivres', 'eventos']);
 /* o que cada papel grava (o banco confere de novo) */
-const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas', 'vou'])};
+const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas', 'vou', 'pedidos'])};
 
 const lerJ = (k, pad) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : pad; } catch(e){ return pad; } };
 const gravarJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };

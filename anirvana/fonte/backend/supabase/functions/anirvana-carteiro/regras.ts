@@ -19,7 +19,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const primeiro = (nome: string) => String(nome || "").trim().split(/\s+/)[0] || "";
 
 /* os itens da sala voltam a ser o "estado" do app (só as partes que o carteiro usa) */
-const LISTAS = ["alunos", "pagamentos", "avisosPag", "inscricoes", "subs", "avisosLivres", "eventos", "periodos", "turmasNovas", "equipe", "vou"];
+const LISTAS = ["alunos", "pagamentos", "avisosPag", "inscricoes", "subs", "avisosLivres", "eventos", "periodos", "turmasNovas", "equipe", "vou", "pedidos"];
 const MAPAS = ["avisos", "atividades", "turmaInstr", "turmaAjuste", "aulas"];   /* aulas: só as canceladas ("não teve aula") e as mudadas só num dia (lápis) vêm do banco */
 export function montar(itens: Linha[]) {
   const S: any = { tempo: {} as Record<string, string> };
@@ -152,6 +152,14 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     const prof = au.instr || (sub ? sub.para : t.instr), hora = au.h || t.h;
     out.push({ chave: `vou:${v.id}`, canal: "push", para: `instrutor:${prof}`, titulo: "Aluno confirmou presença", texto: preencher(rVou.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), data: v.d === hoje ? "hoje" : dataBR(v.d), hora }), url: `${app}#instrutor-hoje`, regra: "vou" });
   }
+  /* pedido do aluno (aula experimental, formação, LGPD) → administração (v32) */
+  const PEDIDO: Record<string, string> = { experimental: "quer uma aula experimental", formacao: "quer saber da próxima turma de formação", "lgpd-copia": "pediu uma cópia dos dados", "lgpd-apagar": "pediu para apagar os dados" };
+  for (const p of S.pedidos) {
+    if (!p || p.estado !== "novo" || !recente("pedidos", p.id, 24 * 60) || (p.d && p.d < iso(addD(local, -2)))) continue;
+    const a = aluno(p.a); if (!a) continue;
+    const extra = p.tipo === "experimental" && p.atv ? ` de ${nomeAtv(p.atv)}` : "";
+    out.push({ chave: `pedido:${p.id}`, canal: "push", para: "adm", titulo: "Pedido de aluno", texto: `${a.nome} ${PEDIDO[p.tipo] || "fez um pedido"}${extra}. Toque para responder.`, url: `${app}#admin-inicio`, regra: "pedido" });
+  }
   /* aviso escrito pela administração (na hora ou agendado) */
   const agoraTxt = `${hoje}T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
   for (const v of S.avisosLivres) {
@@ -171,6 +179,7 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
       if (canais.includes("push")) out.push({ chave: `livre:${v.id}:push:${a.id}`, canal: "push", para: `aluno:${a.id}`, titulo, texto, url: `${app}#aluno-inicio`, regra: "livre" });
       if (canais.includes("email") && emailOk(a.email)) out.push({ chave: `livre:${v.id}:email:${a.id}`, canal: "email", para: `aluno:${a.id}`, email: a.email.trim(), titulo, texto, url: `${app}#aluno-inicio`, regra: "livre" });
     }
+    if (v.adm && canais.includes("push")) out.push({ chave: `livre:${v.id}:push:adm`, canal: "push", para: "adm", titulo, texto: String(v.texto || "").replace(/\{nome\}/g, ""), url: `${app}#admin-divulgar`, regra: "livre" });   /* "Enviar teste para mim" (v32) */
     for (const p of equipe) {
       const texto = String(v.texto || "").replace(/\{nome\}/g, p.nome);
       if (canais.includes("push")) out.push({ chave: `livre:${v.id}:push:i:${p.id}`, canal: "push", para: `instrutor:${p.id}`, titulo, texto, url: `${app}#instrutor-hoje`, regra: "livre" });
@@ -235,6 +244,20 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     paraAluno(rAn, a, `aniver:${hoje.slice(0, 4)}:${a.id}`, "Feliz aniversário!", preencher(rAn.modelo, { nome: primeiro(a.nome) }));
   }
   return out;
+}
+
+/* v32: push sem aparelho vira e-mail (se a administração não desligou). Lembrete de aula e "Vou" não: seriam e-mails demais. */
+export const SEM_EMAIL_RESERVA = new Set(["lembrete", "vou", "teste"]);
+export function emailReserva(itens: Linha[], e: { id: number; para: string; regra: string; titulo: string; texto: string; url: string }) {
+  if (SEM_EMAIL_RESERVA.has(e.regra) || !e.para) return null;
+  const cfg = (itens.find((r) => r.c === "config") || { d: {} }).d || {};
+  if (cfg.emailSemApp === false) return null;
+  const ok = (x: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(x || "").trim());
+  let email = "";
+  if (e.para.startsWith("aluno:")) { const a = itens.find((r) => r.c === "alunos" && r.i === e.para.slice(6)); email = a && a.d && a.d.status !== "inativo" ? a.d.email : ""; }
+  else if (e.para.startsWith("instrutor:")) { const p = itens.find((r) => r.c === "equipe" && r.i === e.para.slice(10)); email = p && p.d ? p.d.email : ""; }
+  if (!ok(email)) return null;
+  return { chave: `semapp:${e.id}`, canal: "email" as const, para: e.para, email: String(email).trim(), titulo: e.titulo || "Espaço Anirvana", texto: e.texto, url: e.url, regra: e.regra };
 }
 
 /* e-mail bonito e simples, com o botão para abrir o app */

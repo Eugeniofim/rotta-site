@@ -364,3 +364,43 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - Tem o botão **Mais um horário** (até 7).
 - Ao reabrir a matrícula, aparecem todos os horários salvos.
 - **Teste:** `fonte/teste-particular-4x-v31.js` (7), com dados inventados.
+
+## v32 — revisão completa e "ligar o que faltava"
+
+**Pedidos (15/12):** revisar o app inteiro; ligar o que falta; saber se dá para avisar quem não tem o app. Print da Dessa: o botão "Configurar avisos automáticos" do sino não funcionava, e ninguém recebeu o convite de evento nem o teste para as professoras.
+
+**O que a revisão achou:**
+- O convite de evento saiu **só por WhatsApp**, e o app não manda WhatsApp sozinho. Ele foi para o sino dos alunos, mas não para o celular.
+- No banco, só a administração tem os avisos ligados no celular. Nenhuma professora e nenhum aluno tocou em "Ligar avisos". Por isso todo push para eles ficava "sem aparelho".
+- O e-mail estava desligado em todas as regras de aviso, e nenhuma professora tinha e-mail no cadastro.
+- Cinco botões só mostravam "Pedido enviado" e não gravavam nada: aula experimental, próxima turma de formação, cópia dos dados, apagar dados e "Repor aqui".
+- "Abrir o link do cartão" sem link dizia "no protótipo…".
+- "Conectar o Google Drive" e o "backup que sai sozinho" eram só demonstração.
+- "Enviar teste para mim" só desenhava um aviso na tela.
+
+**O que foi ligado:**
+- **WhatsApp de um toque.** Depois de enviar um aviso ou divulgar um evento com WhatsApp marcado, abre a lista das pessoas. Cada "Mandar" abre o WhatsApp com a mensagem pronta e o nome da pessoa, e o app risca quem já recebeu.
+  - O histórico de avisos e o card do evento mostram "WhatsApp: X de Y".
+  - Novo card **WhatsApp de hoje** no Início, com as mensagens prontas dos avisos automáticos que vão por WhatsApp (aniversário, vencimento, atraso, saudade, feriado, véspera de evento, recibo). Também aparece no sino.
+- **E-mail para quem não tem o app.** Quando um push não acha aparelho, o carteiro manda o mesmo aviso por e-mail para quem tem e-mail na ficha. Lembrete de aula e "Vou" ficam de fora. Vem ligado e pode ser desligado em Divulgar → Avisos automáticos. O cadastro da professora ganhou o campo e-mail.
+- **Pedidos de verdade** (coleção `pedidos`): a administração vê no sino e no Início, responde no WhatsApp com um toque e marca "Resolvido". O carteiro também avisa no celular dela.
+- **"Repor aqui"** vira um "Vou" na próxima aula daquele horário: a professora vê e recebe o aviso.
+- **Cartão sem link** abre o WhatsApp do Espaço.
+- **Teste de aviso** manda um push de verdade para a administração.
+- **Backup:** "Salvar no Drive" gera o Excel e abre o compartilhar do celular. No dia 15 o sino lembra de salvar.
+- O botão quebrado do sino saiu. Os textos de aviso explicam o que sai sozinho (push, e-mail) e o que é com um toque (WhatsApp).
+
+**Banco:**
+- `pode_gravar` e `pode_ver` do aluno ganharam `pedidos` (só os próprios, com tipos fixos).
+- O e-mail de uma colega não vai para a outra professora (`filtrar`).
+- `carteiro_dados` manda `pedidos`.
+- Carteiro publicado na versão 6.
+
+**Revisão automática:**
+- Robô que toca em todos os botões, folhas e formulários dos três papéis, no celular e no computador: 1.121 toques, 196 folhas, 50 formulários, nenhum erro.
+- O procedimento ficou empacotado em `fonte/skill-revisao/`. Lá estão a auditoria de ligações, que também caça botão de mentira, o robô, o rodador de testes, a saúde do banco (só leitura) e o checklist de publicação.
+
+**Testes (dados inventados):**
+- `fonte/teste-ligar-v32.js` (31).
+- `fonte/teste-carteiro-v32.mjs` (14).
+- Atualizados `teste-novidades`, `teste-atividades-avisos` e `teste-v8-pedidos-dessa`: a lista do WhatsApp agora abre depois de enviar, e o Drive de mentira saiu.
