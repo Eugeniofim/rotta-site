@@ -88,7 +88,8 @@ begin
               from anirvana.itens
              where not apagado and (colecao = any (array['alunos','pagamentos','avisosPag','inscricoes','subs','avisosLivres','eventos',
                    'avisos','regras','config','feriados','periodos','turmasNovas','turmasFora','turmaInstr','turmaAjuste','atividades','equipe'])
-                   or (colecao = 'aulas' and dados->>'cancelada' = 'true' and id >= to_char(now() - interval '2 days', 'YYYY-MM-DD')))), '[]'::jsonb),   -- v28: aula cancelada não tem lembrete
+                   or (colecao = 'aulas' and (dados->>'cancelada' = 'true' or dados->>'mudou' = 'true') and id >= to_char(now() - interval '2 days', 'YYYY-MM-DD'))   -- v28: aula cancelada não tem lembrete; v30: mudada só num dia
+                   or (colecao = 'vou' and atualizado_em > now() - interval '2 hours'))), '[]'::jsonb),   -- v30: "Vou" do aluno avisa a professora
     'subs', coalesce((select jsonb_agg(jsonb_build_object('papel', papel, 'quem', quem, 'alunos', alunos)) from anirvana.push_subs), '[]'::jsonb));
 end $$;
 

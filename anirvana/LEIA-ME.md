@@ -299,3 +299,58 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - **Link direto:** `rottaguide.com/anirvana/#baixar` abre o passo a passo sozinho.
 - **Divulgar → "Divulgar o app"** (administração): link, mensagem pronta para o WhatsApp e QR code para imprimir na recepção.
 - **Teste:** `fonte/teste-baixar-app-v29.js` (24), só com dados inventados, simulando iPhone, Android, Samsung, Instagram, computador e o app aberto pelo ícone.
+
+## v30 — "Vou" chega na professora + lápis para editar uma aula
+
+**Pedidos da Dessa (áudios de 15/12):**
+- Ela tocou em "Vou" numa aula da Kamala, e a Kamala não recebeu nada. A causa: o "Vou" ficava guardado só no celular do aluno (`COL_LOCAL`) e nunca chegava na nuvem. A mensagem "a instrutora já sabe" não era verdade.
+- Na agenda por dia, a administração quer um lápis no lugar de "Não vai ter", para mudar horário ou professora só daquele dia.
+
+**"Vou" de verdade:**
+- O "Vou" virou uma lista na nuvem (`S.vou`). Cada linha é `{id:"<data>_<turma>~<aluno>", sid, d, turma, a, vai, em}`.
+- O banco deixa o aluno gravar só o próprio "Vou" (o id precisa terminar com o id dele). A equipe lê tudo.
+- **O que a professora vê:**
+  - No "Hoje": o cartão **Quem disse que vem**, com os próximos 7 dias, e "N vão vir" em cada aula.
+  - Na chamada: as etiquetas **disse que vem** e **avisou que não vem**. Quem é de outra turma e disse que vem já aparece na lista.
+  - Na agenda por dia: "N vão vir", para ela e para a administração.
+- **Push:** o carteiro manda um push para quem dá a aula ("Fulana confirmou presença na aula de Yoga de 16/12 às 18:30"). Uma vez por aluno por aula, e nada se a aula foi cancelada.
+  - Regra nova nos avisos automáticos: **Aluno confirmou presença (para a professora)**, que a administração pode desligar.
+  - Só chega a quem tocou em "Ligar avisos" no celular.
+- O aviso na tela do aluno agora diz "Kamala vê no app dela".
+
+**Lápis na agenda do dia (só a administração):**
+- O lápis abre **Editar esta aula**, que vale só para aquele dia:
+  - Horário, quem dá a aula e casa.
+  - "Avisar os alunos e a professora", que já vem marcado: aviso "Aula mudou" por push e e-mail, e no sino.
+  - "Não vai ter aula": a mesma confirmação de antes.
+  - "Voltar ao horário da grade".
+- Fica em `S.aulas[sid]` (`h`, `sala`, `instr`, `mudou`, `mudouPor`, `mudouEm`). As outras semanas não mudam. Para mudar todas, continua o lápis da grade em "Semana".
+- **Onde a mudança aparece:**
+  - Agenda do dia ("mudou: era 18:30, CasAmor").
+  - Próximas aulas do aluno.
+  - "Hoje" e cabeçalho da chamada da professora.
+  - Lembrete do carteiro: hora, casa e professora novas.
+  - A aula sai do dia da professora antiga e entra no da nova.
+- Mês fechado não deixa mudar.
+- A professora continua com "Não vai ter" nas aulas dela, sem lápis.
+
+**Sino (avisos dentro do app), pedido da Dessa no áudio das 19h:**
+- **O problema:** o sino da equipe e dos alunos não mostrava nada do que a administração mandava. Os avisos eram gravados na caixa de cada pessoa (`S.caixa['i:kamala']`, `S.caixa['a:<id>']`), mas o banco só deixava a administração ler a coleção `caixa`.
+- **Agora:**
+  - `pode_ver` deixa cada pessoa ler a própria caixa. Na primeira abertura do v30, o app busca tudo de novo uma vez (`anirvana_resync`), para trazer os avisos que já estavam lá.
+  - O sino funciona aberto pelo link ou pelo ícone, com ou sem "Ligar avisos". O push (aviso fora do app, na tela do celular) continua precisando de "Ligar avisos" em cada celular.
+  - **Eventos aparecem no sino de todo mundo:**
+    - Equipe e administração veem os próximos 30 dias, com o número de inscritos.
+    - Alunos veem os eventos já divulgados.
+    - "Divulgar evento" agora manda push e e-mail de verdade pelo carteiro (antes só ia para o sino dos alunos), para os alunos escolhidos e para a equipe.
+  - O sino da administração mostra os avisos que saíram nos últimos 14 dias ("Enviado: …").
+  - Aviso agendado entra no sino na hora marcada (antes não entrava).
+  - O número vermelho do sino conta só o que ainda não foi visto naquele aparelho. Os novos ganham uma bolinha laranja.
+
+**Banco:** `pode_ver` e `pode_gravar` ganharam `vou`, e `pode_ver` ganhou `caixa` (só a própria caixa). `carteiro_dados` também manda os "Vou" das últimas 2 horas e as aulas mudadas.
+
+**Testes (dados inventados):**
+- `fonte/teste-vou-e-lapis-v30.js` (33).
+- `fonte/teste-carteiro-v30.mjs` (10).
+- `fonte/teste-sino-v30.js` (10).
+- `fonte/teste-pedidos-v28.js` agora passa pelo lápis.

@@ -110,14 +110,16 @@ language sql stable as $$
     when a.papel in ('dono', 'adm') then true
     when a.papel = 'instrutor' then c = any (array['aulas','presencas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos',
          'feriados','regras','atividades','eventos','terapias','config','codigos','alunos','consent','pagamentos','descontos','formsAjuste',
-         'repEquipe','pacotes','fechados','cats'])
+         'repEquipe','pacotes','fechados','cats','vou'])   -- vou (v30): a professora vê quem disse que vem
+      or (c = 'caixa' and i = 'i:' || a.quem)             -- v30: o sino dela (antes só a administração lia)
     when a.papel = 'aluno' then
          c = any (array['aulas','subs','equipe','turmasNovas','turmasFora','turmaInstr','turmaAjuste','periodos','feriados','regras','atividades',
                         'eventos','terapias','config','pacotes','formsAjuste'])
       or (c = 'alunos' and i = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))
-      or (c in ('pagamentos', 'avisosPag', 'presencas', 'trocas') and coalesce(d->>'a', '') = any (a.alunos))
+      or (c in ('pagamentos', 'avisosPag', 'presencas', 'trocas', 'vou') and coalesce(d->>'a', '') = any (a.alunos))
       or (c = 'formandos' and coalesce(d->>'aluno', '') = any (a.alunos))
+      or (c = 'caixa' and left(i, 2) = 'a:' and substr(i, 3) = any (a.alunos))   -- v30: o sino do aluno
     else false end
 $$;
 
@@ -144,7 +146,8 @@ language sql stable as $$
       or (c = 'pagamentos' and not x and coalesce((d->>'avulsa')::boolean, false))
     when a.papel = 'aluno' then not x and (
          (c in ('avisosPag', 'trocas') and coalesce(d->>'a', '') = any (a.alunos))
-      or (c in ('consent', 'pontosAcoes') and i = any (a.alunos)))
+      or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))
+      or (c = 'vou' and coalesce(d->>'a', '') = any (a.alunos) and i = coalesce(d->>'sid', '') || '~' || coalesce(d->>'a', '')))   -- v30: "Vou" do próprio aluno
     else false end
 $$;
 

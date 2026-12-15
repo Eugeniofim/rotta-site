@@ -24,7 +24,7 @@ function pontosAluno(S, aid){
   const pres = presencasDoAluno(S, aid);
   if (pres.length) itens.push({lab:`${pres.length} aulas feitas`, pts:pres.length * PTS.aula});
   const foi = new Set(pres.map(p => p.s));
-  const vou = Object.entries(S.vou || {}).filter(([sid, v]) => v && foi.has(sid) && sid.includes('_')).length;
+  const vou = listaVou(S).filter(x => x.a === aid && x.vai && foi.has(x.sid)).length;
   if (vou) itens.push({lab:`${vou} presenças confirmadas antes`, pts:vou * PTS.vou});
   const emdia = S.pagamentos.filter(p => { if (p.a !== aid) return false; const m = a.mats.find(x => x.id === p.mat); return m && p.d <= `${p.mes}-${pad(Math.min(m.venc,28))}`; }).length;
   if (emdia) itens.push({lab:`${emdia} mensalidades pagas em dia`, pts:emdia * PTS.emdia});

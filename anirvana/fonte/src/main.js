@@ -500,8 +500,10 @@ const ACT = {
   /* "não teve aula" (pela chamada) e "não vai ter" (pela agenda): a aula sai das contas */
   naoTeveAula:(d) => { if (!cancelarAulaDia(d.v)) return; salvar(); fecharFolha(); reRender(); avisar('Pronto: não teve aula. Não conta como aula dada nem como aula vazia.', 'calendar-x'); },
   cancelarAula:(d) => folhaCancelarAula(d.v),
+  editarAula:(d) => folhaEditarAula(d.v),   /* lápis da agenda do dia (administração) */
+  aulaNormal:(d) => aulaNormal(d.v),
   confirmarCancelar:(d) => { const av = $('#cancAvisar') && $('#cancAvisar').checked; if (!cancelarAulaDia(d.v)) return; const n = av ? avisarCancelada(d.v) : 0; salvar(); fecharFolha(); reRender(); avisar(`Aula tirada da agenda${n ? ` · ${n === 1 ? 'o aluno vai receber' : n + ' alunos vão receber'} o aviso` : ''}`, 'calendar-x'); },
-  voltarAula:(d) => { if (!voltarAulaDia(d.v)) return; salvar(); if (d.x === 'chamada' && CHAMADA && CHAMADA.sid === d.v) desenharChamada(); else if (d.x === 'turma') folhaMinhaTurma(d.v.split('_')[1]); reRender(); avisar('A aula voltou para a agenda', 'undo-2'); },
+  voltarAula:(d) => { if (!voltarAulaDia(d.v)) return; salvar(); if (d.x === 'chamada' && CHAMADA && CHAMADA.sid === d.v) desenharChamada(); else if (d.x === 'turma') folhaMinhaTurma(d.v.split('_')[1]); else if (d.x === 'editar') fecharFolha(); reRender(); avisar('A aula voltou para a agenda', 'undo-2'); },
   gradeVis:(d) => { UI.gradeVis = d.v; reRender(); },
   gradeDia:(d) => { UI.gradeDia = d.v; reRender(); },
   pedirSub:(d) => folhaPedirSub(d.v, d.d),
@@ -530,7 +532,7 @@ const ACT = {
   verCodigo:(d) => { UI.verCod = UI.verCod === d.v ? null : d.v; reRender(); },
   novoCodigo:(d) => { novoCodigo(d.v); reRender(); folhaCodigoNovo(d.v); },
   sino:() => folhaCaixa(),
-  irAviso:(d) => { fecharFolha(); if (d.v === 'confirmar'){ ACT.ir({v:'admin-confirmar'}); return; } if (UI.role === 'aluno' && d.v === 'eventos'){ UI.alunoAtv = 'eventos'; ir(null, 'inicio'); return; } if (d.v === 'inscricoes'){ ir('admin', 'inscricoes'); return; } ir(null, d.v); },
+  irAviso:(d) => { fecharFolha(); if (d.v === 'confirmar'){ ACT.ir({v:'admin-confirmar'}); return; } if (UI.role === 'admin' && d.v === 'eventos'){ UI.div.vis = 'eventos'; ir('admin', 'divulgar'); return; } if (UI.role === 'aluno' && d.v === 'eventos'){ UI.alunoAtv = 'eventos'; ir(null, 'inicio'); return; } if (d.v === 'inscricoes'){ ir('admin', 'inscricoes'); return; } ir(null, d.v); },
   divVis:(d) => { UI.div.vis = d.v; reRender(); },
   avAlvo:(d) => { UI.av.texto = $('#avTexto')?.value ?? UI.av.texto; UI.av.titulo = $('#avTitulo')?.value ?? UI.av.titulo; UI.av.alvo = d.v; reRender(); },
   avCanal:(d) => { UI.av.texto = $('#avTexto')?.value ?? UI.av.texto; UI.av.titulo = $('#avTitulo')?.value ?? UI.av.titulo; const c = new Set(UI.av.canais); c.has(d.v) ? c.delete(d.v) : c.add(d.v); UI.av.canais = [...c]; reRender(); },
@@ -630,6 +632,9 @@ const ACT = {
     canais.forEach(c => (S.enviados = S.enviados || []).push({para:`${A.c[c].length} alunos · ${ALVOS[alvo].nome}`, canal:c, regra:'evento', quando:'hoje 10:50'}));
     S.caixa = S.caixa || {};
     A.al.forEach(a => (S.caixa['a:' + a.id] = S.caixa['a:' + a.id] || []).unshift({t:`Novo evento: ${e.nome}`, s:`${dataBR(e.data)} às ${e.h} · toque para ver`, icon:'ticket', go:'eventos'}));
+    /* v30: push e e-mail de verdade (o carteiro manda), para os alunos escolhidos e para a equipe */
+    const reais = canais.filter(c => c === 'push' || c === 'email');
+    if (reais.length) (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo:e.nome, texto:msg, alvo:'evento:' + e.id, para:`Evento · ${ALVOS[alvo].nome} e equipe`, canais:reais, alcance:A.al.length + EQUIPE.length, agendado:false, quando:'', alvos:{alunos:A.al.map(a => a.id), equipe:EQUIPE.map(p => p.id)}});
     salvar(); fecharFolha(); reRender();
     mostrarPush(`${e.nome} · Espaço Anirvana`, msg);
     setTimeout(() => avisar(`Enviado para ${A.unicos.size} pessoas: ${canais.map(c => `${A.c[c].length} por ${CANAIS[c].nome.toLowerCase()}`).join(', ')}`, 'send'), 1200);
@@ -645,7 +650,15 @@ const ACT = {
   /* aluno */
   alunoAtv:(d) => { UI.alunoAtv = d.v; reRender(); },
   gradeAluno:() => { UI.alunoAtv = 'grade'; ir(null, 'inicio'); },
-  vou:(d) => { S.vou[d.v] = d.x === '1'; salvar(); reRender(); const [, tid] = d.v.split('_'); avisar(d.x === '1' ? `Presença confirmada · ${PESSOA[TURMA[tid].instr].nome} já sabe` : 'Tudo bem, avisamos a instrutora', d.x === '1' ? 'check' : 'bell'); },
+  vou:(d) => {   /* v30: o "Vou" sobe para a nuvem e a professora vê no app dela (antes ficava só neste celular) */
+    const aid = UI.who.aluno, sid = d.v, x = aulaComMudanca(S, sid); if (!aid || !x) return;
+    if (!Array.isArray(S.vou)) S.vou = [];
+    const id = `${sid}~${aid}`, vai = d.x === '1', r = S.vou.find(y => y.id === id);
+    if (r){ r.vai = vai; r.em = new Date().toISOString(); } else S.vou.push({id, sid, d:x.d, turma:x.t.id, a:aid, vai, em:new Date().toISOString()});
+    salvar(); reRender();
+    const prof = (PESSOA[x.quem] || {nome:'A professora'}).nome;
+    avisar(vai ? `Presença confirmada · ${prof} vê no app dela` : `Tudo bem · ${prof} vê que você não vem`, vai ? 'check' : 'bell');
+  },
   experimental:(d) => abrirFolha(`${folhaCab(`Aula experimental de ${ATIV[d.v].curto}`, 'Escolha um horário. A gente confirma pelo WhatsApp.')}<div class="stack">${ATIV[d.v].agendada ? `<div class="field"><label for="expD">Dia preferido</label><input class="inp" type="date" id="expD" value="${iso(addD(HOJE,2))}"></div>` : `<div class="optgrid">${TURMAS.filter(t=>t.atv===d.v).map((t,i) => `<button class="opt ${i===0?'on':''}" data-act="opt" data-grp="expT" data-v="${t.id}">${DIAS_L[t.dia]} ${t.h}</button>`).join('')}</div>`}<div class="sheet-foot"><button class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" data-act="expOk" data-v="${d.v}">Quero experimentar</button></div></div>`),
   estagio:(d) => { const f = S.formandos.find(x => x.id === d.v); f.estagio = Math.min(60, f.estagio + 4); salvar(); reRender(); avisar(`${f.nome.split(' ')[0]}: ${f.estagio}h de estágio`); },
   formacaoInteresse:() => avisar('Pedido enviado. A equipe avisa quando abrir a próxima turma.', 'graduation-cap'),
@@ -746,6 +759,7 @@ document.addEventListener('submit', e => {
   if (lg){ e.preventDefault(); if (lg === 'aluno') loginAluno(); else if (lg === 'instrutor') loginInstrutor(); else if (lg === 'otp') conferirOtp(); else if (lg === 'admin') conferirPinAdmin(e.target.dataset.id); else if (lg === 'adminCodigo') loginAdmCodigo(); else if (lg === 'nasc') conferirNasc(); return; }
   e.preventDefault();
   const f = e.target;
+  if (f.id === 'fEditarAula'){ salvarEditarAula(f); return; }
   if (f.id === 'fLanc'){
     const valor = num($('#lValor').value), desc = $('#lDesc').value.trim(), tipo = $('#lTipo').value, cat = $('#lCat').value, d = $('#lData').value || HOJE_ISO;
     if (!valor){ $('#lValor').focus(); avisar('Digite o valor','circle-alert'); return; }

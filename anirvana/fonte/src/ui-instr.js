@@ -45,7 +45,7 @@ function vInstrHoje(){
       <div class="list">${hoje.length ? hoje.map(({t,au,sub,sid}) => {
         const n = au && au.feita ? S.presencas.filter(x => x.s === au.id).length : 0, comecou = jaComecou(t, HOJE_ISO);
         const estado = au && au.cancelada ? `<button class="pill neu" data-act="chamada" data-v="${sid}" style="border:0;cursor:pointer">${ic('calendar-x')}Não teve aula</button>` : au && au.feita ? `<button class="pill ok" data-act="chamada" data-v="${sid}" style="border:0;cursor:pointer">${ic('check')}${au.vazia?'Aula vazia':n+' presentes'}</button>` : `<button class="btn ${comecou ? 'sol' : 'sec'} sm" data-act="chamada" data-v="${sid}">${ic('list-checks','sm')}${comecou ? 'Fazer chamada' : 'Lista da turma'}</button>`;
-        return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${t.h}</span><span class="s">${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,t.id).length+' matriculados'}${sub && PESSOA[t.instr] ? ` · você cobre ${PESSOA[t.instr].nome}` : ''}${comecou && !(au && (au.feita || au.cancelada)) && pedeChamada(t) ? ' · <b style="color:var(--sol-ink)">chamada pendente</b>' : ''}</span></div><div class="end">${estado}</div></div>`; }).join('')
+        return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${t.h}${eraTxt(t) ? ` <span class="pill warn" style="font-size:11px">mudou: era ${escapeH(eraTxt(t))}</span>` : ''}</span><span class="s">${t.sala} · ${t.aluno ? alunoPor(S,t.aluno).nome : matriculadosNaTurma(S,t.id).length+' matriculados'}${!(au && au.cancelada) && vaoTxt(sid) ? ' · ' + vaoTxt(sid) : ''}${sub && PESSOA[t.instr] ? ` · você cobre ${PESSOA[t.instr].nome}` : ''}${comecou && !(au && (au.feita || au.cancelada)) && pedeChamada(t) ? ' · <b style="color:var(--sol-ink)">chamada pendente</b>' : ''}</span></div><div class="end">${estado}</div></div>`; }).join('')
         : `<p class="muted">${semAula(HOJE_ISO) ? `Hoje é feriado (${semAula(HOJE_ISO).nome}): sem aula.` : 'Hoje você não tem aulas.'}${prox ? ` A próxima é ${nomeTurma(prox.t)} ${DIAS_L[prox.d.getDay()].toLowerCase()} às ${prox.t.h}.` : ''}</p>`}</div>
       ${atrasadas.length ? `<div class="eyebrow" style="margin:16px 0 6px">Ficaram sem chamada</div><div class="list" id="semChamada">${atrasadas.map(x => `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(x.t)} · ${DIAS[pd(x.d).getDay()]} ${dataBR(x.d)} · ${x.t.h}</span><span class="s">${x.t.sala} · marque quem veio para a aula contar no seu mês</span></div><div class="end"><button class="btn sol sm" data-act="chamada" data-v="${x.sid}">${ic('list-checks','sm')}Fazer chamada</button></div></div>`).join('')}</div>` : ''}
       ${feriados.map(f => `<div class="alert pri" style="margin-top:10px"><span class="ib">${ic('calendar-x')}</span><div><div class="t">${DIAS_L[pd(f.d).getDay()]}, ${dataBR(f.d)}: ${escapeH(f.nome)}</div><div class="s">Sem aula. Saiu da agenda sozinho e seus alunos recebem o aviso dois dias antes.</div></div></div>`).join('')}
@@ -55,6 +55,7 @@ function vInstrHoje(){
       <button class="btn sec sm" data-act="tab" data-v="agenda">${ic('repeat','sm')}Pedir troca de uma aula minha</button>
     </div>
   </div>
+  ${cardConfirmacoes(pid)}
   <div class="card"><div class="card-h"><div><h3>Alunos que pedem atenção</h3><span class="sub">Amarelo: mais de uma semana sem vir · Vermelho: mais de uma semana e meia</span></div><button class="btn ghost sm" data-act="tab" data-v="alunos">Ver todos${ic('chevron-right','sm')}</button></div>
     <div class="list">${atencao.map(({a,f}) => `<div class="li tap" data-act="verAlunoI" data-v="${a.id}" role="button" tabindex="0">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${matsVisiveis(a, pid).map(nomePlano).join(' + ')}</span></div><div class="end">${pillFreq(f)}${pontosSemanas(a.id,6)}</div></div>`).join('') || '<p class="muted">Todos vindo direitinho.</p>'}</div>
   </div>`;
@@ -120,10 +121,12 @@ function folhaChamada(sid){
   desenharChamada();
 }
 function desenharChamada(){
-  const {sid} = CHAMADA, [d, tid] = sid.split('_'), t = TURMA[tid];
+  const {sid} = CHAMADA, [d, tid] = sid.split('_'), t = TURMA[tid], tm = (aulaComMudanca(S, sid) || {t}).t;   /* tm: com o horário/casa mudados só neste dia */
   const mats = t.aluno ? [alunoPor(S, t.aluno)] : matriculadosNaTurma(S, tid);
   const extras = CHAMADA.extras.map(id => alunoPor(S,id));
-  const lista = [...mats, ...extras];
+  const vem = vaoNaAula(S, sid).map(id => alunoPor(S, id)).filter(a => a && !saiu(a) && !mats.includes(a) && !extras.includes(a));   /* tocou em "Vou" vindo de outra turma */
+  const lista = [...mats, ...vem, ...extras];
+  const disse = a => { const v = vouDe(S, sid, a.id); return v === true ? `<span class="vou-tag">${ic('check','sm')}disse que vem</span>` : v === false ? '<span class="vou-tag nao">avisou que não vem</span>' : ''; };
   const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
   const aberta = turmaAberta(t), pctA = (S.regras.pct || {})[t.atv] ?? .7, tipos = [['avulsa','Aula avulsa'],['wellhub','Wellhub'],['gogood','GoGood']];
   const tx = t.atv === 'yoga' ? taxasYoga(S.regras.planos, S.regras.pct.yoga) : {avulsa:pctA * valorAvulsa(t.atv), wellhub:pctA * (S.regras.planos.wellhub || 0), gogood:pctA * (S.regras.planos.gogood || 0)};
@@ -133,12 +136,12 @@ function desenharChamada(){
     .filter(a => !lista.includes(a)).sort((x, y) => x.nome.localeCompare(y.nome));
   const plano = a => { const m = a.mats.find(x => x.atv === t.atv) || a.mats.find(x => FAMILIA_YOGA.includes(x.atv)); if (!m) return ''; const p = ehPlataforma(m.plano) ? PLANOS_YOGA[m.plano].plataforma : m.plano ? `plano ${m.plano}` : ATIV[m.atv].curto; return m.atv !== t.atv && !ehPlataforma(m.plano) ? `${ATIV[m.atv].curto}${m.plano ? ' ' + m.plano : ''}` : p; };
   const auC = S.aulas[sid], canc = !!(auC && auC.cancelada), part = t.atv === 'particular';
-  abrirFolha(`${folhaCab(`Chamada · ${nomeTurma(t)}`, `${DIAS_L[pd(d).getDay()]}, ${dataBR(d)} às ${t.h} · ${t.sala}. Toque em quem veio.`)}
+  abrirFolha(`${folhaCab(`Chamada · ${nomeTurma(t)}`, `${DIAS_L[pd(d).getDay()]}, ${dataBR(d)} às ${tm.h} · ${tm.sala}${eraTxt(tm) ? ` (mudou: era ${eraTxt(tm)})` : ''}. Toque em quem veio.`)}
   <div class="stack">
     ${canc ? `<div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div style="flex:1"><div class="t">Marcada como "não teve aula"</div><div class="s">${auC.cancPor ? `Por ${escapeH(auC.cancPor)}${auC.cancEm ? ' em ' + dataBR(auC.cancEm) : ''}. ` : ''}Não conta como aula dada nem como aula vazia. Se a aula aconteceu, é só fazer a chamada.</div></div><button class="btn sec sm" data-act="voltarAula" data-v="${sid}" data-x="chamada">${ic('undo-2','sm')}Desfazer</button></div>` : ''}
     ${n === 0 ? `<button class="vazia-btn" data-act="salvarChamada" data-v="vazia"><span class="ico-b">${ic('circle-slash')}</span><span><b>Ninguém veio · aula vazia</b><small>${t.atv === 'yoga' ? `a aula aconteceu e vale ${brl(S.regras.aulaVazia)} para você` : part ? 'o aluno faltou sem avisar: a aula conta' : 'registra que a aula aconteceu sem ninguém'}</small></span></button>` : ''}
     ${n === 0 && !canc ? `<button class="vazia-btn nao-teve" data-act="naoTeveAula" data-v="${sid}"><span class="ico-b">${ic('calendar-x')}</span><span><b>Não teve aula</b><small>${part ? 'o aluno avisou antes: a aula não conta' : 'aula cancelada com aviso: não conta como aula dada nem como aula vazia'}</small></span></button>` : ''}
-    <div class="rollgrid">${lista.map(a => `<button class="roll ${CHAMADA.presentes.has(a.id)?'on':''}" data-act="marcar" data-v="${a.id}" aria-pressed="${CHAMADA.presentes.has(a.id)}">${av(a.nome)}<span class="col" style="gap:0"><span class="nm">${escapeH(a.nome.split(' ').slice(0,2).join(' '))}</span><span class="pl">${plano(a)}</span></span><span class="ck">${ic('check')}</span></button>`).join('')}</div>
+    <div class="rollgrid">${lista.map(a => `<button class="roll ${CHAMADA.presentes.has(a.id)?'on':''}" data-act="marcar" data-v="${a.id}" aria-pressed="${CHAMADA.presentes.has(a.id)}">${av(a.nome)}<span class="col" style="gap:0"><span class="nm">${escapeH(a.nome.split(' ').slice(0,2).join(' '))}</span><span class="pl">${plano(a)}</span>${disse(a)}</span><span class="ck">${ic('check')}</span></button>`).join('')}</div>
     ${outros.length ? `<details ${CHAMADA.extrasAberto ? 'open' : ''} ontoggle="CHAMADA.extrasAberto = this.open"><summary class="small strong" style="cursor:pointer;color:var(--pri)">Veio alguém de outra turma? (${outros.length})</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${outros.map(a => `<button class="chip" data-act="addExtra" data-v="${a.id}">${ic('plus','sm')}${escapeH(a.nome)}</button>`).join('')}</div></details>` : ''}
     ${aberta ? `<div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}</span>
       ${CHAMADA.visitantes.length ? `<div class="list">${CHAMADA.visitantes.map((v, i) => `<div class="li" style="padding:8px 4px">${av(v.nome)}<div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${(tipos.find(x => x[0] === v.t) || tipos[0])[1]}${v.tel ? ' · ' + escapeH(v.tel) : ''}${v.t === 'avulsa' ? (v.pago && v.pago !== 'depois' ? ` · pagou (${v.pago})` : ' · <b style="color:var(--warn)">paga depois</b>') : ''}</span></div><button class="iconbtn" data-act="visitDel" data-v="${i}" aria-label="Tirar ${escapeH(v.nome)}">${ic('x')}</button></div>`).join('')}</div>` : ''}
@@ -214,4 +217,90 @@ function avisarCancelada(sid){
   S.caixa = S.caixa || {};
   als.forEach(a => (S.caixa['a:' + a.id] = S.caixa['a:' + a.id] || []).unshift({t:'Aula cancelada', s:texto.replace('{nome}', a.nome.split(' ')[0]).slice(0, 140), icon:'calendar-x'}));
   return als.length;
+}
+
+/* ============================================================
+   v30 — LÁPIS NA AGENDA DO DIA (administração): mudar só aquela aula
+   horário, casa ou quem dá; "não vai ter" continua aqui dentro
+   ============================================================ */
+function folhaEditarAula(sid){
+  const x = aulaComMudanca(S, sid); if (!x) return;
+  const t0 = TURMA[x.t.id], d = x.d, au = x.au || {}, futura = d > HOJE_ISO || (d === HOJE_ISO && !jaComecou(x.t, d));
+  const als = alunosDaAula(t0), equipe = EQUIPE.filter(p => p.ativo !== false && ((p.atvs || []).includes(t0.atv) || p.id === x.quem));
+  if (x.cancelada){
+    abrirFolha(`${folhaCab('Editar esta aula', `${escapeH(nomeTurma(t0))} · ${DIAS_L[pd(d).getDay()]}, ${dataBR(d)}`)}
+    <div class="stack"><div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div><div class="t">Marcada como "não vai ter aula"</div><div class="s">${au.cancPor ? `Por ${escapeH(au.cancPor)}. ` : ''}Se a aula vai acontecer, toque em "Vai ter".</div></div></div>
+      <div class="sheet-foot"><button class="btn sec" data-act="fechar">Fechar</button><button class="btn pri" data-act="voltarAula" data-v="${sid}" data-x="editar">${ic('undo-2')}Vai ter</button></div></div>`);
+    return;
+  }
+  abrirFolha(`${folhaCab('Editar esta aula', `${escapeH(nomeTurma(t0))} · ${DIAS_L[pd(d).getDay()]}, ${dataBR(d)}. Muda só este dia: as outras semanas continuam iguais.`)}
+  <form class="stack" id="fEditarAula" data-sid="${sid}">
+    <div class="grid g2">
+      <div class="field"><label for="eaHora">Horário</label><input class="inp num" id="eaHora" type="time" value="${x.t.h}" required>${x.t.hOrig ? `<span class="help">Na grade: ${x.t.hOrig}</span>` : ''}</div>
+      <div class="field"><label for="eaInstr">Quem dá a aula</label><select class="inp" id="eaInstr">${equipe.map(p => `<option value="${p.id}" ${p.id === x.quem ? 'selected' : ''}>${escapeH(p.nome)}${p.id === t0.instr ? ' (da turma)' : ''}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>Casa</label><div class="optgrid">${salasLista(x.t.sala).map(s => `<button type="button" class="opt ${x.t.sala === s ? 'on' : ''}" data-act="opt" data-grp="eaSala" data-v="${escapeH(s)}">${ic('house')}<span>${escapeH(s)}</span></button>`).join('')}</div><input type="hidden" id="eaSala" value="${escapeH(x.t.sala || '')}"></div>
+    ${futura && als.length ? `<label class="row" style="gap:10px;align-items:flex-start"><input type="checkbox" id="eaAvisar" checked style="margin-top:3px"><span class="small"><b>Avisar ${als.length === 1 ? escapeH(als[0].nome.split(' ')[0]) : `os ${als.length} alunos`} e a professora</b><br><span class="muted">Vai no celular e no e-mail de quem tem.</span></span></label>` : ''}
+    ${x.mudou ? `<button type="button" class="btn ghost sm" data-act="aulaNormal" data-v="${sid}" style="justify-self:start">${ic('undo-2','sm')}Voltar ao horário da grade</button>` : ''}
+    <p class="tiny muted" style="margin:0">Para mudar todas as semanas, use o lápis da grade em "Semana".</p>
+    <div class="sheet-foot" style="flex-wrap:wrap"><button type="button" class="btn ghost" data-act="cancelarAula" data-v="${sid}">${ic('calendar-x','sm')}Não vai ter aula</button><span style="flex:1"></span><button type="button" class="btn sec" data-act="fechar">Cancelar</button><button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
+  </form>`);
+}
+function salvarEditarAula(f){
+  const sid = f.dataset.sid, x = aulaComMudanca(S, sid); if (!x) return;
+  const t0 = TURMA[x.t.id], d = x.d;
+  if ((S.fechados || {})[mesDe(d)]){ avisar(`${nomeMes(mesDe(d))} já foi fechado. Reabra o mês para mudar esta aula.`, 'circle-alert'); return; }
+  const h = ($('#eaHora').value || '').slice(0, 5), instr = $('#eaInstr').value, sala = ($('#eaSala').value || '').trim();
+  if (!/^\d{2}:\d{2}$/.test(h)){ avisar('Escolha o horário', 'circle-alert'); return; }
+  const antes = {h:x.t.h, quem:x.quem, sala:x.t.sala};
+  const mudou = [h !== antes.h ? `às ${h}` : '', sala && sala !== antes.sala ? `na ${sala}` : '', instr && instr !== antes.quem ? `com ${(PESSOA[instr] || {nome:''}).nome}` : ''].filter(Boolean);
+  if (!mudou.length){ fecharFolha(); avisar('Nada mudou', 'info'); return; }
+  const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d, turma:t0.id});
+  if (h !== t0.h) au.h = h; else delete au.h;
+  if (sala && sala !== t0.sala) au.sala = sala; else if (sala) delete au.sala;
+  if (instr && instr !== antes.quem){
+    if (instr === x.quemGrade && !au.feita){ delete au.instr; delete au.sub; }
+    else { au.instr = instr; au.sub = instr !== t0.instr; }
+  }
+  au.mudou = !!(au.h || au.sala || (au.instr && au.instr !== x.quemGrade));
+  if (au.mudou){ au.mudouPor = quemNome(); au.mudouEm = HOJE_ISO; } else { delete au.mudou; delete au.mudouPor; delete au.mudouEm; }
+  let n = 0;
+  if (mudou.length && $('#eaAvisar')?.checked) n = avisarMudanca(sid, mudou, [instr, antes.quem]);
+  salvar(); fecharFolha(); reRender();
+  avisar(`Aula de ${dataBR(d)} ${mudou.join(', ')}${n ? ` · ${n} ${n === 1 ? 'aluno avisado' : 'alunos avisados'}` : ''}`, 'check');
+}
+function aulaNormal(sid){
+  const au = S.aulas[sid]; if (!au) return;
+  if ((S.fechados || {})[mesDe(au.d)]){ avisar(`${nomeMes(mesDe(au.d))} já foi fechado.`, 'circle-alert'); return; }
+  delete au.h; delete au.sala; if (!au.feita){ delete au.instr; delete au.sub; } delete au.mudou; delete au.mudouPor; delete au.mudouEm;
+  salvar(); fecharFolha(); reRender(); avisar('A aula voltou ao horário da grade', 'undo-2');
+}
+/* aviso da mudança: alunos da aula + a professora nova e a de antes */
+function avisarMudanca(sid, mudou, profs){
+  const x = aulaComMudanca(S, sid), t0 = TURMA[x.t.id], d = x.d, als = alunosDaAula(t0);
+  const quando = d === HOJE_ISO ? 'hoje' : `${DIAS_L[pd(d).getDay()].toLowerCase()}, ${dataBR(d)},`;
+  const texto = `Oi, {nome}! A aula de ${ATIV[t0.atv].curto.toLowerCase()} de ${quando} vai ser ${mudou.join(', ')}. As outras aulas continuam normais.`;
+  const equipe = [...new Set(profs.filter(p => p && PESSOA[p]))];
+  (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo:'Aula mudou', texto, alvo:'aula:' + sid, para:`${nomeTurma(t0)} ${dataBR(d)}`, canais:['push','email'], alcance:als.length + equipe.length, agendado:false, quando:'', alvos:{alunos:als.map(a => a.id), equipe}});
+  S.caixa = S.caixa || {};
+  als.forEach(a => (S.caixa['a:' + a.id] = S.caixa['a:' + a.id] || []).unshift({t:'Aula mudou', s:texto.replace('{nome}', a.nome.split(' ')[0]).slice(0, 140), icon:'calendar-clock'}));
+  equipe.forEach(p => (S.caixa['i:' + p] = S.caixa['i:' + p] || []).unshift({t:'Aula mudou', s:texto.replace('{nome}', (PESSOA[p].nome || '').split(' ')[0]).slice(0, 140), icon:'calendar-clock'}));
+  return als.length;
+}
+
+/* "Vou" dos alunos: a professora vê no Hoje e na chamada */
+const nomesCurtos = ids => ids.map(id => (alunoPor(S, id) || {nome:'Aluno'}).nome.split(' ')[0]);
+function vaoTxt(sid){ const v = vaoNaAula(S, sid); return v.length ? `<b class="vou-txt">${ic('check','sm')}${v.length === 1 ? nomesCurtos(v)[0] + ' vai' : v.length + ' vão vir'}</b>` : ''; }
+/* próximas confirmações (7 dias) nas aulas de quem dá */
+function proximasConfirmacoes(pid){
+  const fim = iso(addD(HOJE, 7));
+  return listaVou(S).filter(r => r.vai && r.d >= HOJE_ISO && r.d <= fim).map(r => ({r, x:aulaComMudanca(S, r.sid)}))
+    .filter(({x}) => x && !x.cancelada && (!pid || x.quem === pid) && !(x.d === HOJE_ISO && jaComecou(x.t, x.d)))
+    .sort((a, b) => (a.x.d + a.x.t.h).localeCompare(b.x.d + b.x.t.h));
+}
+function cardConfirmacoes(pid){
+  const l = proximasConfirmacoes(pid); if (!l.length) return '';
+  const grupos = {}; l.forEach(({r, x}) => { (grupos[x.sid] = grupos[x.sid] || {x, ids:[]}).ids.push(r.a); });
+  return `<div class="card"><div class="card-h"><div><h3>Quem disse que vem</h3><span class="sub">Alunos que tocaram em "Vou" nas próximas aulas</span></div></div>
+    <div class="list">${Object.values(grupos).map(({x, ids}) => `<div class="li"><span class="ico-b" style="background:var(--ok-bg);color:var(--ok)">${ic('check')}</span><div class="main-c"><span class="t">${escapeH(nomeTurma(x.t))} · ${x.d === HOJE_ISO ? 'hoje' : DIAS_L[pd(x.d).getDay()].toLowerCase() + ' ' + dataBR(x.d)} às ${x.t.h}</span><span class="s">${escapeH(nomesCurtos(ids).join(', '))}</span></div><span class="pill ok">${ids.length}</span></div>`).join('')}</div></div>`;
 }

@@ -65,7 +65,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   // administração: inscrições, ficha, confirmar
   await entraP('admin','dessa',900); await shot('08-admin-inicio');
   const nInsc = await page.locator('#root [data-act=confirmarInscricao]').count(); conf(nInsc === 5, `admin: ${nInsc} inscrições novas (esperado 5)`);
-  conf(await page.locator('.sino .dot').innerText() === '6', 'admin: sino com 6 (5 inscrições + 1 pagamento para confirmar)');
+  { const n = await page.locator('.sino .dot').innerText(), it = await page.evaluate(() => caixaDe().map(i => i.t)), base = it.filter(t => /^Nova inscrição|avisou que pagou/.test(t)).length, ev = it.filter(t => /^Evento: |^Enviado: /.test(t)).length;
+    conf(base === 6 && +n === it.length && it.length === base + ev, `admin: sino com ${n} (5 inscrições + 1 pagamento para confirmar + ${ev} eventos/avisos enviados, v30)`); }
   await overflow('admin início');
   const btns = page.locator('#root [data-act=verInscricao]'); await btns.nth(3).click(); await espera(700); await shot('09-ficha-inscricao');
   conf(await page.locator('#sheet').innerText().then(t => t.includes('Escoliose') && t.includes('Alta') && t.includes('529.982.247-25') && t.includes('Marta')), 'admin: ficha mostra saúde, CPF e responsável');

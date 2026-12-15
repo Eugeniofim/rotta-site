@@ -685,3 +685,13 @@ details>summary{min-height:36px;display:flex;align-items:center}
 .baixar-outro summary{cursor:pointer;font-weight:700;font-size:13.5px;display:flex;gap:6px;align-items:center;color:var(--pri);list-style:none}
 .baixar-outro summary::-webkit-details-marker{display:none}
 .baixar-link{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
+/* ===== v30: "Vou" chega na professora + lápis da agenda do dia ===== */
+.vou-tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:650;color:var(--ok);margin-top:2px}
+.vou-tag .ic{width:12px;height:12px;stroke-width:2.6}
+.vou-tag.nao{color:var(--muted);font-weight:550}
+.vou-txt{display:inline-flex;align-items:center;gap:3px;color:var(--ok);font-weight:650}
+.vou-txt .ic{width:13px;height:13px;stroke-width:2.6}
+.ag-li .end{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:480px){.ag-lapis>span{display:none}.ag-lapis{padding-inline:10px}}
+@media (max-width:560px){ .ag-li .end{justify-content:flex-start} .ag-li .end:has(>.ag-lapis:only-child){flex-basis:auto;padding-left:0;margin-left:auto} }
+.sino-novo{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sol,#E5672A);margin-right:6px;vertical-align:middle}

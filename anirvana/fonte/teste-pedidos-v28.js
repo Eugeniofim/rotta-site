@@ -63,8 +63,10 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'}, KAMALA =
   conf(r.w <= 390, `Por dia no celular: nada vaza para o lado (${r.w}px)`);
   await p.screenshot({path:__dirname + '/v28-agenda-dia-celular.png', fullPage:true});
   /* tirar uma particular só desse dia */
-  const sidP = await p.evaluate(() => { const li = [...document.querySelectorAll('.ag-li')].find(li => /Particular/.test(li.innerText)); return li.querySelector('[data-act="cancelarAula"]').dataset.v; });
-  await p.click(`[data-act="cancelarAula"][data-v="${sidP}"]`); await p.waitForTimeout(200);
+  const sidP = await p.evaluate(() => { const li = [...document.querySelectorAll('.ag-li')].find(li => /Particular/.test(li.innerText)); return li.querySelector('[data-act="editarAula"]').dataset.v; });
+  /* v30: para a administração, "Não vai ter" fica dentro do lápis */
+  await p.click(`[data-act="editarAula"][data-v="${sidP}"]`); await p.waitForTimeout(200);
+  await p.click('#sheet [data-act="cancelarAula"]'); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({h:$('#sheet').innerText, ck:$('#cancAvisar') ? $('#cancAvisar').checked : null}));
   conf(/Não vai ter esta aula\?/.test(r.h) && /não conta/i.test(r.h) && r.ck === false, `folha "Não vai ter esta aula?" (particular: aviso ao aluno desmarcado) — avisar=${r.ck}`);
   await p.click('#sheet [data-act="confirmarCancelar"]'); await p.waitForTimeout(200);
@@ -74,7 +76,8 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'}, KAMALA =
   /* tirar uma aula de turma com aviso aos alunos */
   const sidY = `2026-12-17_${T.yQui}`;
   await p.click('.ag-dia[data-v="2026-12-17"]'); await p.waitForTimeout(150);
-  await p.click(`[data-act="cancelarAula"][data-v="${sidY}"]`); await p.waitForTimeout(200);
+  await p.click(`[data-act="editarAula"][data-v="${sidY}"]`); await p.waitForTimeout(200);
+  await p.click('#sheet [data-act="cancelarAula"]'); await p.waitForTimeout(200);
   r = await p.evaluate(() => $('#cancAvisar') ? $('#cancAvisar').checked : null);
   conf(r === true, 'aula de turma: "Avisar os alunos" já vem marcado');
   await p.click('#sheet [data-act="confirmarCancelar"]'); await p.waitForTimeout(200);

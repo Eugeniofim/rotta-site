@@ -108,7 +108,7 @@ function casca(conteudo){
     return '';
   };
   const marca = `<img src="${LOGO_MARK}" alt=""><div><b>Espaço Anirvana</b><small>${ROLE_NOME[UI.role]}</small></div>`;
-  const nAvisos = caixaDe().length;
+  const nAvisos = sinoNovos();   /* só o que ainda não foi visto */
   return `<div class="app ${UI.role === 'admin' ? 'eh-admin' : ''}">
     <aside class="rail" aria-label="Menu">
       <button class="brand" data-act="logo" aria-label="Voltar para a tela inicial">${marca}</button>

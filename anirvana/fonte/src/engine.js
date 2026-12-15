@@ -67,7 +67,7 @@ const TERAPIAS_INICIAIS = () => [
    ============================================================ */
 function semearVazio(){
   const S = {v:VERSAO, regras:regrasIniciais(), config:{pontos:false, linkCartao:'', chavePix:'', drive:null}, feriados:{extra:[], comAula:[]},
-    pacotes:[], cats:{novas:[], fora:[]}, alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:{}, seq:1000,
+    pacotes:[], cats:{novas:[], fora:[]}, alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:[], seq:1000,
     formandos:[], consent:{}, pontosAcoes:{}, trocas:[], avisos:{}, caixa:{}, produtos:[], avisosPag:[], backups:[], enviados:[], inscricoes:[], eventos:[], descontos:[], avisosLivres:[], periodos:[],
     terapias:TERAPIAS_INICIAIS()};
   /* PIN de 6 números de cada instrutor: sorteado, um diferente do outro (a administração manda para cada um) */
@@ -80,7 +80,7 @@ function semear(){
   const S = {v:VERSAO, regras:regrasIniciais(),
     config:{pontos:false, linkCartao:'', chavePix:'', drive:null}, feriados:{extra:[], comAula:[]},
     pacotes:[], cats:{novas:[], fora:[]},
-    alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:{}, seq:1000};
+    alunos:[], aulas:{}, presencas:[], pagamentos:[], sessoes:[], vendas:[], repLoja:[], fiado:[], lanc:[], repEquipe:[], subs:[], vou:[], seq:1000};
 
   /* alunos */
   ALUNOS_BASE.forEach(([id,nome,desde,mats,obs]) => {
@@ -422,9 +422,23 @@ function aulasDoDia(S, di, pid, comCanceladas){
   return TURMAS.filter(t => t.dia === dia && vale(t, di)).map(t => {
     const sid = `${di}_${t.id}`, au = S.aulas[sid], s = (S.subs || []).find(x => x.turma === t.id && x.d === di && x.status === 'aceito' && x.para);
     const quem = (au && au.instr) || (s ? s.para : t.instr);
-    return {t, d:di, sid, au, quem, sub:quem !== t.instr, cancelada:!!(au && au.cancelada)};
+    const tt = au && (au.h || au.sala) ? {...t, h:au.h || t.h, sala:au.sala || t.sala, hOrig:t.h, salaOrig:t.sala} : t;   /* horário ou sala mudados só neste dia (lápis da agenda) */
+    return {t:tt, d:di, sid, au, quem, sub:quem !== t.instr, cancelada:!!(au && au.cancelada), mudou:!!(au && au.mudou)};
   }).filter(x => (!pid || x.quem === pid) && (comCanceladas || !x.cancelada)).sort((a, b) => a.t.h.localeCompare(b.t.h));
 }
+/* "Vou" do aluno: fica na nuvem (antes ficava só no celular dele e a professora não via) */
+const listaVou = S => Array.isArray(S.vou) ? S.vou : [];
+const vouDe = (S, sid, aid) => { const r = listaVou(S).find(x => x.sid === sid && x.a === aid); return r ? r.vai : undefined; };
+const vaoNaAula = (S, sid) => listaVou(S).filter(x => x.sid === sid && x.vai).map(x => x.a);
+/* a aula daquele dia com o que a administração mudou (horário, sala, quem dá) */
+function aulaComMudanca(S, sid){
+  const di = sid.slice(0, 10), tid = sid.slice(11), t = TURMA[tid]; if (!t) return null;
+  const au = S.aulas[sid], s = (S.subs || []).find(x => x.turma === tid && x.d === di && x.status === 'aceito' && x.para);
+  const quem = (au && au.instr) || (s ? s.para : t.instr);
+  return {t:au && (au.h || au.sala) ? {...t, h:au.h || t.h, sala:au.sala || t.sala, hOrig:t.h, salaOrig:t.sala} : t, d:di, sid, au, quem, quemGrade:s ? s.para : t.instr, cancelada:!!(au && au.cancelada), mudou:!!(au && au.mudou)};
+}
+/* o que era antes da mudança só deste dia ("era 19:00, Casa Luz") */
+const eraTxt = t => [t.hOrig && t.hOrig !== t.h ? t.hOrig : '', t.salaOrig && t.salaOrig !== t.sala ? t.salaOrig : ''].filter(Boolean).join(', ');
 /* aula cancelada com aviso ("não teve aula"): não conta como aula dada, nem como aula vazia, nem como falta do aluno */
 const aulaCancelada = (S, sid) => !!(S.aulas[sid] && S.aulas[sid].cancelada);
 /* particular de yoga não entra em "chamadas por fazer" (pedido da Dessa, 15/12): a professora só mexe quando a aula não acontece */

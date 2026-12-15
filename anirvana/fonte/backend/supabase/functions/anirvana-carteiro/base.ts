@@ -299,6 +299,14 @@ export default {
    "aluno": true
   },
   {
+   "id": "vou",
+   "nome": "Aluno confirmou presença (para a professora)",
+   "canais": [
+    "push"
+   ],
+   "modelo": "{nome} confirmou presença na aula de {atividade} de {data} às {hora}."
+  },
+  {
    "id": "inscricao",
    "nome": "Nova inscrição (para a administração)",
    "canais": [

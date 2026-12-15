@@ -35,6 +35,7 @@ const REGRAS_AVISO = [
   {id:'evento', nome:'Lembrete de evento', q:{d:1, hora:18}, canais:['push','whatsapp'], modelo:'Amanhã tem {evento} às {horaEv}, {nome}! Te esperamos no Espaço.'},
   {id:'nivel', nome:'Subiu de nível nos pontos', canais:['push'], modelo:'Parabéns, {nome}! Você chegou ao nível {nivel}.', na:'quando o aluno muda de nível', pontos:true},
   {id:'aniver', aluno:true, nome:'Aniversário', q:{hora:8}, canais:['whatsapp'], modelo:'Feliz aniversário, {nome}! Que o sol faça chover felicidade no seu novo ciclo.'},
+  {id:'vou', nome:'Aluno confirmou presença (para a professora)', canais:['push'], modelo:'{nome} confirmou presença na aula de {atividade} de {data} às {hora}.', na:'na hora em que o aluno toca em "Vou"'},
   {id:'inscricao', nome:'Nova inscrição (para a administração)', canais:['push','email'], modelo:'Nova inscrição: {nome} quer {atividade}.', na:'na hora em que alguém se inscreve'},
 ];
 function quandoTxt(r, q){
@@ -127,12 +128,26 @@ function caixaDe(){
     (S.inscricoes || []).filter(i => i.estado === 'nova').forEach(i => fixos.push({t:`Nova inscrição: ${i.dados.nome}`, s:`${ATIV[i.dados.atv].curto} · ${dataBR(i.d)}`, icon:'user-plus', go:'inscricoes'})); }
   if (UI.role === 'instrutor') pedidosPara(UI.who.instrutor).forEach(s => fixos.push({t:`${PESSOA[s.de].nome} pediu troca`, s:`${nomeTurma(TURMA[s.turma])} · ${dataBR(s.d)}`, icon:'repeat', go:'hoje'}));
   if (UI.role === 'aluno'){ const a = alunoPor(S, UI.who.aluno), px = proximasAulas(a, 1)[0]; if (px) fixos.push({t:'Lembrete de aula', s:`${nomeTurma(px.t)} ${px.d === HOJE_ISO ? 'hoje' : dataBR(px.d)} às ${px.t.h}`, icon:'bell'}); fixos.push({t:`Você tem ${pontosAluno(S, a.id).saldo} pontos`, s:'Veja o que dá para trocar', icon:'gift'}); }
-  return [...fixos, ...((S.caixa || {})[k] || [])];
+  /* v30: eventos que vêm aí aparecem para todo mundo (equipe e administração também, não só alunos) */
+  const ate = iso(addD(HOJE, 30)), caixa = ((S.caixa || {})[k] || []);
+  (S.eventos || []).filter(e => e.data >= HOJE_ISO && e.data <= ate && (UI.role !== 'aluno' || e.divulgado) && !caixa.some(i => i.t === `Novo evento: ${e.nome}`)).sort((a, b) => (a.data + a.h).localeCompare(b.data + b.h))
+    .forEach(e => fixos.push({t:`Evento: ${e.nome}`, s:`${e.data === HOJE_ISO ? 'Hoje' : DIAS_L[pd(e.data).getDay()] + ', ' + dataBR(e.data)} às ${e.h}${UI.role === 'aluno' ? ' · toque para ver' : ` · ${(e.inscritos || []).length + (e.externos || 0)} inscritos`}`, icon:'ticket', go:UI.role === 'instrutor' ? '' : 'eventos'}));
+  /* administração: os avisos que saíram nos últimos 14 dias (para conferir o que a equipe e os alunos receberam) */
+  if (UI.role === 'admin'){ const desde = iso(addD(HOJE, -14)); (S.avisosLivres || []).filter(v => !v.agendado && v.d >= desde).slice(0, 10).forEach(v => fixos.push({t:`Enviado: ${v.titulo || 'Aviso do Espaço'}`, s:`${dataBR(v.d)}${v.h ? ' ' + v.h : ''} · ${v.para || ''} · ${String(v.texto || '').replace(/\{nome\}/g, '').slice(0, 90)}`, icon:'megaphone'})); }
+  const agora = `${HOJE_ISO}T${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`;
+  return [...fixos, ...caixa.filter(i => !i.quando || i.quando <= agora).slice(0, 40)];   /* aviso agendado só aparece na hora */
 }
+/* o número do sino conta só o que a pessoa ainda não viu neste aparelho */
+const sinoChave = () => 'anirvana_sino_' + (UI.role === 'admin' ? 'admin' : UI.role === 'instrutor' ? 'i:' + UI.who.instrutor : 'a:' + UI.who.aluno);
+const sinoAss = i => (i.t || '') + '|' + (i.s || '');
+const sinoVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(sinoChave()) || '[]')); } catch(e){ return new Set(); } };
+function sinoNovos(){ const v = sinoVistos(); return caixaDe().filter(i => !v.has(sinoAss(i))).length; }
 function folhaCaixa(){
-  const itens = caixaDe();
+  const itens0 = caixaDe(), vistos = sinoVistos(), itens = itens0.map(i => ({...i, novo:!vistos.has(sinoAss(i))}));
+  try { localStorage.setItem(sinoChave(), JSON.stringify(itens0.map(sinoAss).slice(0, 300))); } catch(e){}
+  setTimeout(() => document.querySelectorAll('.sino .dot').forEach(x => x.remove()), 0);
   abrirFolha(`${folhaCab('Avisos', 'O que chegou para você')}
-  <div class="stack"><div class="list">${itens.map(i => `<div class="li ${i.go?'tap':''}" ${i.go?`data-act="irAviso" data-v="${i.go}" role="button" tabindex="0"`:''}><span class="ico-b">${ic(i.icon||'bell')}</span><div class="main-c"><span class="t">${escapeH(i.t)}</span><span class="s">${escapeH(i.s||'')}</span></div>${i.go?ic('chevron-right','sm'):''}</div>`).join('') || '<p class="muted">Nenhum aviso.</p>'}</div>
+  <div class="stack"><div class="list">${itens.map(i => `<div class="li ${i.go?'tap':''}" ${i.go?`data-act="irAviso" data-v="${i.go}" role="button" tabindex="0"`:''}><span class="ico-b">${ic(i.icon||'bell')}</span><div class="main-c"><span class="t">${i.novo ? '<b class="sino-novo" aria-label="novo"></b>' : ''}${escapeH(i.t)}</span><span class="s">${escapeH(i.s||'')}</span></div>${i.go?ic('chevron-right','sm'):''}</div>`).join('') || '<p class="muted">Nenhum aviso.</p>'}</div>
   ${UI.role === 'admin' ? `<button class="btn sec" data-act="tab" data-v="avisos">${ic('settings','sm')}Configurar avisos automáticos</button>` : ''}</div>`);
 }
 
@@ -726,12 +741,12 @@ function enviarAvisoLivre(){
   if (agendar && (!quando || quando < `${HOJE_ISO}T${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`)){ avisar('Escolha um dia e hora daqui para frente', 'circle-alert'); return; }
   const para = alvosAviso().find(([k]) => k === A.alvo)?.[1] || 'Todos';
   (S.avisosLivres = S.avisosLivres || []).unshift({id:'al' + novoId(), d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, titulo, texto, alvo:A.alvo, para, canais:A.canais.slice(), alcance:R.unicos.size, agendado:agendar, quando, alvos:{alunos:R.D.alunos.map(a => a.id), equipe:R.D.equipe.map(p => p.id)}});
-  if (!agendar){
-    A.canais.forEach(c => (S.enviados = S.enviados || []).push({para:`${R.c[c].length} · ${para}`, canal:c, regra:'livre', quando:'hoje ' + `${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`}));
-    S.caixa = S.caixa || {};
-    R.D.alunos.forEach(a => (S.caixa['a:' + a.id] = S.caixa['a:' + a.id] || []).unshift({t:titulo || 'Aviso do Espaço', s:texto.slice(0, 140), icon:'megaphone'}));
-    R.D.equipe.forEach(p => (S.caixa['i:' + p.id] = S.caixa['i:' + p.id] || []).unshift({t:titulo || 'Aviso do Espaço', s:texto.slice(0, 140), icon:'megaphone'}));
-  }
+  if (!agendar) A.canais.forEach(c => (S.enviados = S.enviados || []).push({para:`${R.c[c].length} · ${para}`, canal:c, regra:'livre', quando:'hoje ' + `${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`}));
+  /* sino de cada um (agendado: aparece na hora marcada) */
+  S.caixa = S.caixa || {};
+  const noSino = (k, nome) => (S.caixa[k] = S.caixa[k] || []).unshift({t:titulo || 'Aviso do Espaço', s:texto.replace(/\{nome\}/g, nome).slice(0, 140), icon:'megaphone', ...(agendar ? {quando} : {})});
+  R.D.alunos.forEach(a => noSino('a:' + a.id, a.nome.split(' ')[0]));
+  R.D.equipe.forEach(p => noSino('i:' + p.id, (p.nome || '').split(' ')[0]));
   A.texto = ''; A.titulo = ''; A.quando = 'agora';
   salvar(); reRender();
   if (!agendar && !VALENDO) mostrarPush(titulo || 'Espaço Anirvana', texto);

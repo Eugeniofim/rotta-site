@@ -8,15 +8,15 @@ const NUV = {url:'https://uopfqlogjzuqpabptxkb.supabase.co', chave:'sb_publishab
 const NK = {sessao:'anirvana_sessao', sombra:'anirvana_sombra', fila:'anirvana_fila', marca:'anirvana_marca', emdia:'anirvana_emdia'};
 
 /* como cada parte do estado vira linha no banco */
-const COL_LOCAL = new Set(['v', 'seq', 'pinAdmin', 'vou']);                       /* fica só neste aparelho */
+const COL_LOCAL = new Set(['v', 'seq', 'pinAdmin']);                              /* fica só neste aparelho */
 const COL_MAPA = new Set(['aulas', 'consent', 'pontosAcoes', 'codigos', 'avisos', 'caixa', 'atividades', 'fechados', 'turmaInstr', 'turmaAjuste', 'formsAjuste']);
 const COL_UNICO = new Set(['regras', 'config', 'feriados', 'cats']);
 const COL_CONTEUDO = new Set(['presencas', 'backups', 'enviados', 'turmasFora', 'sessoes']);   /* listas sem id: a linha é o conteúdo */
 const COL_LISTA = new Set(['pacotes', 'alunos', 'pagamentos', 'vendas', 'repLoja', 'fiado', 'lanc', 'repEquipe', 'subs', 'formandos', 'trocas', 'produtos',
-  'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas']);
+  'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas', 'vou']);   /* vou: o aluno avisa que vem e a professora vê (v30) */
 const COL_NOVOS_NO_TOPO = new Set(['avisosLivres', 'eventos']);
 /* o que cada papel grava (o banco confere de novo) */
-const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas'])};
+const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas', 'vou'])};
 
 const lerJ = (k, pad) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : pad; } catch(e){ return pad; } };
 const gravarJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
@@ -40,6 +40,8 @@ function modoDasLinhas(c, ls){
   if (quebrou){ MARCA = null; gravarNuvem(); try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch(e){} }
 })();
 const NUVEM = {estado:'', erro:'', enviando:false, puxando:false, puxarDeNovo:false, ultima:null, timer:null, orelha:null};
+/* v30: o banco passou a mandar para cada pessoa a caixa do sino dela (antes só a administração lia): busca tudo de novo uma vez */
+(function puxarDeNovoV30(){ try { if (localStorage.getItem('anirvana_resync') === '30') return; localStorage.setItem('anirvana_resync', '30'); } catch(e){ return; } if (MARCA){ MARCA = null; gravarNuvem(); } })();
 function gravarNuvem(){ gravarJ(NK.sombra, SOMBRA); gravarJ(NK.fila, FILA); gravarJ(NK.marca, MARCA); gravarJ(NK.emdia, EM_DIA); }
 
 /* hash curto e estável para as listas sem id */

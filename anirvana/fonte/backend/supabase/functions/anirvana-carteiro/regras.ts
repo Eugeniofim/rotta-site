@@ -19,8 +19,8 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const primeiro = (nome: string) => String(nome || "").trim().split(/\s+/)[0] || "";
 
 /* os itens da sala voltam a ser o "estado" do app (só as partes que o carteiro usa) */
-const LISTAS = ["alunos", "pagamentos", "avisosPag", "inscricoes", "subs", "avisosLivres", "eventos", "periodos", "turmasNovas", "equipe"];
-const MAPAS = ["avisos", "atividades", "turmaInstr", "turmaAjuste", "aulas"];   /* aulas: só as canceladas ("não teve aula") vêm do banco */
+const LISTAS = ["alunos", "pagamentos", "avisosPag", "inscricoes", "subs", "avisosLivres", "eventos", "periodos", "turmasNovas", "equipe", "vou"];
+const MAPAS = ["avisos", "atividades", "turmaInstr", "turmaAjuste", "aulas"];   /* aulas: só as canceladas ("não teve aula") e as mudadas só num dia (lápis) vêm do banco */
 export function montar(itens: Linha[]) {
   const S: any = { tempo: {} as Record<string, string> };
   LISTAS.forEach((k) => (S[k] = []));
@@ -142,6 +142,16 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
       }
     }
   }
+  /* aluno tocou em "Vou": quem dá aquela aula fica sabendo (v30) */
+  const rVou = regra("vou");
+  if (rVou && rVou.ativo && rVou.canais.includes("push")) for (const v of S.vou) {
+    if (!v || !v.vai || !v.sid || !v.a || !recente("vou", v.id, 60) || !v.d || v.d < hoje) continue;
+    const t = TURMA[v.turma || String(v.sid).slice(11)], a = aluno(v.a); if (!t || !a) continue;
+    const au = S.aulas[v.sid] || {}; if (au.cancelada) continue;
+    const sub = S.subs.find((s: any) => s.turma === t.id && s.d === v.d && s.status === "aceito" && s.para);
+    const prof = au.instr || (sub ? sub.para : t.instr), hora = au.h || t.h;
+    out.push({ chave: `vou:${v.id}`, canal: "push", para: `instrutor:${prof}`, titulo: "Aluno confirmou presença", texto: preencher(rVou.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), data: v.d === hoje ? "hoje" : dataBR(v.d), hora }), url: `${app}#instrutor-hoje`, regra: "vou" });
+  }
   /* aviso escrito pela administração (na hora ou agendado) */
   const agoraTxt = `${hoje}T${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
   for (const v of S.avisosLivres) {
@@ -174,14 +184,16 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   if (rLe && rLe.ativo && !semAula(hoje)) {
     const antes = Math.round((+rLe.q.h || 2) * 60);
     for (const t of turmas.filter((t: any) => t.dia === local.getUTCDay() && vale(t, hoje) && !cancelada(hoje, t) && !rLe.fora.includes(t.atv))) {
-      const [hh, mm] = String(t.h).split(":").map(Number), ini = hh * 60 + mm;
+      const au = S.aulas[`${hoje}_${t.id}`] || {};                  /* horário, casa e professora mudados só hoje (lápis da agenda) */
+      const h = au.h || t.h, sala = au.sala || t.sala;
+      const [hh, mm] = String(h).split(":").map(Number), ini = hh * 60 + mm;
       if (!(agoraMin >= ini - antes && agoraMin < ini)) continue;
       const sub = S.subs.find((s: any) => s.turma === t.id && s.d === hoje && s.status === "aceito");
-      const prof = sub && sub.para ? sub.para : t.instr;
+      const prof = au.instr || (sub && sub.para ? sub.para : t.instr);
       const alunos = t.aluno ? [aluno(t.aluno)].filter((a: any) => a && a.status !== "inativo")
         : ativos().filter((a: any) => matsAtivas(a).some((m: any) => turmasDaMat(m).includes(t.id) || (t.periodo && m.atv === t.atv)));
-      for (const a of alunos) paraAluno(rLe, a, `lemb:${hoje}_${t.id}:${a.id}`, `Aula às ${t.h}`, preencher(rLe.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), hora: t.h }));
-      if (alunos.length && rLe.canais.includes("push")) out.push({ chave: `lemb:${hoje}_${t.id}:instr`, canal: "push", para: `instrutor:${prof}`, titulo: `Aula às ${t.h}`, texto: `${nomeAtv(t.atv)} às ${t.h}${t.sala ? " na " + t.sala : ""}: ${alunos.length} ${alunos.length === 1 ? "aluno" : "alunos"} na turma.`, url: `${app}#instrutor-hoje`, regra: "lembrete" });
+      for (const a of alunos) paraAluno(rLe, a, `lemb:${hoje}_${t.id}:${a.id}`, `Aula às ${h}`, preencher(rLe.modelo, { nome: primeiro(a.nome), atividade: nomeAtv(t.atv), hora: h }));
+      if (alunos.length && rLe.canais.includes("push")) out.push({ chave: `lemb:${hoje}_${t.id}:instr`, canal: "push", para: `instrutor:${prof}`, titulo: `Aula às ${h}`, texto: `${nomeAtv(t.atv)} às ${h}${sala ? " na " + sala : ""}: ${alunos.length} ${alunos.length === 1 ? "aluno" : "alunos"} na turma.`, url: `${app}#instrutor-hoje`, regra: "lembrete" });
     }
   }
   const passouDa = (r: any) => horaAgora >= (r.q && r.q.hora !== undefined ? +r.q.hora : 9);
