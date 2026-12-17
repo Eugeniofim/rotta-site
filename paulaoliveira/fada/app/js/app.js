@@ -97,7 +97,9 @@ const TIPO={perfume:'Perfumes',cabelo:'Cabelo',corpo:'Corpo'};
 /* 17/12/2026, pedido da Paula: por enquanto o app vende só perfumes (depois, receitas e cursos).
    Os outros produtos da loja dela não aparecem em nenhuma tela do app. */
 const VENDE=['perfume'];
-{const todos=Loja.produtos;Loja.produtos=m=>todos(m).filter(p=>m!==M||VENDE.includes(p.tipo))}
+{const todos=Loja.produtos,um=Loja.produto,real=p=>p&&window.PontosNuvem&&PontosNuvem.ativo&&window.FILAS_FADA?Object.assign({},p,{fila:FILAS_FADA[p.id]||0}):p;
+ Loja.produtos=m=>todos(m).filter(p=>m!==M||VENDE.includes(p.tipo)).map(p=>m===M?real(p):p);
+ Loja.produto=(m,id)=>m===M?real(um(m,id)):um(m,id)}
 
 /* fotos da loja: cada uma existe em vários tamanhos; se faltar uma, tenta a próxima */
 const TAMS=['-640-0.webp','-480-0.webp','-1024-1024.webp','-320-0.webp','-240-0.webp'];
@@ -212,8 +214,8 @@ function lancamentos(){const ls=lanc();
 function avisos(){const p=Pontos.permissao();Est.mexe(s=>{s.visto=Date.now()});
  return `<header class="cab">${EST}<h1 class="titulo">Avisos</h1><p class="lead">Lotes, voltas à tona e receitas novas.</p></header>
  ${p==='granted'?'':`<div class="liga rv"><div><b>${p==='denied'?'Avisos bloqueados':'Ligue os avisos'}</b>${p==='denied'?'Para ligar: Ajustes do celular, Notificações, Fada Marinha.':p==='sem'?'No iPhone, os avisos chegam pelo app na tela de início.':'Saiba do lote na hora e ganhe 50 pontos.'}</div>${p==='denied'?'':p==='sem'?`<button class="acao" onclick="baixar()">Baixar</button>`:`<button class="acao" onclick="Pontos.ativarAvisos(M)">Ligar</button>`}</div>`}
- <ul class="avisos-l">${avisosEnviados().map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${tempo(a.quando)}</span></b><p><strong>${esc(a.titulo)}</strong> ${esc(a.texto)}</p>${a.link?`<a class="aviso-ir" href="${a.link}">Ver →</a>`:''}</div></li>`).join('')}${AVISOS.map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${a.q}</span></b><p><strong>${a.t}</strong> ${a.c}</p></div></li>`).join('')}</ul>
- <p class="exemplo">Os três últimos são exemplos. Os avisos que a Fada manda pelo painel aparecem aqui em cima.</p>`}
+ <ul class="avisos-l">${avisosEnviados().map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${tempo(a.quando)}</span></b><p><strong>${esc(a.titulo)}</strong> ${esc(a.texto)}</p>${a.link?`<a class="aviso-ir" href="${a.link}">Ver →</a>`:''}</div></li>`).join('')}${window.PontosNuvem&&PontosNuvem.ativo?'':AVISOS.map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${a.q}</span></b><p><strong>${a.t}</strong> ${a.c}</p></div></li>`).join('')}</ul>
+ ${window.PontosNuvem&&PontosNuvem.ativo?(avisosEnviados().length?'':'<p class="miudo" style="margin:0 18px">Os avisos da Fada aparecem aqui: lotes, voltas à tona e receitas novas.</p>'):'<p class="exemplo">Os três últimos são exemplos. Os avisos que a Fada manda pelo painel aparecem aqui em cima.</p>'}`}
 function tempo(iso){const s=(Date.now()-new Date(iso))/1e3;if(s<60)return 'agora';if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}
 
 function perfil(){const c=Rec.conta(M),eu=Pontos.meu(M),filas=Loja.estado().espera.filter(e=>e.marca===M&&e.meu),fv=favs(),perm=Pontos.permissao(),inst=Instalar.situacao()==='instalado';
@@ -329,10 +331,15 @@ function pagar(){if(window.PontosNuvem)return pagarNaLoja();const {v}=contaSacol
 function simula(){const {it,v,cp,br}=contaSacola();dlg.close();Est.mexe(s=>s.cupons.forEach(c=>{if((cp&&c.id===cp.id)||br.find(b=>b.id===c.id)){c.usado=true;c.usadoEm=new Date().toISOString()}}));cupomEscolhido=null;semAviso=true;it.forEach(x=>Loja.tirar(M,x.id));semAviso=false;Pontos.compra(M,v,it.map(x=>x.p.nome).join(', '));atualizaSacola();ir('clube')}
 function fila(id){const p=Loja.produto(M,id),c=Rec.conta(M);
  abre(`<h2>${esc(p.nome)}</h2><p>${p.status==='estreia'?`Abre ${esc(quando(p.estreia))}. Membros do Clube da Fada recebem o aviso e entram 1 hora antes.`:'Quando voltar à tona, você recebe o aviso antes de abrir para todo mundo.'}</p>
- <form onsubmit="entra(event,'${id}')"><label class="campo">Seu nome<input required name="nome" autocomplete="name" value="${c?esc(c.nome):''}"></label><label class="campo">WhatsApp com DDD<input required name="wa" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999" oninput="Rec.mascaraTel(this)"></label><label class="op"><input type="checkbox" required name="ok">Aceito receber este aviso e novidades da Fada Marinha. Posso sair quando quiser.</label><button class="acao">Entrar na fila</button></form>`)}
-function entra(e,id){e.preventDefault();const f=e.target,p=Loja.produto(M,id);let pos=0;semAviso=true;pos=Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true});Loja.mexe(s=>{if(s.espera[0])s.espera[0].senha=pos});semAviso=false;
+ <form onsubmit="entra(event,'${id}')"><label class="campo">Seu nome<input required name="nome" autocomplete="name" value="${c?esc(c.nome):''}"></label><label class="campo">WhatsApp com DDD<input required name="wa" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999" value="${c&&c.wa?esc(c.wa):''}" oninput="Rec.mascaraTel(this)"></label><label class="op"><input type="checkbox" required name="ok">Aceito receber este aviso e novidades da Fada Marinha. Posso sair quando quiser.</label><button class="acao">Entrar na fila</button></form>`)}
+function entra(e,id){e.preventDefault();if(window.PontosNuvem&&PontosNuvem.ativo)return entraNuvem(e,id);const f=e.target,p=Loja.produto(M,id);let pos=0;semAviso=true;pos=Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true});Loja.mexe(s=>{if(s.espera[0])s.espera[0].senha=pos});semAviso=false;
  Pontos.ganhar(M,'senha',Pontos.regras(M).senha,'Entrou na fila de '+p.nome,true);
  abre(`<h2>Você é a ${pos}ª da fila</h2><p>Avisamos no seu WhatsApp e no app quando ${esc(p.nome)} ${p.status==='estreia'?'abrir':'voltar à tona'}, antes de abrir para todo mundo.</p>${Pontos.permissao()==='granted'?'':`<button class="acao" onclick="Pontos.ativarAvisos(M);dlg.close()">Ligar os avisos do app</button>`}<button class="acao vazada" onclick="dlg.close()">Fechar</button>`)}
+/* no Clube de verdade, a fila mora no banco (a Paula vê no painel e o aviso sai para quem está nela) */
+function entraNuvem(e,id){const f=e.target,p=Loja.produto(M,id),b=f.querySelector('button');b.disabled=true;b.textContent='Entrando…';
+ PontosNuvem.entrarFila(id,f.nome.value,f.wa.value).then(pos=>{semAviso=true;try{Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true})}catch(x){}semAviso=false;
+  abre(`<h2>Você é a ${pos}ª da fila</h2><p>Avisamos no app quando ${esc(p.nome)} ${p.status==='estreia'?'abrir':'voltar à tona'}, antes de abrir para todo mundo.</p>${Pontos.permissao()==='granted'?'':`<button class="acao" onclick="Pontos.ativarAvisos(M);dlg.close()">Ligar os avisos do app</button>`}<button class="acao vazada" onclick="dlg.close()">Fechar</button>`)})
+ .catch(x=>{b.disabled=false;b.textContent='Entrar na fila';toast(x.message)})}
 function atualizaSino(){$('#sino').hidden=!(naoLidos()>0||Pontos.permissao()!=='granted')}
 
 /* ---------- abertura ---------- */

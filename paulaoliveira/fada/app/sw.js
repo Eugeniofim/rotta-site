@@ -7,7 +7,10 @@ self.addEventListener('fetch', function () {});
 self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { corpo: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Aviso', { body: d.corpo || '', icon: 'icone-192.png', badge: 'icone-192.png', data: { url: d.url || './' } }));
+  var o = { body: d.corpo || '', icon: 'icone-192.png', badge: 'icone-192.png', data: { url: d.url || './' } };
+  if (d.imagem) o.image = d.imagem;
+  if (d.tag) o.tag = d.tag;
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Fada Marinha', o));
 });
 
 /* tocou no aviso: abre o app (ou traz para frente) na página certa */
