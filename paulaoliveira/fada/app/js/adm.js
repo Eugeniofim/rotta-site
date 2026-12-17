@@ -55,7 +55,7 @@
     if (NV()) {
       const pe = PE() || {}, al = pe.alcance || {}, fs = pe.filas || {};
       const filas = Object.keys(fs).map((id) => [id, fs[id].length]).sort((a, b) => b[1] - a[1]).slice(0, 6)
-        .map(([id, n]) => { const p = Loja.produto(M, id); return ['fila:' + id, 'Na fila de ' + (p ? p.nome : id), n]; });
+        .map(([id, n]) => { const p = Loja.produto(M, id), c = typeof ESCOLA !== 'undefined' && ESCOLA.find((x) => 'curso:' + x.id === id); return ['fila:' + id, c ? 'Esperando o curso ' + c.t : 'Na fila de ' + (p ? p.nome : id), n]; });
       return [['todos', 'Todos que ligaram os avisos', al.todos || 0]]
         .concat(NIVEIS().map((x, i) => ['nivel:' + i, x.n, (al.niveis || [])[i] || 0]))
         .concat([['aniv', 'Aniversariantes do mês', al.aniv || 0], ['sumidas', 'Sem comprar há 90 dias', al.sumidas || 0]])

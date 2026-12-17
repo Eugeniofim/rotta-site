@@ -58,16 +58,15 @@ const IC={
 };
 
 /* conteúdo da Escola e das Receitas: exemplo até a Fada mandar o dela */
+/* 17/12/2026, a Paula mandou: por enquanto são estes três. A Doceria já está ativa (na Kiwify); os outros dois chegam em breve.
+   link: quando ela mandar o endereço do curso na Kiwify, ele entra aqui e o botão leva direto para lá. */
 const ESCOLA=[
- {id:'perfumaria',t:'Perfumaria Natural',s:'Do essencial ao autoral',img:'arte/perola.webp',f:['Online','No seu ritmo','Vídeo e apostila'],
-  d:'Aprenda a ler as notas, a combinar óleos essenciais e absolutos e a montar seu primeiro perfume botânico, do jeito que a Fada cria os dela.',
-  m:['As famílias olfativas e a pirâmide de notas','Óleos essenciais, absolutos e fixadores naturais','Diluição, maceração e maturação','Seu primeiro perfume autoral, do rascunho ao frasco']},
- {id:'cosmeticos',t:'Cosméticos Naturais',s:'Cuidados que vêm da natureza',img:'arte/hibisco.webp',f:['Online','Turma com encontros ao vivo'],
-  d:'Sabonetes, óleos, manteigas e brumas com ingredientes que você entende. Para usar em casa ou para começar a vender.',
-  m:['O que cada óleo e cada manteiga faz na pele','Higiene, conservação e validade','Sabonete de glicerina e manteiga batida','Rótulo e embalagem que encantam']},
- {id:'avancadas',t:'Formulações Avançadas',s:'Crie suas próprias linhas',img:'arte/coral.webp',f:['Online','Turma pequena','Acompanhamento'],
-  d:'Para quem já faz e quer uma linha com identidade: fórmulas estáveis, testes de uso e a história de cada produto.',
-  m:['Emulsões e fases','Estabilidade e testes de uso','Ficha técnica e custo de cada fórmula','Uma linha com começo, meio e fim']}
+ {id:'doceria',t:'Doceria da Fada',s:'Curso disponível',img:'arte/flores.webp',f:['Online','Disponível agora'],ativo:true,link:'',
+  d:'O curso de doceria da Fada Marinha já está aberto.'},
+ {id:'perfumaria',t:'Perfumaria Botânica',s:'Em breve',img:'arte/perola.webp',f:['Online','Em breve'],
+  d:'O curso de perfumaria botânica da Fada está sendo preparado. Peça para ser avisada e você fica sabendo assim que abrir.'},
+ {id:'hairlab',t:'Hair Lab',s:'Cosméticos capilares · em breve',img:'arte/hibisco.webp',f:['Online','Em breve'],
+  d:'Cosméticos capilares naturais, do jeito da Fada. Peça para ser avisada e você fica sabendo assim que abrir.'}
 ];
 const RECEITAS=[
  {id:'sabonetes',t:'Sabonetes Artesanais',s:'Sabonete de glicerina com flores',img:'arte/sabonete.webp',f:['Rende 4 sabonetes','40 minutos','Fácil'],
@@ -169,27 +168,37 @@ function produto(id){
 }
 /* o botão de compra mora na cápsula de vidro do pé da página (revisão de 15/11/2026: no iPhone, o botão da
    folha ficava atrás do menu de baixo na primeira tela). Na folha fica só a explicação. */
+/* 17/12/2026, pedido da Paula: no Clube de verdade, o perfume é comprado no site dela (Nuvemshop). Os pontos vêm pela ponte.
+   Três perfumes não existem mais no site (o endereço de 08/11 dá 404): para eles, o botão abre a busca da loja. */
+const SITE_FORA=['guerreira','ariana','taurina'];
+function urlSite(p){const b=(window.PontosNuvem&&PontosNuvem.loja)||'https://fadamarinha.com';return SITE_FORA.includes(p.id)||!p.slug?b+'/search/?q='+encodeURIComponent(p.nome):b+'/produtos/'+encodeURIComponent(p.slug)+'/'}
 function botaoP(p){
+ if(p.status==='disponivel'&&window.PontosNuvem&&PontosNuvem.ativo)return `<a class="acao" href="${urlSite(p)}" target="_blank" rel="noopener" onclick="toast('Use na loja o mesmo e-mail do Clube para ganhar os pontos')">Comprar no site</a>`;
  if(p.status==='disponivel')return `<button class="acao" onclick="colocar('${p.id}')">Colocar na sacola</button>`;
  return `<button class="acao" onclick="fila('${p.id}')">Entrar na fila</button>`
 }
 function acaoP(p){
- if(p.status==='disponivel')return '';
+ if(p.status==='disponivel')return window.PontosNuvem&&PontosNuvem.ativo?'<p class="miudo">A compra é feita no site da Fada, com Pix e cartão. Use lá o mesmo e-mail do Clube: os pontos caem aqui sozinhos.</p>':'';
  if(p.status==='estreia')return `<p class="miudo">Lote de ${p.lote||'poucas'} unidades. Quem entra na fila recebe o aviso, e membros do Clube entram 1 hora antes.</p>`;
  return `<p class="miudo">Volta em lote pequeno. Quem está na fila recebe o aviso antes de todo mundo.</p>`
 }
 
-function escola(){return `<header class="cab">${EST}<h1 class="titulo">Escola da Fada</h1><p class="lead">Cursos de perfumaria, cosméticos naturais e formulações botânicas.</p></header>
+function escola(){return `<header class="cab">${EST}<h1 class="titulo">Escola da Fada</h1><p class="lead">Os cursos da Fada Marinha.</p></header>
  <div class="foto-c rv"><img src="arte/escola.webp" alt="" data-px="-.12"></div>
- <ul class="lista">${ESCOLA.map((c,i)=>`<li class="rv" style="--d:${i*.06}s"><a href="#/escola/${c.id}"><img src="${c.img}" alt=""><span><b>${c.t}</b><small>${c.s}</small></span>${I(IC.seta)}</a></li>`).join('')}</ul>
- <p class="exemplo">Textos de exemplo. A Fada troca pelos cursos dela.</p>`}
+ <ul class="lista">${ESCOLA.map((c,i)=>`<li class="rv" style="--d:${i*.06}s"><a href="#/escola/${c.id}"><img src="${c.img}" alt=""><span><b>${c.t}</b><small>${c.s}</small></span>${I(IC.seta)}</a></li>`).join('')}</ul>`}
 function curso(id){const c=ESCOLA.find(x=>x.id===id);if(!c)return escola();
  return `<div class="p-flut"><button class="ib" onclick="history.length>1?history.back():ir('escola')" aria-label="Voltar">${I(IC.volta)}</button><span></span></div>
  <div class="det-cab"><img src="${c.img}" alt="" data-px="-.14"></div>
  <div class="det-tx"><span class="rotulo">Escola da Fada</span><h1>${c.t}</h1><p class="sub">${c.s}</p><div class="fatos">${c.f.map(x=>`<span>${x}</span>`).join('')}</div>
-  <p class="rv">${c.d}</p><h2 class="rv">O que você aprende</h2><ul class="ing rv">${c.m.map(x=>`<li><span>${x}</span></li>`).join('')}</ul>
-  <div class="trava rv"><p>Membros do Clube da Fada têm prioridade na próxima turma.</p><button class="acao" onclick="conversa('Oi, Paula! Quero saber da Escola da Fada: ${c.t}.')">Quero participar</button></div>
-  <p class="exemplo" style="margin:16px 0 0">Texto de exemplo. A Fada troca pelo dela.</p></div>`}
+  <p class="rv">${c.d}</p>${c.m?`<h2 class="rv">O que você aprende</h2><ul class="ing rv">${c.m.map(x=>`<li><span>${x}</span></li>`).join('')}</ul>`:''}
+  <div class="trava rv">${c.ativo
+   ?(c.link?`<p>As aulas estão na plataforma do curso.</p><a class="acao" href="${c.link}" target="_blank" rel="noopener">Ver o curso</a>`:`<p>Fale com a Fada para entrar no curso.</p><button class="acao" onclick="conversa('Oi, Paula! Quero fazer o curso ${c.t}.')">Quero esse curso</button>`)
+   :`<p>Membros do Clube da Fada ficam sabendo primeiro quando abrir.</p><button class="acao" onclick="cursoAviso('${c.id}')">Quero ser avisada</button>`}</div></div>`}
+/* "quero ser avisada" de um curso: entra numa lista de espera no banco (como a de um perfume), e a Paula manda o aviso pelo painel */
+function cursoAviso(id){const c=ESCOLA.find(x=>x.id===id),conta=Rec.conta(M);
+ if(!(window.PontosNuvem&&PontosNuvem.ativo))return conversa('Oi, Paula! Quero ser avisada quando abrir o curso '+c.t+'.');
+ if(!conta||!conta.wa){toast('Entre no Clube da Fada para receber o aviso');return Pontos.entrada(M,true)}
+ PontosNuvem.entrarFila('curso:'+id,conta.nome,conta.wa).then(()=>toast('Pronto: você recebe o aviso quando o curso abrir')).catch(x=>toast(x.message))}
 
 function receitas(){return `<header class="cab">${EST}<h1 class="titulo">Receitas da Fada</h1><p class="lead">Fórmulas exclusivas, naturais e encantadas para você baixar e criar.</p></header>
  <div class="foto-c rv"><img src="arte/sabonete.webp" alt="" data-px="-.12"></div>
@@ -311,7 +320,7 @@ function favorita(id,b){let f=favs();f=f.includes(id)?f.filter(x=>x!==id):[id,..
 function abreMenu(){abre(`<h2>Fada Marinha</h2><ul class="menu-g">${[['loja?c=perfume','Perfumes'],['escola','Escola da Fada'],['receitas','Receitas da Fada'],['clube','Clube da Fada'],['avisos','Avisos']].map(([a,t])=>`<li><a href="#/${a}" onclick="dlg.close()">${t}<small>→</small></a></li>`).join('')}<li><a href="#/adm" onclick="dlg.close()">Painel da Fada<small>ADM</small></a></li></ul><p class="miudo">Prévia feita pela Ti Artes. O painel fica só com a Fada na versão final.</p>`)}
 let semAviso=false;
 function colocar(id){semAviso=true;Loja.colocar(M,id);semAviso=false;const p=Loja.produto(M,id);toast(p.nome+' na sacola');atualizaSacola()}
-function atualizaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),n=it.reduce((s,x)=>s+x.qtd,0),v=it.reduce((s,x)=>s+x.p.preco*x.qtd,0);$('#sacola-f').hidden=!n;document.body.classList.toggle('com-sacola',!!n);$('#sacola-t').textContent=n?`Sacola · ${n} · ${R(v)}`:''}
+function atualizaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),n=it.reduce((s,x)=>s+x.qtd,0),v=it.reduce((s,x)=>s+x.p.preco*x.qtd,0);const sem=window.PontosNuvem&&PontosNuvem.ativo;$('#sacola-f').hidden=!n||sem;document.body.classList.toggle('com-sacola',!!n&&!sem);$('#sacola-t').textContent=n?`Sacola · ${n} · ${R(v)}`:''}
 let cupomEscolhido=null;
 function contaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),sub=it.reduce((s,x)=>s+x.p.preco*x.qtd,0),ps=meusPresentes(),cs=ps.filter(c=>c.tipo==='cupom'),br=ps.filter(c=>c.tipo==='brinde');
  if(cupomEscolhido&&!cs.find(c=>c.id===cupomEscolhido))cupomEscolhido=null;if(cupomEscolhido===null&&cs.length)cupomEscolhido=cs[0].id;
