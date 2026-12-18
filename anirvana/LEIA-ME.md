@@ -404,3 +404,44 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - `fonte/teste-ligar-v32.js` (31).
 - `fonte/teste-carteiro-v32.mjs` (14).
 - Atualizados `teste-novidades`, `teste-atividades-avisos` e `teste-v8-pedidos-dessa`: a lista do WhatsApp agora abre depois de enviar, e o Drive de mentira saiu.
+
+## v33 — QR do Pix de verdade e mais valores do yoga
+
+**Pedidos (18/12):**
+- O QR code do Pix não funcionava.
+- Vídeo da Dessa em Mensalidades → Regras → Planos de yoga: incluir mais valores para as férias (visitante R$ 70 por pessoa e casal R$ 100). Os pacotes de 5 e 10 aulas ela já tinha criado em Pacotes.
+
+**Por que o Pix não funcionava:**
+- O desenho do QR era **enfeite**: um padrão aleatório com os três quadrados de canto. Não guardava o código do Pix, então nenhum banco conseguia ler.
+- A chave cadastrada era um **celular sem o +55**. O padrão do Banco Central exige `+55DDDNÚMERO`, então o copia e cola também era recusado pelo banco.
+- A reserva de evento pago mostrava "QR de exemplo" e não tinha copia e cola.
+- O QR dos dois cartazes (inscrição e "instale o app") também era enfeite.
+
+**O que mudou no Pix (`src/pix.js`):**
+- **Gerador de QR code de verdade** (ISO 18004, modo byte, correção M). Não usa biblioteca de fora.
+- A **chave é ajustada para o padrão** na hora de montar o Pix, sem mudar o que a Dessa digitou:
+  - celular → `+55…`
+  - CPF e CNPJ → só os números
+  - e-mail → minúsculas
+  - chave aleatória → como veio
+  - Para 11 números sem pontos, a lista de DDDs separa celular de CPF.
+- Embaixo do campo da chave aparece **como o app entendeu** ("O app vai usar: Celular +55 (41) …"). Chave que não existe aparece em vermelho.
+- **Mensalidade e reserva de evento**: QR de verdade, copia e cola com o valor certo e instrução "Pix → Ler QR code".
+- **Sem chave cadastrada**: o app mostra que falta a chave, e nenhum QR falso aparece.
+- Os **cartazes** têm QR com o link de verdade.
+- **Por que não precisa do banco:** o Pix "estático" (valor fixo) segue um padrão público do Banco Central e pode ser montado por qualquer sistema. Quem paga vê o nome do recebedor antes de confirmar. A baixa continua pelo "Já paguei, avisar o Espaço" e pela conferência da administração. Baixa automática exigiria a API Pix de um banco (Pix dinâmico).
+
+**Mais valores do yoga (`src/valores.js`):**
+- Em **Planos de yoga** entrou "Mais valores · aula avulsa e visitante", com o botão **Incluir valor**. Cada valor tem:
+  - nome, valor e para quantas pessoas (1 a 4)
+  - datas de início e fim, opcionais
+- Fica em `regras.avulsasExtra`, sem mudar o banco.
+- **Na chamada da yoga, dentro do período**, a professora escolhe "Aula avulsa: qual valor?". O topo mostra quanto ela recebe em cada um (70% do valor, dividido pelas pessoas).
+- A presença guarda `valor`, `n` (pessoas) e o nome do valor.
+- Pago na hora vira pagamento com o valor escolhido, e o "Recebi" de quem pagou depois também usa esse valor.
+- **Fechamento**: o casal conta como 2 presenças. A presença avulsa vale a % da equipe sobre o que a pessoa pagou. Sem valor especial, a conta é igual à de antes. O "Meu mês" da professora explica: "conforme o valor que cada um pagou".
+
+**Testes (dados inventados):**
+- `fonte/teste-pix-v33.js` (17). Lê o QR desenhado na tela com um leitor de QR (jsQR) e confere a chave, o valor e o CRC.
+- `fonte/teste-valores-v33.js` (19). Percorre Regras → chamada → pagamento → fechamento.
+- O gerador de QR também foi conferido fora do app com textos de 1 a 700 caracteres (versões 1 a 19), todos lidos de volta. O CRC bate com o exemplo do manual do BR Code.

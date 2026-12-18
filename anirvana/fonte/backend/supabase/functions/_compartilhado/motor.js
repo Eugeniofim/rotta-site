@@ -915,7 +915,9 @@ function fechamentoYoga(S, mes){
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
       I.aulas++;
       if (au.vazia){ I.c.vazia++; return; }
-      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] !== undefined) I.c[p.t]++; });
+      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] === undefined) return;
+        if (p.t === 'avulsa' && p.valor > 0){ const n = Math.max(1, p.n || 1); I.c.avulsa += n; I.avExtra = (I.avExtra || 0) + P.yoga * p.valor - n * taxas.avulsa; return; }   /* v33: valor especial (férias, casal) */
+        I.c[p.t]++; });
     });
     pagamentosDoMes(S, mes).forEach(p => {
       const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (!m) return;
@@ -926,8 +928,8 @@ function fechamentoYoga(S, mes){
   }
   const pool = r2(bruto * P.yoga);
   const linhas = Object.entries(instrs).map(([id,I]) => {
-    const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0);
-    return {id, nome:PESSOA[id].nome, aulas:I.aulas, c:I.c, aReceber};
+    const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0) + (I.avExtra || 0);
+    return {id, nome:PESSOA[id].nome, aulas:I.aulas, c:I.c, aReceber, avExtra:I.avExtra || 0};
   });
   const somaAR = linhas.reduce((s,l) => s + l.aReceber, 0);
   const totalAulas = linhas.reduce((s,l) => s + l.aulas, 0);

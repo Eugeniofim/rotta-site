@@ -292,7 +292,7 @@ function linhas(g, txt, x, y, max, lh, maxL){
 function folhaReservaEv(id){
   const e = S.eventos.find(x => x.id === id);
   abrirFolha(`${folhaCab(`Sua vaga no ${escapeH(e.nome)}`, `${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}`)}
-  <div class="stack"><div class="qr">${qrSVG(id.length*313)}</div><p class="tiny muted" style="text-align:center">QR de exemplo · no app de verdade vem do banco</p>
+  <div class="stack">${blocoPix(e.valor, 'EV' + id)}
     <p class="tiny muted">${ic('check','sm')} A administração confere o Pix e confirma a sua vaga.</p><div class="sheet-foot"><button class="btn sec" data-act="reservaEv" data-v="${id}" data-x="0">Pago no dia</button><button class="btn sol" data-act="reservaEv" data-v="${id}" data-x="1">${ic('send')}Paguei ${brl(e.valor)}, avisar o Espaço</button></div></div>`);
 }
 
@@ -315,7 +315,7 @@ function vPontosAdmin(){
       <div class="list">${ranking.slice(0,10).map(({a,P},i) => `<div class="li tap" data-act="verAluno" data-v="${a.id}" role="button" tabindex="0"><span class="rank">${i+1}</span>${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${P.nivel}${P.acoes.instalar ? '' : ' · ainda sem o app'}</span></div><b class="num">${P.total}</b></div>`).join('')}</div></div>
     <div class="grid" style="align-content:start">
       ${pend.length ? `<div class="card" style="border-top:4px solid var(--sol)"><div class="card-h"><h3>Entregar no Espaço</h3></div><div class="list">${pend.map(t => `<div class="li">${av(alunoPor(S,t.a).nome)}<div class="main-c"><span class="t">${escapeH(alunoPor(S,t.a).nome)}</span><span class="s">${PREMIOS.find(p => p.id === t.premio).nome} · pediu em ${dataBR(t.d)}</span></div><button class="btn pri sm" data-act="entregarTroca" data-v="${t.id}">Entreguei</button></div>`).join('')}</div></div>` : ''}
-      <div class="card"><div class="card-h"><div><h3>Cartaz para a parede</h3><span class="sub">Aponte a câmera, instale e ganhe 50 pontos</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:120px;flex:none">${qrSVG(777)}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Instale o app do Espaço e ganhe seus primeiros pontos.</div></div></div>
+      <div class="card"><div class="card-h"><div><h3>Cartaz para a parede</h3><span class="sub">Aponte a câmera, instale e ganhe 50 pontos</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:120px;flex:none">${qrSVG(LINK_APP, 'QR code para instalar o app')}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Instale o app do Espaço e ganhe seus primeiros pontos.</div></div></div>
       <div class="card"><div class="card-h"><h3>Como ganha ponto</h3></div><div class="list">${REGRAS_PONTOS.map(r => `<div class="li"><span class="ico-b">${ic(r.icon)}</span><div class="main-c"><span class="t">${r.nome}</span></div><b class="num">+${r.pts}</b></div>`).join('')}</div></div>
       <div class="card"><div class="card-h"><h3>Presentes</h3></div><div class="list">${PREMIOS.map(p => `<div class="li"><span class="ico-b" style="color:var(--sol-ink)">${ic(p.icon)}</span><div class="main-c"><span class="t">${p.nome}</span></div><b class="num">${p.custo}</b></div>`).join('')}</div><p class="tiny muted" style="margin-top:8px">Níveis: ${NIVEIS.map(([n,m]) => `${n} ${m}`).join(' · ')}</p></div>
     </div>

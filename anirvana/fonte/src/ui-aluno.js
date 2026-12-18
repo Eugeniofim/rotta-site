@@ -201,14 +201,6 @@ function vAlunoHist(){
 }
 
 /* ---------- folhas de pagamento ---------- */
-/* Pix copia e cola (BR Code do Banco Central, com o CRC no fim) */
-function crc16(t){ let c = 0xFFFF; for (let i = 0; i < t.length; i++){ c ^= t.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
-function pixCopiaECola(chave, valor, txid){
-  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
-  const semAc = x => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  const corpo = f('00','01') + f('26', f('00','br.gov.bcb.pix') + f('01', chave)) + f('52','0000') + f('53','986') + f('54', valor.toFixed(2)) + f('58','BR') + f('59', semAc('Espaco Anirvana').slice(0, 25)) + f('60', semAc('Pontal do Parana').slice(0, 15)) + f('62', f('05', String(txid).replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
-  return corpo + crc16(corpo);
-}
 function linkComprovante(a, m, mes, metodo){
   const v = metodo === 'cartao' ? comCartao(S, valorMat(S, m)) : valorMat(S, m);
   const txt = `Olá! Segue o comprovante da mensalidade de ${nomeMes(mes).toLowerCase()}: ${nomePlano(m)} · ${brl(v)} (${metodo === 'cartao' ? 'cartão' : 'Pix'}). Aluno: ${a.nome}.`;
@@ -227,13 +219,11 @@ function folhaComprovante(matId, mes, metodo){
 }
 function folhaPagar(matId, modo='pix'){
   const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === matId), v = valorMat(S,m), vc = comCartao(S, v), taxa = S.regras.taxaCartao ?? TAXA_CARTAO;
-  const chave = (S.config || {}).chavePix, link = (S.config || {}).linkCartao;
-  const codigo = pixCopiaECola(chave || 'chave-pix-do-espaco', v, `${matId}${MES_ATUAL}`);
+  const link = (S.config || {}).linkCartao;
   abrirFolha(`${folhaCab(`Pagar ${nomeMes(MES_ATUAL).toLowerCase()}`, `${nomePlano(m)} · ${a.nome.split(' ')[0]}`)}
   <div class="stack">
     <div class="seg" style="width:100%">${[['pix',`Pix · ${brl(v)}`],['cartao',`Cartão · ${brl(vc)}`]].map(([k,l]) => `<button style="flex:1" class="${modo===k?'on':''}" data-act="pagarModo" data-v="${matId}" data-x="${k}">${l}</button>`).join('')}</div>
-    ${modo === 'pix' ? `<div class="qr">${qrSVG(matId.length*991)}</div><p class="tiny muted" style="text-align:center">${chave ? 'Aponte a câmera do app do banco ou use o copia e cola' : 'QR de exemplo: falta pôr a chave Pix do Espaço em Mensalidades → Regras'}</p>
-      <div class="field"><label>Pix copia e cola · ${brl(v)}</label><div class="row"><input class="inp num" readonly value="${codigo}" id="pixCod" style="font-size:16px;text-overflow:ellipsis"><button class="btn sec" data-act="copiar" data-v="${codigo}">${ic('copy','sm')}Copiar</button></div></div>
+    ${modo === 'pix' ? `${blocoPix(v, `${matId}${MES_ATUAL}`)}
       <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="pix">${ic('send')}Já paguei, avisar o Espaço</button></div>`
     : `<div class="li" style="padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)"><span class="ico-b">${ic('credit-card')}</span><div class="main-c"><span class="t num">${brl(v)} + ${brl(taxa)} = <b>${brl(vc)}</b></span><span class="s">Crédito ou débito. O acréscimo é a taxa da maquininha.</span></div></div>
       <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Toque em <b>Abrir o link do cartão</b>.</li><li>Digite o valor <b class="num">${brl(vc)}</b> e os dados do cartão (o Espaço não vê o número).</li><li>Volte aqui e toque em <b>Já paguei</b>.</li></ol>

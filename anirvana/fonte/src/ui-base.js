@@ -272,9 +272,3 @@ const pillPag = st => ({
 function pontosLigados(){ return !!(S.config && S.config.pontos); }
 const pillFreq = f => `<span class="row" style="gap:6px"><i class="fdot ${f.st}"></i><span class="small ${f.st==='ok'?'muted':''}" style="${f.st==='bad'?'color:var(--bad)':f.st==='warn'?'color:var(--warn)':''};font-weight:${f.st==='ok'?500:700}">${f.txt}</span></span>`;
 const nomePlano = m => m.planoAtv ? `${ATIV[m.atv].curto} ${m.planoAtv}` : m.plano ? (ehPlataforma(m.plano) ? `${ATIV[m.atv].curto} · ${PLANOS_YOGA[m.plano].plataforma}` : `${ATIV[m.atv].curto} ${m.plano}`) : m.planoPart ? `${ATIV[m.atv].curto} ${m.planoPart === 'avulsa' ? 'avulsa' : m.planoPart}${m.online ? ' online' : ''}` : ATIV[m.atv].curto;
-const qrSVG = (seed) => {
-  const R = rng(seed), n = 25; let r = '';
-  const finder = (x,y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#1F1B45"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#1F1B45"/>`;
-  for (let y=0;y<n;y++) for (let x=0;x<n;x++){ const inF = (x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9); if (!inF && R() < .48) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#1F1B45"/>`; }
-  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/>${r}${finder(0,0)}${finder(n-7,0)}${finder(0,n-7)}</svg>`;
-};

@@ -325,7 +325,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorAvulsa(atvDoSid(sid)); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -475,7 +475,9 @@ const ACT = {
   chamada:(d) => folhaChamada(d.v),
   marcar:(d, el) => { const s = CHAMADA.presentes; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   addExtra:(d) => { const sh = $('#sheet'), y = sh.scrollTop; CHAMADA.extras.push(d.v); CHAMADA.presentes.add(d.v); CHAMADA.extrasAberto = true; desenharChamada(); sh.scrollTop = y; },
-  visitAdd:() => { const nome = ($('#visNome')?.value || '').trim(), t = $('#visTipo')?.value || 'avulsa', tel = ($('#visTel')?.value || '').trim(), pago = t === 'avulsa' ? ($('#visPago')?.value || 'pix') : null; if (!nome){ $('#visNome')?.focus(); avisar('Escreva o nome de quem veio', 'circle-alert'); return; } CHAMADA.visitantes.push({nome, t, ...(tel ? {tel} : {}), ...(pago ? {pago} : {})}); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
+  visitAdd:() => { const nome = ($('#visNome')?.value || '').trim(), t = $('#visTipo')?.value || 'avulsa', tel = ($('#visTel')?.value || '').trim(), pago = t === 'avulsa' ? ($('#visPago')?.value || 'pix') : null; if (!nome){ $('#visNome')?.focus(); avisar('Escreva o nome de quem veio', 'circle-alert'); return; }
+    const vx = t === 'avulsa' ? valoresExtra().find(v => v.id === $('#visPreco')?.value) : null;   /* v33: valor de férias, casal… */
+    CHAMADA.visitantes.push({nome, t, ...(tel ? {tel} : {}), ...(pago ? {pago} : {}), ...(vx ? {pr:vx.id, prNome:vx.nome, valor:vx.valor, n:vx.pessoas || 1} : {})}); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   visitDel:(d) => { CHAMADA.visitantes.splice(+d.v, 1); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   salvarChamada:(d) => {
     const {sid} = CHAMADA, [dia, tid] = sid.split('_'), t = TURMA[tid];
@@ -484,10 +486,10 @@ const ACT = {
     /* aluno de outra atividade (ex.: da meditação numa aula de yoga): conta a presença, mas não entra na conta da yoga; Wellhub/GoGood vale em qualquer aula */
     CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv), pl = a.mats.find(x => ehPlataforma(x.plano)); S.presencas.push({s:sid, a:aid, t: m ? (m.plano || 'mensal') : pl ? pl.plano : 'outra'}); });
     if (d.v === 'vazia'){ CHAMADA.presentes.clear(); CHAMADA.visitantes = []; S.presencas = S.presencas.filter(p => p.s !== sid); }
-    CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
+    CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {}), ...(v.valor > 0 && (v.t || 'avulsa') === 'avulsa' ? {pr:v.pr, prNome:v.prNome, valor:v.valor, n:v.n || 1} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */
     S.pagamentos = S.pagamentos.filter(p => !(p.avulsa && p.s === sid));
-    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorAvulsa(atvDoSid(sid)), d:dia, metodo:v.pago}));
+    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorDaAvulsa(v, sid), d:dia, metodo:v.pago}));
     const x = aulasDoDia(S, dia).find(y => y.t.id === tid), instr = UI.role === 'instrutor' && UI.who.instrutor ? UI.who.instrutor : (x ? x.quem : t.instr);
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr, sub:instr !== t.instr});
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
@@ -683,7 +685,8 @@ const ACT = {
   saudade:(d) => { const a = alunoPor(S, d.v), nome = a.nome.split(' ')[0]; const txt = `Oi, ${nome}! Sentimos sua falta no Espaço Anirvana 🙏 Está tudo bem? Se quiser, a gente te ajuda a encaixar um horário esta semana.`; try{ navigator.clipboard.writeText(txt).then(() => avisar('Mensagem copiada. É só colar no WhatsApp.'), () => avisar(txt)); }catch(e){ avisar(txt); } },
   alterarPlano:(d) => { const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v), novo = $('#fPlano').value; if (novo === m.plano){ fecharFolha(); return; } m.plano = novo; salvar(); fecharFolha(); reRender(); avisar(`Plano alterado para ${PLANOS_YOGA[novo].nome} · ${brl(S.regras.planos[novo])} a partir da próxima cobrança`); },
 };
-Object.assign(ACT, ACT_V32);   /* v32: ligar.js (WhatsApp de um toque, pedidos, reposição, teste de aviso de verdade) */
+Object.assign(ACT, ACT_V32, ACT_V33);   /* v33: valores.js (mais valores do yoga) */
+/* v32: */   /* v32: ligar.js (WhatsApp de um toque, pedidos, reposição, teste de aviso de verdade) */
 
 /* cliques */
 /* ---------- voltar para a tela anterior (setinha no topo e o "voltar" do celular) ---------- */
@@ -726,6 +729,7 @@ document.addEventListener('input', e => {
     const h = $('#f_menor'); if (h && i !== null && !h.dataset.mexeu){ h.value = m ? 'sim' : 'nao'; $$('.opt[data-grp="f_menor"]').forEach(o => o.classList.toggle('on', o.dataset.v === h.value)); } return; }
   if (k === 'celMask'){ const d = soDig(el.value); if (d.length >= 10) el.value = mascCel(d); return; }
   if (k === 'cpf'){ el.value = cpfMascara(el.value); return; }
+  if (k === 'cfgPag' && el.dataset.v === 'chavePix'){ const t = $('#cfgPixTipo'); if (t) t.innerHTML = pixTipoTxt(el.value); return; }
   if (k === 'fnPct'){ const v = num(el.value), a = $('#fnPctAj'); if (a && v >= 0 && v <= 100) a.textContent = `O Espaço fica com ${Math.round(100 - v)}%.${$('#fForn')?.dataset.id ? ' Vendas antigas não mudam.' : ''}`; return; }
   if (k === 'lojaBusca'){ const q = el.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); $$('.prod[data-nome]').forEach(c => { c.hidden = !!q && !c.dataset.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q); }); return; }
   if (k === 'avTexto'){ const t = $('#avTexto'), ti = $('#avTitulo'); UI.av.texto = t.value; UI.av.titulo = ti.value; const pv = $('#avPrev'), pt = $('#avPrevT'), c = $('#avConta'); if (pv) pv.textContent = t.value || 'Sua mensagem aparece aqui.'; if (pt) pt.textContent = ti.value || 'Espaço Anirvana'; if (c) c.textContent = `${t.value.length}/500`; return; }
@@ -746,7 +750,7 @@ document.addEventListener('change', e => {
       ligarAtividades(); salvar(); reRender(); avisar(`${ATIV[atv].nome}: ${brl(v)} por mês${n ? ` · ${n} alunos com o valor antigo passaram para o novo` : ''}`); }
   }
   if (k === 'precoPart'){ const v = num(el.value); if (v > 0){ S.regras.planosPart = S.regras.planosPart || {}; S.regras.planosPart[el.dataset.v] = v; salvar(); reRender(); avisar(`Particular · ${PLANOS_PART[el.dataset.v].nome}: ${brl(v)}`); } }
-  if (k === 'cfgPag'){ const c = S.config = S.config || {}; if (el.dataset.v === 'taxaCartao'){ const v = num(el.value); if (v >= 0){ S.regras.taxaCartao = v; salvar(); reRender(); avisar(`Cartão: acréscimo de ${brl(v)}`); } } else { c[el.dataset.v] = el.value.trim(); salvar(); avisar(el.dataset.v === 'chavePix' ? 'Chave Pix salva: o copia e cola já sai com ela' : 'Link do cartão salvo', 'check'); } }
+  if (k === 'cfgPag'){ const c = S.config = S.config || {}; if (el.dataset.v === 'taxaCartao'){ const v = num(el.value); if (v >= 0){ S.regras.taxaCartao = v; salvar(); reRender(); avisar(`Cartão: acréscimo de ${brl(v)}`); } } else { c[el.dataset.v] = el.value.trim(); salvar(); if (el.dataset.v === 'chavePix'){ const ch = pixChave(c.chavePix); avisar(ch ? `Chave Pix salva · ${ch.mostra}` : c.chavePix ? 'Chave salva, mas não reconheci o formato: confira' : 'Chave Pix apagada', ch || !c.chavePix ? 'check' : 'circle-alert'); } else avisar('Link do cartão salvo', 'check'); } }
   if (k === 'preco'){ const v = num(el.value); if (v > 0){ S.regras.planos[el.dataset.v] = v; salvar(); reRender(); avisar(`${PLANOS_YOGA[el.dataset.v].nome}: ${brl(v)} · presença agora vale ${brl(taxasYoga(S.regras.planos, S.regras.pct.yoga)[el.dataset.v])}`); } }
   if (k === 'pct'){ const v = num(el.value); if (v >= 0 && v <= 100){ S.regras.pct[el.dataset.v] = v/100; salvar(); reRender(); avisar(`${ATIV[el.dataset.v].curto}: equipe ${v}% · Espaço ${100-v}%`); } }
   if (k === 'vazia'){ const v = num(el.value); if (v >= 0){ S.regras[el.dataset.v] = v; salvar(); reRender(); avisar(`Aula vazia: ${brl(v)}`); } }
@@ -820,6 +824,7 @@ document.addEventListener('submit', e => {
     let n = 0; S.lanc.forEach(l => { if (l.cat === de && !(S.fechados || {})[mesDe(l.d)]){ l.cat = para; n++; } });
     ligarCats(); salvar(); folhaCategorias(); reRender(); avisar(`${de} agora é ${para} · ${n} lançamentos mudaram`, 'check'); return;
   }
+  if (f.id === 'fValorExtra'){ salvarValorExtra(f); return; }
   if (f.id === 'fPacote'){
     const nome = $('#pkNome').value.trim(), valor = num($('#pkValor').value), meses = +$('#pkMeses').value;
     if (!nome || !(valor > 0)){ avisar('Dê um nome e o valor total', 'circle-alert'); return; }

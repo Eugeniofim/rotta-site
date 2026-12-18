@@ -1647,7 +1647,9 @@ function fechamentoYoga(S, mes){
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
       I.aulas++;
       if (au.vazia){ I.c.vazia++; return; }
-      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] !== undefined) I.c[p.t]++; });
+      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] === undefined) return;
+        if (p.t === 'avulsa' && p.valor > 0){ const n = Math.max(1, p.n || 1); I.c.avulsa += n; I.avExtra = (I.avExtra || 0) + P.yoga * p.valor - n * taxas.avulsa; return; }   /* v33: valor especial (férias, casal) */
+        I.c[p.t]++; });
     });
     pagamentosDoMes(S, mes).forEach(p => {
       const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (!m) return;
@@ -1658,8 +1660,8 @@ function fechamentoYoga(S, mes){
   }
   const pool = r2(bruto * P.yoga);
   const linhas = Object.entries(instrs).map(([id,I]) => {
-    const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0);
-    return {id, nome:PESSOA[id].nome, aulas:I.aulas, c:I.c, aReceber};
+    const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0) + (I.avExtra || 0);
+    return {id, nome:PESSOA[id].nome, aulas:I.aulas, c:I.c, aReceber, avExtra:I.avExtra || 0};
   });
   const somaAR = linhas.reduce((s,l) => s + l.aReceber, 0);
   const totalAulas = linhas.reduce((s,l) => s + l.aulas, 0);
@@ -1886,6 +1888,115 @@ function resumoSaude(f){
   const F = FORMULARIOS[f.form] || FORMULARIOS.yoga, r = f.respostas || {};
   const nada = v => !v || /^(n[aã]o|nenhum[a]?|normal|nada|-)\.?$/i.test(String(v).trim());
   return camposForm(F).filter(c => c.saude && !nada(r[c.k])).map(c => `${c.c}: ${r[c.k]}`).join(' · ');
+}
+
+/* ---------- v33: QR code de verdade + chave Pix no formato do Banco Central ---------- */
+/* QR code (ISO 18004): modo byte, correção M, versão escolhida pelo tamanho do texto */
+function qrMatriz(texto){
+  const dados = Array.from(new TextEncoder().encode(String(texto)));
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  const BLC = [-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  const bruto = v => { let r = (16 * v + 128) * v + 64; if (v >= 2){ const na = Math.floor(v / 7) + 2; r -= (25 * na - 10) * na - 55; if (v >= 7) r -= 36; } return r; };
+  const cwDados = v => Math.floor(bruto(v) / 8) - ECC[v] * BLC[v];
+  let ver = 1;
+  while (4 + (ver < 10 ? 8 : 16) + dados.length * 8 > cwDados(ver) * 8){ if (++ver > 40) throw new Error('texto grande demais para QR'); }
+  /* bits: modo byte (0100), tamanho, dados, terminador, enchimento */
+  const bits = [], por = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
+  por(4, 4); por(dados.length, ver < 10 ? 8 : 16); dados.forEach(b => por(b, 8));
+  const cap = cwDados(ver) * 8;
+  por(0, Math.min(4, cap - bits.length)); por(0, (8 - bits.length % 8) % 8);
+  for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) por(p, 8);
+  const cws = []; for (let i = 0; i < bits.length; i += 8){ let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cws.push(b); }
+  /* Reed-Solomon em GF(256), polinômio 0x11D */
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const grau = ECC[ver], div = new Array(grau).fill(0); div[grau - 1] = 1;
+  for (let i = 0, raiz = 1; i < grau; i++){ for (let j = 0; j < grau; j++){ div[j] = mul(div[j], raiz); if (j + 1 < grau) div[j] ^= div[j + 1]; } raiz = mul(raiz, 2); }
+  const resto = d => { const r = new Array(grau).fill(0); d.forEach(b => { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }); return r; };
+  const nb = BLC[ver], tot = Math.floor(bruto(ver) / 8), curtos = nb - tot % nb, tamCurto = Math.floor(tot / nb), blocos = [];
+  for (let i = 0, k = 0; i < nb; i++){ const d = cws.slice(k, k + tamCurto - grau + (i < curtos ? 0 : 1)); k += d.length; const e = resto(d); if (i < curtos) d.push(0); blocos.push(d.concat(e)); }
+  const fim = [];
+  for (let i = 0; i < blocos[0].length; i++) blocos.forEach((b, j) => { if (i !== tamCurto - grau || j >= curtos) fim.push(b[i]); });
+  /* desenho: padrões fixos, dados e máscara */
+  const n = ver * 4 + 17, M = [...Array(n)].map(() => new Array(n).fill(false)), F = [...Array(n)].map(() => new Array(n).fill(false));
+  const pf = (x, y, v) => { M[y][x] = v; F[y][x] = true; };
+  for (let i = 0; i < n; i++){ pf(6, i, i % 2 === 0); pf(i, 6, i % 2 === 0); }
+  [[3, 3], [n - 4, 3], [3, n - 4]].forEach(([cx, cy]) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < n && y >= 0 && y < n) pf(x, y, d !== 2 && d !== 4); } });
+  const al = [];
+  if (ver > 1){ const na = Math.floor(ver / 7) + 2, passo = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2; for (let p = n - 7; al.length < na - 1; p -= passo) al.unshift(p); al.unshift(6); }
+  al.forEach((y, i) => al.forEach((x, j) => { if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) pf(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+  const formato = mask => { const d = mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;   /* correção M = 00 */
+    for (let i = 0; i <= 5; i++) pf(8, i, g(i)); pf(8, 7, g(6)); pf(8, 8, g(7)); pf(7, 8, g(8)); for (let i = 9; i < 15; i++) pf(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) pf(n - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) pf(8, n - 15 + i, g(i)); pf(8, n - 8, true); };
+  formato(0);
+  if (ver >= 7){ let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r; for (let i = 0; i < 18; i++){ const c = ((b >>> i) & 1) === 1, a = n - 11 + i % 3, k = Math.floor(i / 3); pf(a, k, c); pf(k, a, c); } }
+  let bi = 0;
+  for (let dir = n - 1; dir >= 1; dir -= 2){ if (dir === 6) dir = 5;
+    for (let v = 0; v < n; v++) for (let j = 0; j < 2; j++){ const x = dir - j, sobe = ((dir + 1) & 2) === 0, y = sobe ? n - 1 - v : v;
+      if (!F[y][x] && bi < fim.length * 8){ M[y][x] = ((fim[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; } } }
+  const inv = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const mascarar = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && inv[k](x, y)) M[y][x] = !M[y][x]; };
+  const penal = () => { let p = 0, esc = 0;
+    const linha = get => { for (let a = 0; a < n; a++){ let run = 1; for (let b = 1; b <= n; b++){ if (b < n && get(a, b) === get(a, b - 1)) run++; else { if (run >= 5) p += run - 2; run = 1; } }
+      for (let b = 0; b + 10 < n; b++){ const s = [...Array(11)].map((_, i) => get(a, b + i) ? 1 : 0).join(''); if (s === '10111010000' || s === '00001011101') p += 40; } } };
+    linha((a, b) => M[a][b]); linha((a, b) => M[b][a]);
+    for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++){ const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+    M.forEach(l => l.forEach(c => { if (c) esc++; })); p += Math.floor(Math.abs(esc * 20 - n * n * 10) / (n * n)) * 10; return p; };
+  let melhor = 0, menor = Infinity;
+  for (let k = 0; k < 8; k++){ mascarar(k); formato(k); const p = penal(); if (p < menor){ menor = p; melhor = k; } mascarar(k); }
+  mascarar(melhor); formato(melhor);
+  return {n, m:M};
+}
+/* SVG com borda branca de 4 módulos (a câmera precisa dessa margem) */
+function qrSVG(texto, rotulo = 'QR code'){
+  const {n, m} = qrMatriz(texto); let d = '';
+  m.forEach((l, y) => { let x = 0; while (x < n){ if (!l[x]){ x++; continue; } let w = 0; while (x + w < n && l[x + w]) w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w; } });
+  return `<svg viewBox="-4 -4 ${n + 8} ${n + 8}" shape-rendering="crispEdges" role="img" aria-label="${escapeH(rotulo)}"><rect x="-4" y="-4" width="${n + 8}" height="${n + 8}" fill="#fff"/><path fill="#1F1B45" d="${d}"/></svg>`;
+}
+
+/* chave Pix: o BR Code exige celular com +55, CPF e CNPJ só com números e e-mail em minúsculas */
+function cpfValido(d){
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = t => { let s = 0; for (let i = 0; i < t; i++) s += +d[i] * (t + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +d[9] && dv(10) === +d[10];
+}
+function pixChave(bruta){
+  const k = String(bruta || '').trim(); if (!k) return null;
+  const dig = k.replace(/\D/g, ''), cel = v => ({tipo:'celular', valor:'+' + v, mostra:`Celular +55 (${v.slice(2, 4)}) ${v.slice(4, -4)}-${v.slice(-4)}`});
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) return {tipo:'aleatoria', valor:k.toLowerCase(), mostra:'Chave aleatória'};
+  if (k.includes('@')){ const e = k.toLowerCase().replace(/\s/g, ''); return /^[^@]+@[^@]+\.[^@]+$/.test(e) ? {tipo:'email', valor:e, mostra:'E-mail ' + e} : null; }
+  if (/[a-z]/i.test(k)) return null;
+  const DDD = '11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' ');
+  const pareceCel = d => DDD.includes(d.slice(0, 2)) && d[2] === '9';
+  if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(k) || (/^\d{11}$/.test(k) && cpfValido(k) && !pareceCel(k))) return cpfValido(dig) ? {tipo:'cpf', valor:dig, mostra:`CPF ${dig.slice(0, 3)}.${dig.slice(3, 6)}.${dig.slice(6, 9)}-${dig.slice(9)}`} : null;
+  if (dig.length === 14 && !k.startsWith('+')) return {tipo:'cnpj', valor:dig, mostra:`CNPJ ${dig.slice(0, 2)}.${dig.slice(2, 5)}.${dig.slice(5, 8)}/${dig.slice(8, 12)}-${dig.slice(12)}`};
+  if ((dig.length === 12 || dig.length === 13) && dig.startsWith('55')) return cel(dig);
+  if (dig.length === 10 || dig.length === 11) return cel('55' + dig);
+  return null;
+}
+/* Pix copia e cola (BR Code do Banco Central, com o CRC no fim) */
+function crc16(t){ let c = 0xFFFF; for (let i = 0; i < t.length; i++){ c ^= t.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
+function pixCopiaECola(chave, valor, txid){
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const semAc = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, '').toUpperCase();
+  const ch = (pixChave(chave) || {}).valor || String(chave || '').trim();
+  const corpo = f('00','01') + f('26', f('00','br.gov.bcb.pix') + f('01', ch)) + f('52','0000') + f('53','986') + (valor > 0 ? f('54', (+valor).toFixed(2)) : '') + f('58','BR') + f('59', semAc('Espaco Anirvana').slice(0, 25)) + f('60', semAc('Pontal do Parana').slice(0, 15)) + f('62', f('05', String(txid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
+  return corpo + crc16(corpo);
+}
+/* bloco pronto: QR + copia e cola, ou o aviso de que falta a chave */
+function blocoPix(valor, txid){
+  let ch = pixChave((S.config || {}).chavePix), demo = false;
+  /* demonstração sem chave: chave aleatória "zerada", que não existe em banco nenhum */
+  if (!ch && !VALENDO){ ch = {valor:'00000000-0000-0000-0000-000000000000'}; demo = true; }
+  if (!ch) return `<div class="li" style="padding:12px;border-radius:14px;background:var(--warn-bg, var(--surface-2));border:1px solid var(--line)"><span class="ico-b">${ic('circle-alert')}</span><div class="main-c"><span class="t">Pix ainda não cadastrado</span><span class="s">${UI.role === 'admin' ? 'Ponha a chave Pix do Espaço em Mensalidades → Regras.' : 'Pague direto com a administração do Espaço.'}</span></div></div>`;
+  const codigo = pixCopiaECola(ch.valor, valor, txid);
+  return `<div class="qr">${qrSVG(codigo, 'QR code do Pix')}</div><p class="tiny muted" style="text-align:center">${demo ? '<b>Demonstração:</b> este Pix é de exemplo, com uma chave que não existe. ' : ''}Abra o app do banco, escolha <b>Pix → Ler QR code</b> e aponte a câmera. Ou copie o código abaixo.</p>
+    <div class="field"><label>Pix copia e cola · ${brl(valor)}</label><div class="row"><input class="inp num" readonly value="${codigo}" id="pixCod" style="font-size:16px;text-overflow:ellipsis"><button class="btn sec" data-act="copiar" data-v="${codigo}">${ic('copy','sm')}Copiar</button></div></div>`;
+}
+/* texto embaixo do campo da chave: como o app entendeu */
+function pixTipoTxt(bruta){
+  if (!String(bruta || '').trim()) return 'Com a chave, o app monta o QR code e o Pix copia e cola com o valor certo de cada aluno.';
+  const ch = pixChave(bruta);
+  return ch ? `${ic('check','sm')} O app vai usar: <b>${escapeH(ch.mostra)}</b>${ch.tipo === 'celular' ? '. Se for CPF, escreva com os pontos (000.000.000-00).' : ''}` : `${ic('circle-alert','sm')} <b style="color:var(--bad)">Não reconheci essa chave.</b> Use CPF, CNPJ, celular com DDD, e-mail ou a chave aleatória do banco.`;
 }
 
 /* ============================================================
@@ -2162,12 +2273,6 @@ const pillPag = st => ({
 function pontosLigados(){ return !!(S.config && S.config.pontos); }
 const pillFreq = f => `<span class="row" style="gap:6px"><i class="fdot ${f.st}"></i><span class="small ${f.st==='ok'?'muted':''}" style="${f.st==='bad'?'color:var(--bad)':f.st==='warn'?'color:var(--warn)':''};font-weight:${f.st==='ok'?500:700}">${f.txt}</span></span>`;
 const nomePlano = m => m.planoAtv ? `${ATIV[m.atv].curto} ${m.planoAtv}` : m.plano ? (ehPlataforma(m.plano) ? `${ATIV[m.atv].curto} · ${PLANOS_YOGA[m.plano].plataforma}` : `${ATIV[m.atv].curto} ${m.plano}`) : m.planoPart ? `${ATIV[m.atv].curto} ${m.planoPart === 'avulsa' ? 'avulsa' : m.planoPart}${m.online ? ' online' : ''}` : ATIV[m.atv].curto;
-const qrSVG = (seed) => {
-  const R = rng(seed), n = 25; let r = '';
-  const finder = (x,y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#1F1B45"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#1F1B45"/>`;
-  for (let y=0;y<n;y++) for (let x=0;x<n;x++){ const inF = (x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9); if (!inF && R() < .48) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#1F1B45"/>`; }
-  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/>${r}${finder(0,0)}${finder(n-7,0)}${finder(0,n-7)}</svg>`;
-};
 
 /* ============================================================
    PAINEL — ADMINISTRAÇÃO (Dessa e Vitor)
@@ -2430,6 +2535,7 @@ function vRegras(){
   <div class="grid g2">
     <div class="card"><div class="card-h"><div><h3>Planos de yoga</h3><span class="sub">Mudou o preço, o valor de cada presença se ajusta sozinho</span></div></div>
       <div class="list">${Object.entries(PLANOS_YOGA).map(([k,p]) => `<div class="li"><div class="main-c"><span class="t">${p.nome}</span><span class="s">Cada presença vale <b class="num">${brl(t[k])}</b> para a instrutora${p.sem?` · ${Math.round(S.regras.pct.yoga*100)}% ÷ ${p.sem*4} aulas`:''}</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" id="pl-${k}" data-act-in="preco" data-v="${k}" value="${S.regras.planos[k].toFixed(2).replace('.',',')}" aria-label="Preço ${p.nome}"></div></div>`).join('')}</div>
+      ${blocoValoresExtra()}
       <div class="eyebrow" style="margin:16px 0 4px">Aula vazia do yoga</div><p class="small muted" style="margin:0 0 8px">Quanto a instrutora recebe quando ninguém vem.</p>
       <div class="grid g2"><div class="field"><label for="rgVazia">Mês normal</label><input class="inp num" id="rgVazia" data-act-in="vazia" data-v="aulaVazia" value="${S.regras.aulaVazia.toFixed(2).replace('.',',')}"></div>
       <div class="field"><label for="rgVaziaF">Férias e feriadões</label><input class="inp num" id="rgVaziaF" data-act-in="vazia" data-v="aulaVaziaFerias" value="${S.regras.aulaVaziaFerias.toFixed(2).replace('.',',')}"></div></div></div>
@@ -2442,7 +2548,7 @@ function vRegras(){
     <div class="card"><div class="card-h"><div><h3>Pacotes</h3><span class="sub">Vários meses pagos de uma vez (ex.: 3 meses de yoga)</span></div><button class="btn sec sm" data-act="pacote">${ic('plus','sm')}Novo pacote</button></div>
       <div class="list">${(S.pacotes || []).map(p => `<div class="li tap" data-act="pacote" data-v="${p.id}" role="button" tabindex="0"><span class="ico-b" style="color:${ATIV[p.atv]?.hex || 'var(--pri)'}">${ic('package')}</span><div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${ATIV[p.atv]?.curto || p.atv}${p.plano ? ' ' + p.plano : ''} · ${p.meses} meses · ${brl(p.valor)} (${brl(p.valor / p.meses)} por mês)</span></div>${ic('pencil','sm')}</div>`).join('') || '<p class="small muted">Nenhum pacote ainda. Crie um e ele aparece na hora de receber e para o aluno pagar.</p>'}</div></div>
     <div class="card"><div class="card-h"><div><h3>Formas de pagamento</h3><span class="sub">Pix sem taxa · cartão pelo link, com acréscimo</span></div></div>
-      <div class="field"><label for="cfgPix">Chave Pix do Espaço</label><input class="inp" id="cfgPix" data-act-in="cfgPag" data-v="chavePix" placeholder="CNPJ, e-mail, celular ou chave aleatória" value="${escapeH((S.config || {}).chavePix || '')}"><span class="help">Com a chave, o app monta o Pix copia e cola com o valor certo de cada aluno.</span></div>
+      <div class="field"><label for="cfgPix">Chave Pix do Espaço</label><input class="inp" id="cfgPix" data-act-in="cfgPag" data-v="chavePix" placeholder="CNPJ, e-mail, celular ou chave aleatória" value="${escapeH((S.config || {}).chavePix || '')}"><span class="help" id="cfgPixTipo">${pixTipoTxt((S.config || {}).chavePix)}</span></div>
       <div class="field"><label for="cfgLink">Link do cartão (sem valor)</label><input class="inp" id="cfgLink" data-act-in="cfgPag" data-v="linkCartao" placeholder="https://… (link de pagamento da maquininha)" value="${escapeH((S.config || {}).linkCartao || '')}"><span class="help">O aluno abre o link, digita o valor que o app mostra (já com o acréscimo) e manda o comprovante.</span></div>
       <div class="field"><label for="cfgTaxa">Acréscimo no cartão (crédito ou débito)</label><input class="inp money num" id="cfgTaxa" inputmode="decimal" data-act-in="cfgPag" data-v="taxaCartao" value="${(S.regras.taxaCartao ?? TAXA_CARTAO).toFixed(2).replace('.',',')}"></div>
       <p class="small muted">O comprovante chega pelo WhatsApp do Espaço (${ESPACO.tel}). Quem dá baixa é sempre a administração.</p></div>
@@ -2728,7 +2834,7 @@ function vMeuMes(){
       <div class="row wrap" style="margin-bottom:14px">${pago ? `<span class="pill ok">${ic('check')}Pago em ${dataBR(pago.d)}</span>` : fy.fonte==='planilha' ? '<span class="pill neu">Fechado na planilha</span>' : `<span class="pill warn">${ic('clock')}A receber no dia 5</span>`}</div>
       ${ly && ly.aulas ? `<div class="eyebrow" style="margin-bottom:4px">Yoga em turma · ${ly.aulas} aulas dadas</div>
       <div class="list">
-        ${['2x','1x','3x','4x','avulsa','wellhub','gogood'].filter(k => ly.c[k]).map(k => `<div class="li"><div class="main-c"><span class="t">${ly.c[k]} presenças de alunos ${k==='avulsa'?'avulsos':ehPlataforma(k)?'do '+PLANOS_YOGA[k].plataforma:k}</span><span class="s">cada uma vale ${brl(fy.taxas[k])}</span></div><b class="num">${brl(ly.c[k]*fy.taxas[k])}</b></div>`).join('')}
+        ${['2x','1x','3x','4x','avulsa','wellhub','gogood'].filter(k => ly.c[k]).map(k => `<div class="li"><div class="main-c"><span class="t">${ly.c[k]} presenças de alunos ${k==='avulsa'?'avulsos':ehPlataforma(k)?'do '+PLANOS_YOGA[k].plataforma:k}</span><span class="s">${k === 'avulsa' && ly.avExtra ? 'conforme o valor que cada um pagou' : `cada uma vale ${brl(fy.taxas[k])}`}</span></div><b class="num">${brl(ly.c[k]*fy.taxas[k] + (k === 'avulsa' ? ly.avExtra || 0 : 0))}</b></div>`).join('')}
         ${ly.c.vazia ? `<div class="li"><div class="main-c"><span class="t">${ly.c.vazia} ${ly.c.vazia===1?'aula vazia':'aulas vazias'}</span><span class="s">ninguém veio · vale ${brl(fy.aulaVazia)}</span></div><b class="num">${brl(ly.c.vazia*fy.aulaVazia)}</b></div>` : ''}
         <div class="li"><div class="main-c"><span class="t">Ajuste do mês</span><span class="s">${fy.excedente>=0?'sobra':'falta'} de ${brl(Math.abs(fy.excedente))} ÷ ${fy.totalAulas} aulas = ${brl(fy.porAula)} por aula × ${ly.aulas}</span></div><b class="num" style="color:${ly.ajuste<0?'var(--bad)':'var(--ok)'}">${brl(ly.ajuste)}</b></div>
       </div>` : ''}
@@ -2755,7 +2861,7 @@ function folhaChamada(sid){
   const au = S.aulas[sid] || {id:sid, d, turma:tid, instr:t.instr, feita:false};
   const mats = t.aluno ? [alunoPor(S, t.aluno)] : matriculadosNaTurma(S, tid);
   const ja = S.presencas.filter(p => p.s === sid);
-  CHAMADA = {sid, presentes:new Set(ja.filter(p => p.a).map(p => p.a)), extras:ja.filter(p => p.a && !mats.find(m => m.id === p.a)).map(p => p.a), visitantes:ja.filter(p => !p.a).map(p => ({nome:p.nome || 'Visitante', t:p.t || 'avulsa', ...(p.tel ? {tel:p.tel} : {}), ...(p.pago ? {pago:p.pago} : {})}))};
+  CHAMADA = {sid, presentes:new Set(ja.filter(p => p.a).map(p => p.a)), extras:ja.filter(p => p.a && !mats.find(m => m.id === p.a)).map(p => p.a), visitantes:ja.filter(p => !p.a).map(p => ({nome:p.nome || 'Visitante', t:p.t || 'avulsa', ...(p.tel ? {tel:p.tel} : {}), ...(p.pago ? {pago:p.pago} : {}), ...(p.valor > 0 ? {pr:p.pr, prNome:p.prNome, valor:p.valor, n:p.n || 1} : {})}))};
   desenharChamada();
 }
 function desenharChamada(){
@@ -2767,6 +2873,7 @@ function desenharChamada(){
   const disse = a => { const v = vouDe(S, sid, a.id); return v === true ? `<span class="vou-tag">${ic('check','sm')}disse que vem</span>` : v === false ? '<span class="vou-tag nao">avisou que não vem</span>' : ''; };
   const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
   const aberta = turmaAberta(t), pctA = (S.regras.pct || {})[t.atv] ?? .7, tipos = [['avulsa','Aula avulsa'],['wellhub','Wellhub'],['gogood','GoGood']];
+  const vxDia = valoresDoDia(t.atv, d);   /* v33: férias, casal… */
   const tx = t.atv === 'yoga' ? taxasYoga(S.regras.planos, S.regras.pct.yoga) : {avulsa:pctA * valorAvulsa(t.atv), wellhub:pctA * (S.regras.planos.wellhub || 0), gogood:pctA * (S.regras.planos.gogood || 0)};
   /* yoga, gestantes e meditação: qualquer aluno de yoga, gestantes ou meditação pode vir; nas outras, os da atividade */
   const outros = (aberta ? S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado' && FAMILIA_YOGA.includes(m.atv)))
@@ -2781,11 +2888,12 @@ function desenharChamada(){
     ${n === 0 && !canc ? `<button class="vazia-btn nao-teve" data-act="naoTeveAula" data-v="${sid}"><span class="ico-b">${ic('calendar-x')}</span><span><b>Não teve aula</b><small>${part ? 'o aluno avisou antes: a aula não conta' : 'aula cancelada com aviso: não conta como aula dada nem como aula vazia'}</small></span></button>` : ''}
     <div class="rollgrid">${lista.map(a => `<button class="roll ${CHAMADA.presentes.has(a.id)?'on':''}" data-act="marcar" data-v="${a.id}" aria-pressed="${CHAMADA.presentes.has(a.id)}">${av(a.nome)}<span class="col" style="gap:0"><span class="nm">${escapeH(a.nome.split(' ').slice(0,2).join(' '))}</span><span class="pl">${plano(a)}</span>${disse(a)}</span><span class="ck">${ic('check')}</span></button>`).join('')}</div>
     ${outros.length ? `<details ${CHAMADA.extrasAberto ? 'open' : ''} ontoggle="CHAMADA.extrasAberto = this.open"><summary class="small strong" style="cursor:pointer;color:var(--pri)">Veio alguém de outra turma? (${outros.length})</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${outros.map(a => `<button class="chip" data-act="addExtra" data-v="${a.id}">${ic('plus','sm')}${escapeH(a.nome)}</button>`).join('')}</div></details>` : ''}
-    ${aberta ? `<div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}</span>
-      ${CHAMADA.visitantes.length ? `<div class="list">${CHAMADA.visitantes.map((v, i) => `<div class="li" style="padding:8px 4px">${av(v.nome)}<div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${(tipos.find(x => x[0] === v.t) || tipos[0])[1]}${v.tel ? ' · ' + escapeH(v.tel) : ''}${v.t === 'avulsa' ? (v.pago && v.pago !== 'depois' ? ` · pagou (${v.pago})` : ' · <b style="color:var(--warn)">paga depois</b>') : ''}</span></div><button class="iconbtn" data-act="visitDel" data-v="${i}" aria-label="Tirar ${escapeH(v.nome)}">${ic('x')}</button></div>`).join('')}</div>` : ''}
+    ${aberta ? `<div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}${vxDia.map(v => ` · ${escapeH(v.nome)} ${brl(pctA * v.valor / (v.pessoas || 1))}${v.pessoas > 1 ? ' por pessoa' : ''}`).join('')}</span>
+      ${CHAMADA.visitantes.length ? `<div class="list">${CHAMADA.visitantes.map((v, i) => `<div class="li" style="padding:8px 4px">${av(v.nome)}<div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${(tipos.find(x => x[0] === v.t) || tipos[0])[1]}${v.valor > 0 ? ` · ${escapeH(v.prNome || 'valor especial')} ${brl(v.valor)}${v.n > 1 ? ` (${v.n} pessoas)` : ''}` : ''}${v.tel ? ' · ' + escapeH(v.tel) : ''}${v.t === 'avulsa' ? (v.pago && v.pago !== 'depois' ? ` · pagou (${v.pago})` : ' · <b style="color:var(--warn)">paga depois</b>') : ''}</span></div><button class="iconbtn" data-act="visitDel" data-v="${i}" aria-label="Tirar ${escapeH(v.nome)}">${ic('x')}</button></div>`).join('')}</div>` : ''}
       <div class="grid g2"><div class="field" style="margin:0"><label for="visNome">Nome</label><input class="inp" id="visNome" placeholder="Ex.: Joana Lima" autocomplete="off"></div>
         <div class="field" style="margin:0"><label for="visTel">WhatsApp (opcional)</label><input class="inp num" id="visTel" type="tel" inputmode="tel" placeholder="(41) 9 0000-0000"></div></div>
       <div class="optgrid">${tipos.map(([k, l], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="visTipo" data-v="${k}">${l}</button>`).join('')}</div><input type="hidden" id="visTipo" value="avulsa">
+      ${vxDia.length ? `<div class="field" style="margin:0"><label>Aula avulsa: qual valor?</label><div class="optgrid">${[['', `Aula avulsa<br><b class="num">${brl(valorAvulsa(t.atv))}</b>`], ...vxDia.map(v => [v.id, `${escapeH(v.nome)}<br><b class="num">${valorExtraTxt(v)}</b>`])].map(([k, l], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="visPreco" data-v="${k}">${l}</button>`).join('')}</div><input type="hidden" id="visPreco" value=""><span class="help">Casal ou dupla: escreva os dois nomes no mesmo campo.</span></div>` : ''}
       <div class="field" style="margin:0"><label>Aula avulsa: pagou como?</label><div class="optgrid">${[['pix','Pix'],['dinheiro','Dinheiro'],['cartao','Cartão'],['depois','Paga depois']].map(([k, l], i) => `<button type="button" class="opt ${i === 0 ? 'on' : ''}" data-act="opt" data-grp="visPago" data-v="${k}">${l}</button>`).join('')}</div><input type="hidden" id="visPago" value="pix"><span class="help">Wellhub e GoGood: quem paga é a plataforma.</span></div>
       <button class="btn sec sm" data-act="visitAdd" style="justify-self:start">${ic('user-plus','sm')}Adicionar visitante</button></div>` : ''}
     <div class="sheet-foot">${n === 0 ? `<button class="btn sec" data-act="salvarChamada" data-v="vazia">Ninguém veio · aula vazia</button>` : `<button class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" data-act="salvarChamada" ${n===0?'disabled':''}>${ic('check')}Salvar chamada${n?` (${n})`:''}</button></div>
@@ -3146,14 +3254,6 @@ function vAlunoHist(){
 }
 
 /* ---------- folhas de pagamento ---------- */
-/* Pix copia e cola (BR Code do Banco Central, com o CRC no fim) */
-function crc16(t){ let c = 0xFFFF; for (let i = 0; i < t.length; i++){ c ^= t.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
-function pixCopiaECola(chave, valor, txid){
-  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
-  const semAc = x => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  const corpo = f('00','01') + f('26', f('00','br.gov.bcb.pix') + f('01', chave)) + f('52','0000') + f('53','986') + f('54', valor.toFixed(2)) + f('58','BR') + f('59', semAc('Espaco Anirvana').slice(0, 25)) + f('60', semAc('Pontal do Parana').slice(0, 15)) + f('62', f('05', String(txid).replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
-  return corpo + crc16(corpo);
-}
 function linkComprovante(a, m, mes, metodo){
   const v = metodo === 'cartao' ? comCartao(S, valorMat(S, m)) : valorMat(S, m);
   const txt = `Olá! Segue o comprovante da mensalidade de ${nomeMes(mes).toLowerCase()}: ${nomePlano(m)} · ${brl(v)} (${metodo === 'cartao' ? 'cartão' : 'Pix'}). Aluno: ${a.nome}.`;
@@ -3172,13 +3272,11 @@ function folhaComprovante(matId, mes, metodo){
 }
 function folhaPagar(matId, modo='pix'){
   const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === matId), v = valorMat(S,m), vc = comCartao(S, v), taxa = S.regras.taxaCartao ?? TAXA_CARTAO;
-  const chave = (S.config || {}).chavePix, link = (S.config || {}).linkCartao;
-  const codigo = pixCopiaECola(chave || 'chave-pix-do-espaco', v, `${matId}${MES_ATUAL}`);
+  const link = (S.config || {}).linkCartao;
   abrirFolha(`${folhaCab(`Pagar ${nomeMes(MES_ATUAL).toLowerCase()}`, `${nomePlano(m)} · ${a.nome.split(' ')[0]}`)}
   <div class="stack">
     <div class="seg" style="width:100%">${[['pix',`Pix · ${brl(v)}`],['cartao',`Cartão · ${brl(vc)}`]].map(([k,l]) => `<button style="flex:1" class="${modo===k?'on':''}" data-act="pagarModo" data-v="${matId}" data-x="${k}">${l}</button>`).join('')}</div>
-    ${modo === 'pix' ? `<div class="qr">${qrSVG(matId.length*991)}</div><p class="tiny muted" style="text-align:center">${chave ? 'Aponte a câmera do app do banco ou use o copia e cola' : 'QR de exemplo: falta pôr a chave Pix do Espaço em Mensalidades → Regras'}</p>
-      <div class="field"><label>Pix copia e cola · ${brl(v)}</label><div class="row"><input class="inp num" readonly value="${codigo}" id="pixCod" style="font-size:16px;text-overflow:ellipsis"><button class="btn sec" data-act="copiar" data-v="${codigo}">${ic('copy','sm')}Copiar</button></div></div>
+    ${modo === 'pix' ? `${blocoPix(v, `${matId}${MES_ATUAL}`)}
       <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="pix">${ic('send')}Já paguei, avisar o Espaço</button></div>`
     : `<div class="li" style="padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)"><span class="ico-b">${ic('credit-card')}</span><div class="main-c"><span class="t num">${brl(v)} + ${brl(taxa)} = <b>${brl(vc)}</b></span><span class="s">Crédito ou débito. O acréscimo é a taxa da maquininha.</span></div></div>
       <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Toque em <b>Abrir o link do cartão</b>.</li><li>Digite o valor <b class="num">${brl(vc)}</b> e os dados do cartão (o Espaço não vê o número).</li><li>Volte aqui e toque em <b>Já paguei</b>.</li></ol>
@@ -4128,7 +4226,7 @@ function vInscricoes(){
   ${cardInscricoes()}
   <div class="split">
     <div class="card"><div class="card-h"><h3>Confirmadas por último</h3></div><div class="list">${ok.map(i => `<div class="li tap" data-act="verAluno" data-v="${i.aluno}" role="button" tabindex="0">${av(i.dados.nome)}<div class="main-c"><span class="t">${escapeH(i.dados.nome)}</span><span class="s">${ATIV[i.dados.atv]?.nome || ''} · ${dataBR(i.d)}</span></div>${ic('chevron-right','sm')}</div>`).join('') || '<p class="small muted">Nenhuma ainda.</p>'}</div></div>
-    <div class="card"><div class="card-h"><div><h3>Cartaz da inscrição</h3><span class="sub">Aponte a câmera e faça a inscrição</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:130px;flex:none">${qrSVG(4242)}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Yoga, gestantes, meditação, movimento consciente, aquarela, musicalização e violão.</div></div></div>
+    <div class="card"><div class="card-h"><div><h3>Cartaz da inscrição</h3><span class="sub">Aponte a câmera e faça a inscrição</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:130px;flex:none">${qrSVG('https://rottaguide.com/anirvana#inscricao', 'QR code da inscrição')}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Yoga, gestantes, meditação, movimento consciente, aquarela, musicalização e violão.</div></div></div>
   </div>`;
 }
 
@@ -4554,7 +4652,7 @@ function linhas(g, txt, x, y, max, lh, maxL){
 function folhaReservaEv(id){
   const e = S.eventos.find(x => x.id === id);
   abrirFolha(`${folhaCab(`Sua vaga no ${escapeH(e.nome)}`, `${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}`)}
-  <div class="stack"><div class="qr">${qrSVG(id.length*313)}</div><p class="tiny muted" style="text-align:center">QR de exemplo · no app de verdade vem do banco</p>
+  <div class="stack">${blocoPix(e.valor, 'EV' + id)}
     <p class="tiny muted">${ic('check','sm')} A administração confere o Pix e confirma a sua vaga.</p><div class="sheet-foot"><button class="btn sec" data-act="reservaEv" data-v="${id}" data-x="0">Pago no dia</button><button class="btn sol" data-act="reservaEv" data-v="${id}" data-x="1">${ic('send')}Paguei ${brl(e.valor)}, avisar o Espaço</button></div></div>`);
 }
 
@@ -4577,7 +4675,7 @@ function vPontosAdmin(){
       <div class="list">${ranking.slice(0,10).map(({a,P},i) => `<div class="li tap" data-act="verAluno" data-v="${a.id}" role="button" tabindex="0"><span class="rank">${i+1}</span>${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">${P.nivel}${P.acoes.instalar ? '' : ' · ainda sem o app'}</span></div><b class="num">${P.total}</b></div>`).join('')}</div></div>
     <div class="grid" style="align-content:start">
       ${pend.length ? `<div class="card" style="border-top:4px solid var(--sol)"><div class="card-h"><h3>Entregar no Espaço</h3></div><div class="list">${pend.map(t => `<div class="li">${av(alunoPor(S,t.a).nome)}<div class="main-c"><span class="t">${escapeH(alunoPor(S,t.a).nome)}</span><span class="s">${PREMIOS.find(p => p.id === t.premio).nome} · pediu em ${dataBR(t.d)}</span></div><button class="btn pri sm" data-act="entregarTroca" data-v="${t.id}">Entreguei</button></div>`).join('')}</div></div>` : ''}
-      <div class="card"><div class="card-h"><div><h3>Cartaz para a parede</h3><span class="sub">Aponte a câmera, instale e ganhe 50 pontos</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:120px;flex:none">${qrSVG(777)}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Instale o app do Espaço e ganhe seus primeiros pontos.</div></div></div>
+      <div class="card"><div class="card-h"><div><h3>Cartaz para a parede</h3><span class="sub">Aponte a câmera, instale e ganhe 50 pontos</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:120px;flex:none">${qrSVG(LINK_APP, 'QR code para instalar o app')}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Instale o app do Espaço e ganhe seus primeiros pontos.</div></div></div>
       <div class="card"><div class="card-h"><h3>Como ganha ponto</h3></div><div class="list">${REGRAS_PONTOS.map(r => `<div class="li"><span class="ico-b">${ic(r.icon)}</span><div class="main-c"><span class="t">${r.nome}</span></div><b class="num">+${r.pts}</b></div>`).join('')}</div></div>
       <div class="card"><div class="card-h"><h3>Presentes</h3></div><div class="list">${PREMIOS.map(p => `<div class="li"><span class="ico-b" style="color:var(--sol-ink)">${ic(p.icon)}</span><div class="main-c"><span class="t">${p.nome}</span></div><b class="num">${p.custo}</b></div>`).join('')}</div><p class="tiny muted" style="margin-top:8px">Níveis: ${NIVEIS.map(([n,m]) => `${n} ${m}`).join(' · ')}</p></div>
     </div>
@@ -6343,6 +6441,53 @@ function cardPedidosAdmin(){
     <div class="list">${ps.slice(0, 6).map(p => { const X = pedidoTxt(p); return `<div class="li tap" data-act="verPedido" data-v="${p.id}" role="button" tabindex="0"><span class="ico-b">${ic(X.icon)}</span><div class="main-c"><span class="t">${escapeH(X.t)}</span><span class="s">${dataBR(p.d)}${X.det ? ' · ' + escapeH(X.det) : ''}</span></div>${ic('chevron-right','sm')}</div>`; }).join('')}</div></div>`;
 }
 
+/* ---------- v33: mais valores do yoga (pedido da Dessa: férias, visitante, casal) ----------
+   Ficam em S.regras.avulsasExtra = [{id, nome, valor, pessoas, de, ate}].
+   Aparecem na chamada da yoga (no período, se tiver) para a instrutora escolher quanto o visitante pagou.
+   No fechamento, a presença vale a % da equipe sobre o que a pessoa pagou (casal: dividido por 2). */
+const valoresExtra = () => (S.regras && S.regras.avulsasExtra) || [];
+const valorExtraVale = (v, dia) => (!v.de || dia >= v.de) && (!v.ate || dia <= v.ate);
+const valoresDoDia = (atv, dia) => atv === 'yoga' ? valoresExtra().filter(v => valorExtraVale(v, dia)) : [];
+const valorExtraTxt = v => `${brl(v.valor)}${v.pessoas > 1 ? ` para ${v.pessoas} pessoas` : ' por pessoa'}`;
+const periodoTxt = v => v.de && v.ate ? `de ${dataBR(v.de)} a ${dataBR(v.ate)}` : v.de ? `a partir de ${dataBR(v.de)}` : v.ate ? `até ${dataBR(v.ate)}` : 'o ano todo';
+/* valor de uma aula avulsa registrada (presença ou visitante da chamada) */
+const valorDaAvulsa = (p, sid) => p && p.valor > 0 ? +p.valor : valorAvulsa(atvDoSid(sid));
+
+/* lista dentro de "Planos de yoga" (Mensalidades → Regras) */
+function blocoValoresExtra(){
+  const vs = valoresExtra();
+  return `<div class="eyebrow" style="margin:16px 0 4px">Mais valores · aula avulsa e visitante</div>
+    <p class="small muted" style="margin:0 0 8px">Férias, casal, visitante… A instrutora escolhe o valor na chamada, quando marca quem veio de fora.</p>
+    <div class="list">${vs.map(v => `<div class="li tap" data-act="valorExtra" data-v="${v.id}" role="button" tabindex="0"><span class="ico-b" style="color:${ATIV.yoga.hex}">${ic('ticket')}</span><div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${valorExtraTxt(v)} · ${periodoTxt(v)}${v.ate && v.ate < HOJE_ISO ? ' · <b>já passou</b>' : ''}</span></div>${ic('pencil','sm')}</div>`).join('')}</div>
+    <button class="btn sec sm" data-act="valorExtra" style="margin-top:8px">${ic('plus','sm')}Incluir valor</button>`;
+}
+function folhaValorExtra(id){
+  const v = valoresExtra().find(x => x.id === id) || {nome:'', valor:'', pessoas:1, de:'', ate:''};
+  abrirFolha(`${folhaCab(id ? 'Editar valor' : 'Incluir valor', 'Aula avulsa ou visitante da yoga. Aparece na chamada para a instrutora escolher.')}
+  <form class="stack" id="fValorExtra" data-id="${id || ''}">
+    <div class="field"><label for="vxNome">Nome</label><input class="inp" id="vxNome" maxlength="40" required value="${escapeH(v.nome)}" placeholder="Ex.: Férias · visitante"></div>
+    <div class="grid g2"><div class="field"><label for="vxValor">Valor</label><input class="inp money num" id="vxValor" inputmode="decimal" required value="${v.valor ? (+v.valor).toFixed(2).replace('.', ',') : ''}" placeholder="Ex.: 70,00"></div>
+      <div class="field"><label>Vale para</label><div class="optgrid" style="grid-template-columns:repeat(4,1fr)">${[1,2,3,4].map(n => `<button type="button" class="opt ${+v.pessoas === n ? 'on' : ''}" data-act="opt" data-grp="vxPessoas" data-v="${n}">${n === 1 ? '1 pessoa' : n + ' pessoas'}</button>`).join('')}</div><input type="hidden" id="vxPessoas" value="${v.pessoas || 1}"></div></div>
+    <div class="grid g2"><div class="field"><label for="vxDe">Vale de (opcional)</label><input class="inp" id="vxDe" type="date" value="${v.de || ''}"></div>
+      <div class="field"><label for="vxAte">Até (opcional)</label><input class="inp" id="vxAte" type="date" value="${v.ate || ''}"></div></div>
+    <p class="small muted" style="margin:0">Com as datas, o valor só aparece na chamada nesses dias. Sem datas, aparece sempre. A instrutora recebe ${Math.round((S.regras.pct.yoga ?? .7) * 100)}% do que a pessoa pagar.</p>
+    <div class="sheet-foot">${id ? `<button type="button" class="btn ghost" data-act="valorExtraDel" data-v="${id}">${ic('x','sm')}Tirar valor</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
+  </form>`);
+}
+function salvarValorExtra(f){
+  const nome = $('#vxNome').value.trim(), valor = num($('#vxValor').value), pessoas = Math.max(1, Math.min(4, +$('#vxPessoas').value || 1)), de = $('#vxDe').value || '', ate = $('#vxAte').value || '';
+  if (!nome || !(valor > 0)){ avisar('Dê um nome e o valor', 'circle-alert'); return; }
+  if (de && ate && ate < de){ $('#vxAte').focus(); avisar('A data final está antes da inicial', 'circle-alert'); return; }
+  const R = S.regras, lista = R.avulsasExtra = (R.avulsasExtra || []).slice(), dados = {nome, valor, pessoas, ...(de ? {de} : {}), ...(ate ? {ate} : {})};
+  const i = lista.findIndex(x => x.id === f.dataset.id);
+  if (i >= 0) lista[i] = {id:lista[i].id, ...dados}; else lista.push({id:'vx' + novoId(), ...dados});
+  salvar(); fecharFolha(); reRender(); avisar(`${nome}: ${valorExtraTxt(dados)} · aparece na chamada da yoga`, 'ticket');
+}
+const ACT_V33 = {
+  valorExtra:(d) => folhaValorExtra(d.v),
+  valorExtraDel:(d) => { S.regras.avulsasExtra = valoresExtra().filter(v => v.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Valor tirado. O que já foi registrado na chamada continua com o valor da época.'); },
+};
+
 /* ============================================================
    PORTA, RENDER E AÇÕES
    ============================================================ */
@@ -6670,7 +6815,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorAvulsa(atvDoSid(sid)); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid); S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome, s:sid, mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -6820,7 +6965,9 @@ const ACT = {
   chamada:(d) => folhaChamada(d.v),
   marcar:(d, el) => { const s = CHAMADA.presentes; s.has(d.v) ? s.delete(d.v) : s.add(d.v); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   addExtra:(d) => { const sh = $('#sheet'), y = sh.scrollTop; CHAMADA.extras.push(d.v); CHAMADA.presentes.add(d.v); CHAMADA.extrasAberto = true; desenharChamada(); sh.scrollTop = y; },
-  visitAdd:() => { const nome = ($('#visNome')?.value || '').trim(), t = $('#visTipo')?.value || 'avulsa', tel = ($('#visTel')?.value || '').trim(), pago = t === 'avulsa' ? ($('#visPago')?.value || 'pix') : null; if (!nome){ $('#visNome')?.focus(); avisar('Escreva o nome de quem veio', 'circle-alert'); return; } CHAMADA.visitantes.push({nome, t, ...(tel ? {tel} : {}), ...(pago ? {pago} : {})}); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
+  visitAdd:() => { const nome = ($('#visNome')?.value || '').trim(), t = $('#visTipo')?.value || 'avulsa', tel = ($('#visTel')?.value || '').trim(), pago = t === 'avulsa' ? ($('#visPago')?.value || 'pix') : null; if (!nome){ $('#visNome')?.focus(); avisar('Escreva o nome de quem veio', 'circle-alert'); return; }
+    const vx = t === 'avulsa' ? valoresExtra().find(v => v.id === $('#visPreco')?.value) : null;   /* v33: valor de férias, casal… */
+    CHAMADA.visitantes.push({nome, t, ...(tel ? {tel} : {}), ...(pago ? {pago} : {}), ...(vx ? {pr:vx.id, prNome:vx.nome, valor:vx.valor, n:vx.pessoas || 1} : {})}); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   visitDel:(d) => { CHAMADA.visitantes.splice(+d.v, 1); const y = $('#sheet').scrollTop; desenharChamada(); $('#sheet').scrollTop = y; },
   salvarChamada:(d) => {
     const {sid} = CHAMADA, [dia, tid] = sid.split('_'), t = TURMA[tid];
@@ -6829,10 +6976,10 @@ const ACT = {
     /* aluno de outra atividade (ex.: da meditação numa aula de yoga): conta a presença, mas não entra na conta da yoga; Wellhub/GoGood vale em qualquer aula */
     CHAMADA.presentes.forEach(aid => { const a = alunoPor(S,aid); const m = a.mats.find(x => x.atv === t.atv), pl = a.mats.find(x => ehPlataforma(x.plano)); S.presencas.push({s:sid, a:aid, t: m ? (m.plano || 'mensal') : pl ? pl.plano : 'outra'}); });
     if (d.v === 'vazia'){ CHAMADA.presentes.clear(); CHAMADA.visitantes = []; S.presencas = S.presencas.filter(p => p.s !== sid); }
-    CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {})}));
+    CHAMADA.visitantes.forEach(v => S.presencas.push({s:sid, a:null, nome:v.nome || 'Visitante', t:v.t || 'avulsa', ...(v.tel ? {tel:v.tel} : {}), ...(v.pago ? {pago:v.pago} : {}), ...(v.valor > 0 && (v.t || 'avulsa') === 'avulsa' ? {pr:v.pr, prNome:v.prNome, valor:v.valor, n:v.n || 1} : {})}));
     /* aula avulsa paga na hora vira pagamento (entra no caixa e no fechamento da yoga) */
     S.pagamentos = S.pagamentos.filter(p => !(p.avulsa && p.s === sid));
-    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorAvulsa(atvDoSid(sid)), d:dia, metodo:v.pago}));
+    CHAMADA.visitantes.filter(v => v.t === 'avulsa' && v.pago && v.pago !== 'depois').forEach(v => S.pagamentos.push({id:'pg' + novoId(), avulsa:true, nome:v.nome, s:sid, mes:mesDe(dia), valor:valorDaAvulsa(v, sid), d:dia, metodo:v.pago}));
     const x = aulasDoDia(S, dia).find(y => y.t.id === tid), instr = UI.role === 'instrutor' && UI.who.instrutor ? UI.who.instrutor : (x ? x.quem : t.instr);
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr, sub:instr !== t.instr});
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
@@ -7028,7 +7175,8 @@ const ACT = {
   saudade:(d) => { const a = alunoPor(S, d.v), nome = a.nome.split(' ')[0]; const txt = `Oi, ${nome}! Sentimos sua falta no Espaço Anirvana 🙏 Está tudo bem? Se quiser, a gente te ajuda a encaixar um horário esta semana.`; try{ navigator.clipboard.writeText(txt).then(() => avisar('Mensagem copiada. É só colar no WhatsApp.'), () => avisar(txt)); }catch(e){ avisar(txt); } },
   alterarPlano:(d) => { const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v), novo = $('#fPlano').value; if (novo === m.plano){ fecharFolha(); return; } m.plano = novo; salvar(); fecharFolha(); reRender(); avisar(`Plano alterado para ${PLANOS_YOGA[novo].nome} · ${brl(S.regras.planos[novo])} a partir da próxima cobrança`); },
 };
-Object.assign(ACT, ACT_V32);   /* v32: ligar.js (WhatsApp de um toque, pedidos, reposição, teste de aviso de verdade) */
+Object.assign(ACT, ACT_V32, ACT_V33);   /* v33: valores.js (mais valores do yoga) */
+/* v32: */   /* v32: ligar.js (WhatsApp de um toque, pedidos, reposição, teste de aviso de verdade) */
 
 /* cliques */
 /* ---------- voltar para a tela anterior (setinha no topo e o "voltar" do celular) ---------- */
@@ -7071,6 +7219,7 @@ document.addEventListener('input', e => {
     const h = $('#f_menor'); if (h && i !== null && !h.dataset.mexeu){ h.value = m ? 'sim' : 'nao'; $$('.opt[data-grp="f_menor"]').forEach(o => o.classList.toggle('on', o.dataset.v === h.value)); } return; }
   if (k === 'celMask'){ const d = soDig(el.value); if (d.length >= 10) el.value = mascCel(d); return; }
   if (k === 'cpf'){ el.value = cpfMascara(el.value); return; }
+  if (k === 'cfgPag' && el.dataset.v === 'chavePix'){ const t = $('#cfgPixTipo'); if (t) t.innerHTML = pixTipoTxt(el.value); return; }
   if (k === 'fnPct'){ const v = num(el.value), a = $('#fnPctAj'); if (a && v >= 0 && v <= 100) a.textContent = `O Espaço fica com ${Math.round(100 - v)}%.${$('#fForn')?.dataset.id ? ' Vendas antigas não mudam.' : ''}`; return; }
   if (k === 'lojaBusca'){ const q = el.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); $$('.prod[data-nome]').forEach(c => { c.hidden = !!q && !c.dataset.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q); }); return; }
   if (k === 'avTexto'){ const t = $('#avTexto'), ti = $('#avTitulo'); UI.av.texto = t.value; UI.av.titulo = ti.value; const pv = $('#avPrev'), pt = $('#avPrevT'), c = $('#avConta'); if (pv) pv.textContent = t.value || 'Sua mensagem aparece aqui.'; if (pt) pt.textContent = ti.value || 'Espaço Anirvana'; if (c) c.textContent = `${t.value.length}/500`; return; }
@@ -7091,7 +7240,7 @@ document.addEventListener('change', e => {
       ligarAtividades(); salvar(); reRender(); avisar(`${ATIV[atv].nome}: ${brl(v)} por mês${n ? ` · ${n} alunos com o valor antigo passaram para o novo` : ''}`); }
   }
   if (k === 'precoPart'){ const v = num(el.value); if (v > 0){ S.regras.planosPart = S.regras.planosPart || {}; S.regras.planosPart[el.dataset.v] = v; salvar(); reRender(); avisar(`Particular · ${PLANOS_PART[el.dataset.v].nome}: ${brl(v)}`); } }
-  if (k === 'cfgPag'){ const c = S.config = S.config || {}; if (el.dataset.v === 'taxaCartao'){ const v = num(el.value); if (v >= 0){ S.regras.taxaCartao = v; salvar(); reRender(); avisar(`Cartão: acréscimo de ${brl(v)}`); } } else { c[el.dataset.v] = el.value.trim(); salvar(); avisar(el.dataset.v === 'chavePix' ? 'Chave Pix salva: o copia e cola já sai com ela' : 'Link do cartão salvo', 'check'); } }
+  if (k === 'cfgPag'){ const c = S.config = S.config || {}; if (el.dataset.v === 'taxaCartao'){ const v = num(el.value); if (v >= 0){ S.regras.taxaCartao = v; salvar(); reRender(); avisar(`Cartão: acréscimo de ${brl(v)}`); } } else { c[el.dataset.v] = el.value.trim(); salvar(); if (el.dataset.v === 'chavePix'){ const ch = pixChave(c.chavePix); avisar(ch ? `Chave Pix salva · ${ch.mostra}` : c.chavePix ? 'Chave salva, mas não reconheci o formato: confira' : 'Chave Pix apagada', ch || !c.chavePix ? 'check' : 'circle-alert'); } else avisar('Link do cartão salvo', 'check'); } }
   if (k === 'preco'){ const v = num(el.value); if (v > 0){ S.regras.planos[el.dataset.v] = v; salvar(); reRender(); avisar(`${PLANOS_YOGA[el.dataset.v].nome}: ${brl(v)} · presença agora vale ${brl(taxasYoga(S.regras.planos, S.regras.pct.yoga)[el.dataset.v])}`); } }
   if (k === 'pct'){ const v = num(el.value); if (v >= 0 && v <= 100){ S.regras.pct[el.dataset.v] = v/100; salvar(); reRender(); avisar(`${ATIV[el.dataset.v].curto}: equipe ${v}% · Espaço ${100-v}%`); } }
   if (k === 'vazia'){ const v = num(el.value); if (v >= 0){ S.regras[el.dataset.v] = v; salvar(); reRender(); avisar(`Aula vazia: ${brl(v)}`); } }
@@ -7165,6 +7314,7 @@ document.addEventListener('submit', e => {
     let n = 0; S.lanc.forEach(l => { if (l.cat === de && !(S.fechados || {})[mesDe(l.d)]){ l.cat = para; n++; } });
     ligarCats(); salvar(); folhaCategorias(); reRender(); avisar(`${de} agora é ${para} · ${n} lançamentos mudaram`, 'check'); return;
   }
+  if (f.id === 'fValorExtra'){ salvarValorExtra(f); return; }
   if (f.id === 'fPacote'){
     const nome = $('#pkNome').value.trim(), valor = num($('#pkValor').value), meses = +$('#pkMeses').value;
     if (!nome || !(valor > 0)){ avisar('Dê um nome e o valor total', 'circle-alert'); return; }

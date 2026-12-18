@@ -341,7 +341,7 @@ function vInscricoes(){
   ${cardInscricoes()}
   <div class="split">
     <div class="card"><div class="card-h"><h3>Confirmadas por último</h3></div><div class="list">${ok.map(i => `<div class="li tap" data-act="verAluno" data-v="${i.aluno}" role="button" tabindex="0">${av(i.dados.nome)}<div class="main-c"><span class="t">${escapeH(i.dados.nome)}</span><span class="s">${ATIV[i.dados.atv]?.nome || ''} · ${dataBR(i.d)}</span></div>${ic('chevron-right','sm')}</div>`).join('') || '<p class="small muted">Nenhuma ainda.</p>'}</div></div>
-    <div class="card"><div class="card-h"><div><h3>Cartaz da inscrição</h3><span class="sub">Aponte a câmera e faça a inscrição</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:130px;flex:none">${qrSVG(4242)}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Yoga, gestantes, meditação, movimento consciente, aquarela, musicalização e violão.</div></div></div>
+    <div class="card"><div class="card-h"><div><h3>Cartaz da inscrição</h3><span class="sub">Aponte a câmera e faça a inscrição</span></div></div><div class="row" style="gap:16px;align-items:center"><div class="qr" style="width:130px;flex:none">${qrSVG('https://rottaguide.com/anirvana#inscricao', 'QR code da inscrição')}</div><div class="small"><b>rottaguide.com/anirvana</b><br>Yoga, gestantes, meditação, movimento consciente, aquarela, musicalização e violão.</div></div></div>
   </div>`;
 }
 
