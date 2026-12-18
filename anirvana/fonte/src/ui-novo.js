@@ -26,7 +26,7 @@ const CANAIS = {push:{nome:'Push no celular', icon:'bell'}, whatsapp:{nome:'What
 /* q = quando vai (a administração edita): h = horas antes · d = dias antes/depois · hora = que horas sai */
 const REGRAS_AVISO = [
   {id:'lembrete', aluno:true, nome:'Lembrete de aula', q:{h:2}, canais:['push'], modelo:'Namaskar, {nome}! Sua aula de {atividade} começa às {hora}. Até já.'},
-  {id:'vence', aluno:true, fora:['particular'], nome:'Mensalidade vai vencer', q:{d:3, hora:9}, canais:['whatsapp','email'], modelo:'Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana'},
+  {id:'vence', aluno:true, fora:[], nome:'Mensalidade vai vencer', q:{d:3, hora:9}, canais:['whatsapp','email'], modelo:'Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana'},
   {id:'atraso', aluno:true, nome:'Mensalidade em atraso', q:{d:1, hora:9}, canais:['whatsapp'], modelo:'Oi, {nome}, tudo bem? A mensalidade de {mes} ainda está em aberto. Se já pagou, pode desconsiderar.'},
   {id:'recibo', aluno:true, nome:'Pagamento confirmado', canais:['email','push'], modelo:'Recebemos seu pagamento de {valor}. Obrigado, {nome}!', na:'na hora em que a administração dá baixa'},
   {id:'saudade', aluno:true, nome:'Sentimos sua falta', q:{d:8, hora:10}, canais:['whatsapp'], modelo:'Oi, {nome}! Sentimos sua falta na {atividade}. Quer ajuda para encaixar um horário esta semana?'},
@@ -80,7 +80,7 @@ function proximosEnvios(){
   const sumidos = S.alunos.filter(a => !saiu(a)).map(a => ({a, f:freqStatus(S,a)})).filter(x => x.f.dias === Q('saudade').d);
   if (sumidos.length) out.push({quando:`amanhã ${pad(Q('saudade').hora)}:00`, regra:'saudade', txt:sumidos.map(x => x.a.nome.split(' ')[0]).join(', ')});
   proximosSemAula(Q('feriado').d + 7).forEach(f => { const n = TURMAS.filter(t => t.dia === pd(f.d).getDay() && !t.aluno && avisoVaiPara(regraAviso('feriado'), t.atv)).reduce((s, t) => s + matriculadosNaTurma(S, t.id).length, 0); if (n) out.push({quando:`${dataBR(iso(addD(pd(f.d), -Q('feriado').d)))} ${pad(Q('feriado').hora)}:00`, regra:'feriado', txt:`${f.nome} · ${n} alunos sem aula`}); });
-  (S.eventos || []).filter(e => e.data > HOJE_ISO && e.inscritos.length).forEach(e => out.push({quando:`${dataBR(iso(addD(pd(e.data), -Q('evento').d)))} ${pad(Q('evento').hora)}:00`, regra:'evento', txt:`${e.nome} · ${e.inscritos.length} inscritos`}));
+  (S.eventos || []).filter(e => e.data > HOJE_ISO && inscritosEv(e).length).forEach(e => out.push({quando:`${dataBR(iso(addD(pd(e.data), -Q('evento').d)))} ${pad(Q('evento').hora)}:00`, regra:'evento', txt:`${e.nome} · ${inscritosEv(e).length} inscritos`}));
   return out.filter(e => regraAviso(e.regra).ativo);
 }
 function vAvisos(cab = true){
@@ -136,7 +136,7 @@ function caixaDe(){
   /* v30: eventos que vêm aí aparecem para todo mundo (equipe e administração também, não só alunos) */
   const ate = iso(addD(HOJE, 30)), caixa = ((S.caixa || {})[k] || []);
   (S.eventos || []).filter(e => e.data >= HOJE_ISO && e.data <= ate && (UI.role !== 'aluno' || e.divulgado) && !caixa.some(i => i.t === `Novo evento: ${e.nome}`)).sort((a, b) => (a.data + a.h).localeCompare(b.data + b.h))
-    .forEach(e => fixos.push({t:`Evento: ${e.nome}`, s:`${e.data === HOJE_ISO ? 'Hoje' : DIAS_L[pd(e.data).getDay()] + ', ' + dataBR(e.data)} às ${e.h}${UI.role === 'aluno' ? ' · toque para ver' : ` · ${(e.inscritos || []).length + (e.externos || 0)} inscritos`}`, icon:'ticket', go:UI.role === 'instrutor' ? '' : 'eventos'}));
+    .forEach(e => fixos.push({t:`Evento: ${e.nome}`, s:`${e.data === HOJE_ISO ? 'Hoje' : DIAS_L[pd(e.data).getDay()] + ', ' + dataBR(e.data)} às ${e.h}${UI.role === 'aluno' ? ' · toque para ver' : ` · ${nInscritosEv(e)} inscritos`}${UI.role === 'instrutor' ? (minhaVagaEv(e, quemEv()) ? ' · você vai' : ' · toque para ver e confirmar') : ''}`, icon:'ticket', go:UI.role === 'instrutor' ? 'ev:' + e.id : 'eventos'}));
   /* administração: os avisos que saíram nos últimos 14 dias (para conferir o que a equipe e os alunos receberam) */
   if (UI.role === 'admin'){ const desde = iso(addD(HOJE, -14)); (S.avisosLivres || []).filter(v => !v.agendado && v.d >= desde).slice(0, 10).forEach(v => fixos.push({t:`Enviado: ${v.titulo || 'Aviso do Espaço'}`, s:`${dataBR(v.d)}${v.h ? ' ' + v.h : ''} · ${v.para || ''} · ${String(v.texto || '').replace(/\{nome\}/g, '').slice(0, 90)}`, icon:'megaphone'})); }
   const agora = `${HOJE_ISO}T${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`;
@@ -160,28 +160,35 @@ function folhaCaixa(){
    EVENTOS — a Dessa cria, divulga (push, WhatsApp, e-mail e arte
    para o Instagram) e acompanha as inscrições num lugar só
    ============================================================ */
+/* v34: eq = quem da equipe também recebe (os grupos de atividade levam os professores delas) */
+const ATV_YOGA_EV = ['yoga','particular','gestantes','meditacao'], ATV_ARTES_EV = ['aquarela','musicalizacao','violao'];
 const ALVOS = {
   todos:  {nome:'Todos os alunos', f:() => true},
-  yoga:   {nome:'Yoga e meditação', f:a => a.mats.some(m => ['yoga','particular','gestantes','meditacao'].includes(m.atv))},
-  artes:  {nome:'Aquarela e música', f:a => a.mats.some(m => ['aquarela','musicalizacao','violao'].includes(m.atv))},
-  eventos:{nome:'Quem já veio em eventos', f:a => (S.eventos || []).some(e => e.inscritos.some(i => i.a === a.id))},
+  todosEq:{nome:'Alunos + equipe', f:() => true, eq:() => true},
+  yoga:   {nome:'Yoga e meditação', f:a => a.mats.some(m => ATV_YOGA_EV.includes(m.atv)), eq:p => p.atvs.some(k => ATV_YOGA_EV.includes(k))},
+  artes:  {nome:'Aquarela e música', f:a => a.mats.some(m => ATV_ARTES_EV.includes(m.atv)), eq:p => p.atvs.some(k => ATV_ARTES_EV.includes(k))},
+  eventos:{nome:'Quem já veio em eventos', f:a => (S.eventos || []).some(e => inscritosEv(e).some(i => i.a === a.id))},
   sumidos:{nome:'Quem anda sumido', f:a => freqStatus(S, a).st !== 'ok'},
+  equipe: {nome:'Só a equipe', f:() => false, eq:() => true},
 };
 const ICONES_EV = [['coffee','Café'],['sun','Sol'],['music','Música'],['flower-2','Flor'],['moon','Lua'],['leaf','Natureza'],['heart','Coração'],['sparkles','Festa']];
 UI.div = {vis:'escrever', alvo:'todos', canais:['push','whatsapp']};
 const alcance = (alvo, canais) => {
-  const al = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado') && ALVOS[alvo].f(a));
+  const G = ALVOS[alvo] || ALVOS.todos;
+  const al = S.alunos.filter(a => !saiu(a) && a.mats.some(m => m.status !== 'cancelado') && G.f(a));
+  const eq = G.eq ? EQUIPE.filter(p => p.ativo !== false && G.eq(p)) : [];
   const c = {
-    push: al.filter(a => ((S.pontosAcoes || {})[a.id] || {}).notif),
-    whatsapp: al.filter(a => zapAceita(a) && zapNum(telAluno(a))),
-    email: al.filter(a => a.email),
+    push: [...al.filter(a => ((S.pontosAcoes || {})[a.id] || {}).notif), ...eq],
+    whatsapp: [...al.filter(a => zapAceita(a) && zapNum(telAluno(a))), ...eq.filter(p => zapNum(p.tel))],
+    email: [...al.filter(a => a.email), ...eq.filter(p => p.email)],
   };
-  const unicos = new Set(canais.flatMap(k => c[k].map(a => a.id)));
-  return {al, c, unicos};
+  const unicos = new Set(canais.flatMap(k => c[k].map(x => (eq.includes(x) ? 'eq:' : '') + x.id)));
+  return {al, eq, c, unicos};
 };
+const alcanceTxt = A => [A.al.length ? `${A.al.length} ${A.al.length === 1 ? 'aluno' : 'alunos'}` : '', A.eq.length ? `${A.eq.length} da equipe` : ''].filter(Boolean).join(' + ') || 'ninguém';
 const linkEvento = e => `rottaguide.com/anirvana#evento-${e.id}`;
-const textoEvento = e => `${e.nome} no Espaço Anirvana! ${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}. ${brl(e.valor)} por pessoa, ${e.vagas - e.inscritos.length - (e.externos||0)} vagas. Garanta a sua no app: ${linkEvento(e)}`;
-const legendaInsta = e => `✨ ${e.nome} no Espaço Anirvana\n\n📅 ${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}\n📍 ${ESPACO.endereco} · Pontal do Sul\n💛 ${brl(e.valor)} por pessoa\n\n${e.desc}\n\nVagas limitadas. Inscrição pelo link na bio.\n\n#espacoanirvana #pontaldosul #yoga #litoralparanaense`;
+const textoEvento = e => `${e.nome} no Espaço Anirvana! ${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}. ${e.valor > 0 ? brl(e.valor) + ' por pessoa' : 'Sem custo'}, ${vagasLivresEv(e)} vagas. Garanta a sua no app: ${linkEvento(e)}`;
+const legendaInsta = e => `✨ ${e.nome} no Espaço Anirvana\n\n📅 ${DIAS_L[pd(e.data).getDay()]}, ${dataBR(e.data)} às ${e.h}\n📍 ${ESPACO.endereco} · Pontal do Sul\n💛 ${e.valor > 0 ? brl(e.valor) + ' por pessoa' : 'Sem custo'}\n\n${e.desc}\n\nVagas limitadas. Inscrição pelo link na bio.\n\n#espacoanirvana #pontaldosul #yoga #litoralparanaense`;
 
 function vDivulgar(){
   const vis = UI.div.vis;
@@ -194,10 +201,10 @@ function vEventosAdmin(){
   const evs = (S.eventos || []).slice().sort((a,b) => a.data < b.data ? -1 : 1);
   const passos = [['calendar-plus','Crie','Nome, dia, valor e vagas'],['megaphone','Divulgue','Push, WhatsApp e e-mail para quem aceitou'],['image','Poste','A arte do Instagram sai pronta'],['bell','Lembre','Na véspera o app avisa os inscritos']];
   return `<div class="card flat"><div class="como-ev">${passos.map(([i,t,s],n) => `<div><span class="ico-b">${ic(i)}</span><b>${n+1}. ${t}</b><span class="small muted">${s}</span></div>`).join('')}</div></div>
-  ${evs.map(e => { const pago = e.inscritos.filter(i => i.pago).length, tot = e.inscritos.length + (e.externos||0), pct = Math.min(1, tot / e.vagas), passou = e.data < HOJE_ISO;
+  ${evs.map(e => { const ins_ = inscritosEv(e), pago = ins_.filter(i => i.pago).length, tot = ins_.length + (e.externos||0), pct = Math.min(1, tot / e.vagas), passou = e.data < HOJE_ISO;
     return `<div class="card pad-lg ev-card" style="--c:var(--sol)">
       <div class="row wrap" style="gap:14px;align-items:flex-start">
-        <span class="ico-b ev-ico">${ic(e.icon || 'sparkles','xl')}</span>
+        ${e.img ? `<img class="ev-img mini" src="${e.img}" alt="Imagem do convite">` : `<span class="ico-b ev-ico">${ic(e.icon || 'sparkles','xl')}</span>`}
         <div style="flex:1;min-width:0"><div class="eyebrow">${passou ? 'Já aconteceu' : DIAS_L[pd(e.data).getDay()] + ', ' + dataBR(e.data) + ' às ' + e.h}</div><h2 style="font-size:24px;margin-top:2px">${escapeH(e.nome)}</h2><p class="small muted" style="margin-top:4px;max-width:60ch">${escapeH(e.desc)}</p></div>
         <div class="stat" style="min-width:170px"><span class="k">${ic('ticket','sm')}Inscritos</span><span class="v">${tot} <small style="font-size:15px;color:var(--muted)">de ${e.vagas}</small></span><span class="d">${brl(e.valor * (pago + (e.externos||0)))} recebidos</span></div>
       </div>
@@ -208,12 +215,14 @@ function vEventosAdmin(){
 }
 function folhaEvento(id){
   const e = id ? S.eventos.find(x => x.id === id) : null, v = (k, pad_) => escapeH(e ? e[k] : pad_);
+  IMG_EV = null;   /* v34 */
   abrirFolha(`${folhaCab(e ? `Editar ${escapeH(e.nome)}` : 'Novo evento', e ? 'Quem já se inscreveu continua inscrito.' : 'Depois de salvar, você escolhe para quem divulgar.')}
   <form class="stack" id="fEvento" data-id="${id || ''}">
     <div class="field"><label for="eNome">Nome do evento</label><input class="inp" id="eNome" required placeholder="Ex.: Roda de mantras na lua cheia" value="${v('nome', '')}"></div>
     <div class="grid g2"><div class="field"><label for="eData">Dia</label><input class="inp" type="date" id="eData" value="${v('data', iso(addD(HOJE, 16)))}" min="${HOJE_ISO}"></div><div class="field"><label for="eHora">Hora</label><input class="inp" type="time" id="eHora" value="${v('h', '18:30')}"></div></div>
     <div class="grid g2"><div class="field"><label for="eValor">Valor por pessoa</label><input class="inp num" id="eValor" inputmode="decimal" value="${e ? String(e.valor.toFixed(2)).replace('.', ',') : '50,00'}"></div><div class="field"><label for="eVagas">Vagas</label><input class="inp num" id="eVagas" inputmode="numeric" value="${v('vagas', 20)}"></div></div>
     <div class="field"><label for="eDesc">Conte como vai ser</label><textarea class="inp" id="eDesc" placeholder="Uma ou duas frases. É o texto que vai na divulgação.">${e ? escapeH(e.desc || '') : 'Mantras, respiração e meditação guiada sob a lua cheia, com chá quentinho no final.'}</textarea></div>
+    ${campoImagemEv(e && e.img)}
     <div class="field"><label>Símbolo</label><div class="optgrid">${ICONES_EV.map(([k,l],i) => `<button type="button" class="opt ${(e ? e.icon === k : i===4)?'on':''}" data-act="opt" data-grp="eIcon" data-v="${k}">${ic(k)}<span>${l}</span></button>`).join('')}</div><input type="hidden" id="eIcon" value="${e ? e.icon || 'sparkles' : 'moon'}"></div>
     <div class="sheet-foot">${e ? `<button type="button" class="btn ghost" data-act="excluirEvento" data-v="${id}">${ic('x','sm')}Excluir</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}${e ? 'Salvar' : 'Salvar e divulgar'}</button></div>
   </form>`);
@@ -223,10 +232,11 @@ function folhaDivulgar(id){
   const msg = UI.div.msg ?? textoEvento(e);
   abrirFolha(`${folhaCab(`Divulgar ${escapeH(e.nome)}`, 'Só recebe quem aceitou aquele canal. Ninguém recebe duas vezes.')}
   <div class="stack">
-    <div class="field"><label>Para quem</label><div class="optgrid">${Object.entries(ALVOS).map(([k,x]) => `<button type="button" class="opt ${alvo===k?'on':''}" data-act="divAlvo" data-v="${k}" data-ev="${id}"><span>${x.nome}<br><span class="tiny muted">${alcance(k, canais).al.length} alunos</span></span></button>`).join('')}</div></div>
+    <div class="field"><label>Para quem</label><div class="optgrid">${Object.entries(ALVOS).map(([k,x]) => `<button type="button" class="opt ${alvo===k?'on':''}" data-act="divAlvo" data-v="${k}" data-ev="${id}"><span>${x.nome}<br><span class="tiny muted">${alcanceTxt(alcance(k, canais))}</span></span></button>`).join('')}</div></div>
     <div class="field"><label>Por onde</label><div class="row wrap" style="gap:8px">${Object.entries(CANAIS).map(([k,c]) => `<button type="button" class="chip ${canais.includes(k)?'on':''}" data-act="divCanal" data-v="${k}" data-ev="${id}">${ic(c.icon,'sm')}${c.nome} <span class="n">${A.c[k].length}</span></button>`).join('')}</div>
       <span class="help">Push: quem instalou o app e ligou os avisos · E-mail: sai sozinho para quem tem e-mail${(S.config || {}).emailSemApp !== false ? ' (e para quem não tem o app, se marcar push)' : ''} · WhatsApp: depois de enviar, você manda com um toque em cada nome</span></div>
     <div class="field"><label for="dMsg">Mensagem</label><textarea class="inp" id="dMsg" rows="4" data-act-in="divMsg">${escapeH(msg)}</textarea></div>
+    ${e.img ? `<div class="row wrap" style="gap:10px;align-items:center"><img class="ev-img mini" src="${e.img}" alt="Imagem do convite"><span class="small muted" style="flex:1 1 160px">A imagem aparece no convite do app. Para o WhatsApp e o Instagram, baixe e anexe.</span><button class="btn sec sm" data-act="baixarImgEv" data-v="${id}">${ic('download','sm')}Baixar a imagem</button></div>` : ''}
     <div><div class="eyebrow" style="margin-bottom:6px">Como chega no celular</div><div class="push-mock"><img src="${LOGO_MARK}" alt=""><div><b>${escapeH(e.nome)} · Espaço Anirvana</b><span id="dPrev">${escapeH(msg)}</span></div><small>agora</small></div></div>
     <label class="row small" style="gap:10px;cursor:pointer"><input type="checkbox" id="dLembrete" checked style="width:20px;height:20px;accent-color:var(--pri)"> Lembrar quem se inscrever na véspera, às 18h</label>
     <div class="sheet-foot"><button class="btn sec" data-act="arteEvento" data-v="${id}">${ic('image')}Arte para o Instagram</button><button class="btn sol" data-act="enviarDivulgacao" data-v="${id}" ${A.unicos.size ? '' : 'disabled'}>${ic('send')}Enviar para ${A.unicos.size} ${A.unicos.size===1?'pessoa':'pessoas'}</button></div>
@@ -234,8 +244,8 @@ function folhaDivulgar(id){
 }
 function folhaInscritosEv(id){
   const e = S.eventos.find(x => x.id === id);
-  abrirFolha(`${folhaCab(`Inscritos · ${escapeH(e.nome)}`, `${dataBR(e.data)} às ${e.h} · ${e.inscritos.length + (e.externos||0)} de ${e.vagas} vagas`)}
-  <div class="stack"><div class="list">${e.inscritos.map(i => { const a = alunoPor(S, i.a); return `<div class="li">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)}</span><span class="s">inscrição em ${dataBR(i.d)}</span></div>${i.pago ? `<span class="pill ok">${ic('check')}Pago</span>` : `${i.aviso ? `<span class="pill pri">${ic('clock')}Avisou que pagou</span>` : ''}<button class="btn ${i.aviso ? 'pri' : 'sec'} sm" data-act="evPago" data-v="${id}" data-x="${i.a}">${i.aviso ? 'Dar baixa' : 'Recebi'}</button>`}</div>`; }).join('')}
+  abrirFolha(`${folhaCab(`Inscritos · ${escapeH(e.nome)}`, `${dataBR(e.data)} às ${e.h} · ${nInscritosEv(e)} de ${e.vagas} vagas`)}
+  <div class="stack"><div class="list">${inscritosEv(e).map(i => { const nm = nomeQuemEv(i.a); return `<div class="li">${av(nm)}<div class="main-c"><span class="t">${escapeH(nm)}${ehEquipeEv(i.a) ? ' <span class="tag">equipe</span>' : ''}</span><span class="s">confirmou em ${dataBR(i.d)}</span></div>${!(e.valor > 0) ? `<span class="pill ok">${ic('check')}Vai</span>` : i.pago ? `<span class="pill ok">${ic('check')}Pago</span>` : `${i.aviso ? `<span class="pill pri">${ic('clock')}Avisou que pagou</span>` : ''}<button class="btn ${i.aviso ? 'pri' : 'sec'} sm" data-act="evPago" data-v="${id}" data-x="${i.a}">${i.aviso ? 'Dar baixa' : 'Recebi'}</button>`}</div>`; }).join('')}
     ${e.externos ? `<div class="li"><span class="ico-b">${ic('user-plus')}</span><div class="main-c"><span class="t">${e.externos} ${e.externos===1?'pessoa':'pessoas'} de fora</span><span class="s">vieram pelo link do Instagram, pagas no Pix</span></div><span class="pill ok">${ic('check')}Pago</span></div>` : ''}</div>
   <div class="alert pri"><span class="ib">${ic('bell')}</span><div><div class="t">Lembrete agendado</div><div class="s">${dataBR(iso(addD(pd(e.data), -1)))} às 18:00, para todos os inscritos, por push e WhatsApp.</div></div></div></div>`);
 }
@@ -597,13 +607,19 @@ function folhaAjuste(matId){
 function folhaPacote(id){
   const p = (S.pacotes || []).find(x => x.id === id) || {nome:'', atv:'yoga', plano:'', meses:3, valor:''};
   const planos = atv => atv === 'yoga' ? PLANOS_MENSAIS : atv === 'particular' ? PLANOS_MENSAIS : PLANOS_ATV[atv] ? Object.keys(PLANOS_ATV[atv]) : [];
-  abrirFolha(`${folhaCab(id ? 'Editar pacote' : 'Novo pacote', 'Vários meses pagos de uma vez. Aparece na hora de receber e para o aluno pagar.')}
+  /* v34: por número de aulas (ex.: 5 aulas de férias). Pacote antigo com "N aulas" no nome: já sugere por aulas (só vale quando salvar) */
+  const sug = !p.tipo && id ? pareceAulas(p) : 0, tipo = p.tipo === 'aulas' || sug ? 'aulas' : 'meses', nAulas = p.aulas || sug || 5;
+  abrirFolha(`${folhaCab(id ? 'Editar pacote' : 'Novo pacote', 'Vários meses ou várias aulas pagos de uma vez.')}
   <form class="stack" id="fPacote" data-id="${id || ''}">
     <div class="field"><label for="pkNome">Nome</label><input class="inp" id="pkNome" maxlength="40" required value="${escapeH(p.nome)}" placeholder="Ex.: Trimestral yoga 2x"></div>
     <div class="field"><label>Atividade</label><div class="optgrid">${Object.entries(ATIV).map(([k, a]) => `<button type="button" class="opt ${p.atv === k ? 'on' : ''}" data-act="opt" data-grp="pkAtv" data-v="${k}">${ic(a.icon)}${escapeH(a.curto)}</button>`).join('')}</div><input type="hidden" id="pkAtv" value="${p.atv}"></div>
-    <div class="field"><label for="pkPlano">Só para o plano (opcional)</label><select class="inp" id="pkPlano"><option value="">Qualquer plano</option>${['1x','2x','3x','4x'].map(k => `<option value="${k}" ${p.plano === k ? 'selected' : ''}>${k} por semana</option>`).join('')}</select></div>
-    <div class="grid g2"><div class="field"><label for="pkMeses">Meses</label><select class="inp" id="pkMeses">${[2,3,4,6,12].map(n => `<option value="${n}" ${+p.meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div>
+    <div class="field"><label>Conta por</label><div class="optgrid">${[['meses', `Meses<br><span class="tiny muted">mensalidade paga de uma vez</span>`], ['aulas', `Número de aulas<br><span class="tiny muted">ex.: 5 aulas nas férias</span>`]].map(([k, l]) => `<button type="button" class="opt ${tipo === k ? 'on' : ''}" data-act="opt" data-grp="pkTipo" data-v="${k}"><span>${l}</span></button>`).join('')}</div><input type="hidden" id="pkTipo" value="${tipo}">
+      ${sug ? `<span class="help" style="color:var(--warn)">O nome fala em ${sug} aulas: deixamos marcado "Número de aulas". Confira e toque em Salvar.</span>` : ''}</div>
+    <div class="field" id="pkPlanoF" ${tipo === 'aulas' ? 'hidden' : ''}><label for="pkPlano">Só para o plano (opcional)</label><select class="inp" id="pkPlano"><option value="">Qualquer plano</option>${['1x','2x','3x','4x'].map(k => `<option value="${k}" ${p.plano === k ? 'selected' : ''}>${k} por semana</option>`).join('')}</select></div>
+    <div class="grid g2"><div class="field" id="pkMesesF" ${tipo === 'aulas' ? 'hidden' : ''}><label for="pkMeses">Meses</label><select class="inp" id="pkMeses">${[2,3,4,6,12].map(n => `<option value="${n}" ${+p.meses === n ? 'selected' : ''}>${n} meses</option>`).join('')}</select></div>
+      <div class="field" id="pkAulasF" ${tipo === 'aulas' ? '' : 'hidden'}><label for="pkAulas">Quantas aulas</label><input class="inp num" id="pkAulas" type="number" inputmode="numeric" min="2" max="60" value="${nAulas}"></div>
       <div class="field"><label for="pkValor">Valor total</label><input class="inp money num" id="pkValor" inputmode="decimal" required value="${p.valor ? (+p.valor).toFixed(2).replace('.', ',') : ''}" placeholder="Ex.: 450,00"></div></div>
+    <p class="small muted" id="pkAulasTxt" style="margin:0" ${tipo === 'aulas' ? '' : 'hidden'}>Por aulas: aparece como valor da aula avulsa, no balcão e na chamada. Cada vez que a pessoa vem, usa uma aula; a professora recebe a parte dela sobre o valor de cada aula.</p>
     <div class="sheet-foot">${id ? `<button type="button" class="btn ghost" data-act="pacoteDel" data-v="${id}">${ic('x','sm')}Tirar pacote</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
   </form>`);
 }
@@ -684,7 +700,7 @@ function folhaHorario(atv){
 }
 /* ---------- eventos: editar e excluir ---------- */
 function folhaExcluirEvento(id){
-  const e = S.eventos.find(x => x.id === id), n = e.inscritos.length;
+  const e = S.eventos.find(x => x.id === id), n = inscritosEv(e).length;
   abrirFolha(`${folhaCab(`Excluir ${escapeH(e.nome)}?`, `${dataBR(e.data)} às ${e.h}`)}
   <div class="stack">${n ? `<div class="alert warn"><span class="ib">${ic('triangle-alert')}</span><div><div class="t">${n} ${n === 1 ? 'pessoa inscrita' : 'pessoas inscritas'}</div><div class="s">Elas recebem o aviso de que o evento foi cancelado. Quem já pagou: combine a devolução pelo WhatsApp.</div></div></div>` : '<p class="small muted">Ninguém se inscreveu ainda.</p>'}
     <div class="sheet-foot"><button class="btn sec" data-act="fechar">Voltar</button><button class="btn pri" style="background:var(--bad)" data-act="confirmarExcluirEvento" data-v="${id}">${ic('x')}Excluir evento</button></div></div>`);
@@ -958,6 +974,7 @@ function folhaMat(aid, mid, atvNova){
   const stM = m ? m.status || 'ativo' : 'ativo';
   abrirFolha(`${folhaCab(m ? `${escapeH(ATIV[atv].curto)} · ${escapeH(a.nome.split(' ')[0])}` : `Nova: ${escapeH(ATIV[atv].curto)}`, 'Plano, horários, vencimento e forma de pagar')}
   <form class="stack" id="fMat" data-a="${a.id}" data-id="${m ? m.id : ''}" data-atv="${atv}">
+    ${m ? '' : `<button type="button" class="vazia-btn" data-act="avulsaBalcao" data-v="${atv}" data-x="${a.id}"><span class="ico-b">${ic('ticket')}</span><span><b>Só uma aula avulsa ou experimental</b><small>sem matrícula e sem mensalidade: registra a aula e o pagamento</small></span></button>`}
     ${ps.length ? `<div class="field"><label>Plano</label><div class="optgrid">${ps.map(p => `<button type="button" class="opt ${p.k === atual ? 'on' : ''}" data-act="opt" data-grp="mtPlano" data-v="${p.k}"><span>${escapeH(p.nome)}${p.v ? `<br><b class="num">${brl(p.v)}</b>` : ''}</span></button>`).join('')}</div><input type="hidden" id="mtPlano" value="${escapeH(atual)}"></div>`
       : `<div class="field"><label>Mensalidade</label><p class="small"><b class="num">${(v => v > 0 ? brl(v) : 'a definir')(m && m.valor > 0 ? m.valor : precoAtv(atv))}</b> <span class="muted">· o valor vem de Mensalidades → Regras. Desconto só para este aluno: "Ajustar valor" na ficha.</span></p></div>`}
     ${turmas.length ? `<div class="field"><label>Horários</label><div class="optgrid">${turmas.map(t => `<button type="button" class="opt ${sel.has(t.id) ? 'on' : ''}" data-act="optMulti" data-grp="mtTur" data-v="${t.id}"><span>${DIAS[t.dia]} ${t.h}<br><span class="tiny muted">${escapeH((PESSOA[t.instr] || {nome:''}).nome)} · ${escapeH(t.sala)}</span></span></button>`).join('')}</div><input type="hidden" id="mtTur" value="${[...sel].join(',')}"></div>` : ''}

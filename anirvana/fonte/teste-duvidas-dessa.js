@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
   const av = await p.evaluate(() => ({pg:S.pagamentos.filter(p => p.avulsa && p.s === '2026-10-29_qui1900').map(p => p.nome + ':' + p.metodo + ':' + p.valor), pr:S.presencas.filter(p => p.s === '2026-10-29_qui1900' && !p.a).map(p => p.nome + ':' + (p.tel || '') + ':' + p.pago)}));
   conf(av.pg.join() === 'Rita Avulsa:dinheiro:45' && av.pr.includes('Leo Depois::depois') && av.pr.includes('Rita Avulsa:(41) 99888-7777:dinheiro'), 'avulsa paga vira pagamento; a outra fica para receber · ' + JSON.stringify(av));
   await p.evaluate(() => { ACT.entrar({v:'admin', who:'dessa'}); UI.mensVis = 'alunos'; ir('admin', 'mensalidades'); }); await w(300);
-  conf(/Aulas avulsas de outubro/.test(await p.textContent('#root')) && /1 para receber/.test(await p.textContent('#root')), 'Mensalidades: aulas avulsas do mês, 1 para receber');
+  conf(/Aulas avulsas e visitas de outubro/.test(await p.textContent('#root')) && /1 para receber/.test(await p.textContent('#root')), 'Mensalidades: aulas avulsas do mês, 1 para receber');
   await clica('[data-act=avulsaReceber]', 300);
   conf(await p.evaluate(() => S.pagamentos.some(p => p.avulsa && p.nome === 'Leo Depois')), 'administração marca "Recebi"');
   // ----- inscrição: gestante 1x, 2x, 3x -----

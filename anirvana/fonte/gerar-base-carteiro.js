@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), fs = require('fs');
     turmas: BASE.turmasLista.map(t => ({id:t.id, atv:t.atv, dia:t.dia, h:t.h, instr:t.instr, sala:t.sala, ...(t.nome ? {nome:t.nome} : {}), ...(t.desde ? {desde:t.desde} : {})})),
     feriados: FERIADOS_BASE,
     ativ: Object.fromEntries(Object.entries(BASE.ativ).map(([k, a]) => [k, {nome:a.nome, curto:a.curto}])),
-    regras: REGRAS_AVISO.map(r => ({id:r.id, nome:r.nome, ...(r.q ? {q:r.q} : {}), canais:r.canais, modelo:r.modelo, ...(r.pontos ? {pontos:true} : {})})),
+    regras: REGRAS_AVISO.map(r => ({id:r.id, nome:r.nome, ...(r.q ? {q:r.q} : {}), canais:r.canais, modelo:r.modelo, ...(r.pontos ? {pontos:true} : {}), ...(r.aluno ? {aluno:true} : {}), ...(r.fora ? {fora:r.fora} : {})})),
     espaco: {email:ESPACO.email, tel:ESPACO.tel, endereco:ESPACO.endereco, cidade:ESPACO.cidade, whats:ESPACO.whats},
     planosYoga: Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k, x]) => [k, {nome:x.nome, ...(x.plataforma ? {plataforma:x.plataforma} : {})}])),
     app: 'https://rottaguide.com/anirvana/',

@@ -695,3 +695,11 @@ details>summary{min-height:36px;display:flex;align-items:center}
 @media (max-width:480px){.ag-lapis>span{display:none}.ag-lapis{padding-inline:10px}}
 @media (max-width:560px){ .ag-li .end{justify-content:flex-start} .ag-li .end:has(>.ag-lapis:only-child){flex-basis:auto;padding-left:0;margin-left:auto} }
 .sino-novo{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sol,#E5672A);margin-right:6px;vertical-align:middle}
+/* v34: "O que o app mandou" mostra 3 e a setinha abre o resto */
+.mais-hist>summary::-webkit-details-marker{display:none}
+.mais-hist>summary svg{transition:transform .2s}
+.mais-hist[open]>summary svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.mais-hist>summary svg{transition:none}}
+/* v34: imagem do convite do evento */
+.ev-img{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:16px;background:var(--line)}
+.ev-img.mini{width:72px;height:72px;max-height:none;border-radius:12px;flex:none}

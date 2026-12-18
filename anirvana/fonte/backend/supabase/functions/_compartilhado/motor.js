@@ -712,6 +712,10 @@ const FAMILIA_YOGA = ['yoga', 'gestantes', 'meditacao'];
 const turmaAberta = t => !!t && !t.aluno && FAMILIA_YOGA.includes(t.atv);
 /* avulsa e Wellhub/GoGood da chamada: o dinheiro vai para a atividade da aula (gestantes e meditação têm conta própria; o resto é yoga) */
 const atvDaAula = sid => { const a = atvDoSid(sid); return a === 'gestantes' || a === 'meditacao' ? a : 'yoga'; };
+/* v34: aula avulsa e visita em qualquer atividade. O pagamento novo já traz a atividade (p.atv) e quem deu (p.instr);
+   o antigo, sem isso, segue a regra de antes (pela aula) */
+const atvDoPag = p => p && p.atv && ATIV[p.atv] ? p.atv : atvDaAula(p && p.s);
+const EXTRAS_YOGA = ['particular', 'gestantes', 'meditacao'];
 const quemDeuAula = (S, sid) => (S.aulas[sid] && S.aulas[sid].instr) || (TURMA[String(sid || '').slice(11)] || {}).instr;
 const presencasPlataformaMes = (S, mes) => S.presencas.filter(p => ehPlataforma(p.t) && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes);
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
@@ -727,7 +731,7 @@ function taxaDoPag(S, p){
   return m && t > 0 && Math.abs(p.valor - (p.meses || 1) * valorMat(S, m) - t) < 0.02 ? t : 0;
 }
 /* o que entra na conta do mês: valor SEM a taxa do cartão (é sobre ele que sai a parte da equipe); pago = o que a pessoa pagou */
-function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (!cobre(p, mes)) return []; const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
+function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (p.cancelado || !cobre(p, mes)) return [];   /* cancelado (v34): a professora tirou a avulsa da chamada (o banco não deixa ela apagar pagamento) */ const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
 const taxasCartaoMes = (S, mes) => r2(pagamentosDoMes(S, mes).reduce((s, p) => s + (p.taxa || 0), 0));
 /* Wellhub e GoGood: aulas do mês × valor por aula (quem paga é a plataforma) */
 function presencasPlataforma(S, mes, plano){ return S.presencas.filter(p => p.t === plano && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes); }
@@ -867,7 +871,7 @@ function receitaMes(S, mes){
     Object.entries(MENSAL_EXEMPLO[mes]).forEach(([k,v]) => ATIV[k] && add(k, v, 'exemplo'));
   } else {
     const soma = {};
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDoPag(p); soma[k] = (soma[k] || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
     S.sessoes.filter(s => mesDe(s.d) === mes).forEach(s => soma[s.atv] = (soma[s.atv]||0) + s.valor);
     presencasPlataformaMes(S, mes).forEach(p => { const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + (S.regras.planos[p.t] || 0); });
     Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
@@ -909,7 +913,10 @@ function fechamentoYoga(S, mes){
     fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
     const extraAula = (sid, v) => { const k = atvDaAula(sid), who = quemDeuAula(S, sid); if (k === 'yoga') return false; if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + v; return true; };
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ if (!extraAula(p.s, p.valor)) bruto += p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDoPag(p);   /* v34: a avulsa vai para a atividade dela; aquarela, música e violão saem em repassesEquipe */
+        if (k === 'yoga') bruto += p.valor;
+        else if (EXTRAS_YOGA.includes(k)){ const who = p.instr || quemDeuAula(S, p.s); if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + p.valor; }
+        return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
     presencasPlataformaMes(S, mes).forEach(p => { const v = S.regras.planos[p.t] || 0; if (!extraAula(p.s, v)) bruto += v; });   /* o que o Wellhub e o GoGood pagam entra na conta da atividade da aula */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && !au.cancelada && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
       const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
@@ -1504,7 +1511,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
   abas.push(EQ);
   const EV = XLS.aba('Eventos', {cor:COR.cad, larguras:[26, 12, 8, 12, 8, 26, 12, 10]});
   EV.linha(0, 0, ['Evento', 'Dia', 'Hora', 'Valor', 'Vagas', 'Inscrito', 'Inscrição', 'Pago?'], 1);
-  let er = 1; (S.eventos || []).forEach(e => { EV.linha(er++, 0, [e.nome, {d:e.data}, e.h, e.valor, e.vagas], [7, 4, 0, 2, 10]); e.inscritos.forEach(i => EV.linha(er++, 5, [alunoPor(S, i.a)?.nome || '—', {d:i.d}, i.pago ? 'sim' : 'não'], [0, 4, 0])); if (e.externos) EV.linha(er++, 5, [`${e.externos} de fora (link)`, '', 'sim']); er++; });
+  let er = 1; (S.eventos || []).forEach(e => { EV.linha(er++, 0, [e.nome, {d:e.data}, e.h, e.valor, e.vagas], [7, 4, 0, 2, 10]); inscritosEv(e).forEach(i => EV.linha(er++, 5, [nomeQuemEv(i.a) || '—', {d:i.d}, i.pago ? 'sim' : 'não'], [0, 4, 0])); if (e.externos) EV.linha(er++, 5, [`${e.externos} de fora (link)`, '', 'sim']); er++; });
   abas.push(EV);
   const PT = XLS.aba('Pontos e inscrições', {cor:COR.cad, larguras:[24, 10, 10, 12, 16, 4, 24, 12, 22, 12]});
   PT.linha(0, 0, ['Aluno', 'Pontos', 'Saldo', 'Nível', 'App instalado'], 1);

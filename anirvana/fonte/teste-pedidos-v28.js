@@ -129,13 +129,13 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'}, KAMALA =
   /* 7) para quem vai cada aviso automático: vencimento já vem sem a particular */
   await p.evaluate(() => folhaEditarAviso('vence')); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({on:[...document.querySelectorAll('#avGrupos .chip.on')].map(x => x.dataset.v), off:[...document.querySelectorAll('#avGrupos .chip:not(.on)')].map(x => x.dataset.v)}));
-  conf(r.off.join() === 'particular' && r.on.includes('yoga'), `"Mensalidade vai vencer": particular desmarcada de fábrica (fora: ${r.off.join(',')})`);
+  conf(r.off.length === 0 && r.on.includes('yoga') && r.on.includes('particular'), `"Mensalidade vai vencer": de fábrica vai para todos, particular também (v34) (fora: ${r.off.join(',')})`);
   await p.click('#avGrupos [data-v="gestantes"]'); await p.click('#fAviso button[type="submit"]'); await p.waitForTimeout(200);
   r = await p.evaluate(() => ({fora:S.avisos.vence.fora, txt:regraAviso('vence').quando + grupoTxt(regraAviso('vence'))}));
-  conf(JSON.stringify(r.fora) === JSON.stringify(['gestantes', 'particular']) || JSON.stringify(r.fora.slice().sort()) === JSON.stringify(['gestantes', 'particular']), `salvou "fora": ${JSON.stringify(r.fora)} · lista mostra "${r.txt}"`);
-  conf(/menos .*Gestantes/.test(r.txt) && /Particular/.test(r.txt), 'a lista de avisos mostra para quem não vai');
+  conf(JSON.stringify(r.fora) === JSON.stringify(['gestantes']), `salvou "fora": ${JSON.stringify(r.fora)} · lista mostra "${r.txt}"`);
+  conf(/menos .*Gestantes/.test(r.txt) && !/Particular/.test(r.txt), 'a lista de avisos mostra para quem não vai');
   await p.evaluate(() => ACT.avisoPadrao({v:'vence'})); r = await p.evaluate(() => regraAviso('vence').fora);
-  conf(JSON.stringify(r) === '["particular"]', 'Voltar ao padrão: só a particular fica de fora');
+  conf(JSON.stringify(r) === '[]', 'Voltar ao padrão: vai para todos (v34)');
 
   /* 8) quem ligou os avisos (Avisos automáticos → O que o app mandou) */
   r = await p.evaluate(async () => { window.rpc = async () => [{canal:'push', titulo:'Teste', texto:'Me contem se receberam', status:'sem_aparelho', regra:'livre', em:'2026-12-15T18:06:00Z'}, {aparelhos:{dono:2}, ligados:[{papel:'dono', quem:'dessa', aparelho:'Android'}, {papel:'aluno', quem:'aZ01', alunos:['aZ01']}]}];

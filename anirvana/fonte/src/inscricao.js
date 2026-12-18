@@ -104,7 +104,7 @@ function folhaInscricao(){
       <div class="sheet-foot"><button class="btn sec" data-act="fechar">Depois</button><button class="btn pri" data-act="salvarMinhaFicha">${ic('check')}Salvar ficha</button></div></div>`, {wide:true});
     return;
   }
-  const editar = UI.role === 'admin' && passo === 0 ? `<button type="button" class="btn ghost sm" data-act="formsEditar" style="justify-self:start">${ic('pencil','sm')}Editar perguntas e textos dos formulários</button>` : '';
+  const editar = UI.role === 'admin' && passo === 0 ? `${UI.insc.balcao ? `<button type="button" class="vazia-btn" data-act="avulsaBalcao"><span class="ico-b">${ic('ticket')}</span><span><b>Só uma aula avulsa, experimental ou visita?</b><small>registra sem ficha e sem matrícula</small></span></button>` : ''}<button type="button" class="btn ghost sm" data-act="formsEditar" style="justify-self:start">${ic('pencil','sm')}Editar perguntas e textos dos formulários</button>` : '';
   const corpo = editar + (passo === 0 ? passoAtividade(d) : camposDoPasso(passo).map(c => campoHTML(c, d)).join(''));
   abrirFolha(`${folhaCab(F && passo > 0 ? tituloForm(F, d.atv) : 'Inscrição no Espaço Anirvana', `${F && passo > 0 ? F.sub + ' · ' : ''}Passo ${passo + 1} de 4 · ${titulos[passo]}`)}
   <div class="passos-insc">${titulos.map((t, i) => `<span class="${i < passo ? 'feito' : i === passo ? 'agora' : ''}"></span>`).join('')}</div>
@@ -335,6 +335,7 @@ function vInscricoes(){
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))">
     <button class="card insc-atalho" data-act="linkInscricao"><span class="ico-b">${ic('copy')}</span><b>Copiar o link</b><span class="small muted">Para mandar no WhatsApp ou pôr na bio do Instagram</span></button>
     <button class="card insc-atalho" data-act="inscricaoBalcao"><span class="ico-b">${ic('clipboard-check')}</span><b>Inscrever no balcão</b><span class="small muted">A pessoa está aí? Preencha com ela, é o mesmo formulário</span></button>
+    <button class="card insc-atalho" data-act="avulsaBalcao"><span class="ico-b">${ic('ticket')}</span><b>Aula avulsa, experimental ou visita</b><span class="small muted">Sem ficha e sem matrícula. Em qualquer atividade</span></button>
     <button class="card insc-atalho" data-act="importarForms"><span class="ico-b">${ic('layers')}</span><b>Trazer do Google Forms</b><span class="small muted">Quem já respondeu os formulários antigos</span></button>
     <button class="card insc-atalho" data-act="formsEditar"><span class="ico-b">${ic('pencil')}</span><b>Editar formulários</b><span class="small muted">Perguntas e textos do yoga, da aquarela e violão e da musicalização</span></button>
   </div>

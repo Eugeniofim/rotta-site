@@ -304,7 +304,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
   abas.push(EQ);
   const EV = XLS.aba('Eventos', {cor:COR.cad, larguras:[26, 12, 8, 12, 8, 26, 12, 10]});
   EV.linha(0, 0, ['Evento', 'Dia', 'Hora', 'Valor', 'Vagas', 'Inscrito', 'Inscrição', 'Pago?'], 1);
-  let er = 1; (S.eventos || []).forEach(e => { EV.linha(er++, 0, [e.nome, {d:e.data}, e.h, e.valor, e.vagas], [7, 4, 0, 2, 10]); e.inscritos.forEach(i => EV.linha(er++, 5, [alunoPor(S, i.a)?.nome || '—', {d:i.d}, i.pago ? 'sim' : 'não'], [0, 4, 0])); if (e.externos) EV.linha(er++, 5, [`${e.externos} de fora (link)`, '', 'sim']); er++; });
+  let er = 1; (S.eventos || []).forEach(e => { EV.linha(er++, 0, [e.nome, {d:e.data}, e.h, e.valor, e.vagas], [7, 4, 0, 2, 10]); inscritosEv(e).forEach(i => EV.linha(er++, 5, [nomeQuemEv(i.a) || '—', {d:i.d}, i.pago ? 'sim' : 'não'], [0, 4, 0])); if (e.externos) EV.linha(er++, 5, [`${e.externos} de fora (link)`, '', 'sim']); er++; });
   abas.push(EV);
   const PT = XLS.aba('Pontos e inscrições', {cor:COR.cad, larguras:[24, 10, 10, 12, 16, 4, 24, 12, 22, 12]});
   PT.linha(0, 0, ['Aluno', 'Pontos', 'Saldo', 'Nível', 'App instalado'], 1);

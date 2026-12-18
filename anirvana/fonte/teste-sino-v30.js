@@ -39,7 +39,7 @@ const ALUNA = {token:'x', papel:'aluno', quem:'aS01', alunos:[{id:'aS01', nome:'
   r = await p.evaluate(() => (S.caixa['i:kamala'] || []).map(i => i.t + (i.quando ? '@' + i.quando : '')));
   conf(r.includes('Aviso agendado@2026-12-16T08:00'), `aviso agendado entra no sino marcado para a hora: ${r.join(' | ')}`);
   /* divulgar o evento: push de verdade para alunos e equipe */
-  await p.evaluate(() => { UI.div.alvo = 'todos'; UI.div.canais = ['push', 'whatsapp']; UI.div.msg = null; folhaDivulgar('evZ1'); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { UI.div.alvo = 'todosEq'; UI.div.canais = ['push', 'whatsapp']; UI.div.msg = null; folhaDivulgar('evZ1'); });   /* v34: alunos + equipe virou opção */ await p.waitForTimeout(150);
   await p.evaluate(() => ACT.enviarDivulgacao({v:'evZ1'})); await p.waitForTimeout(1300);
   r = await p.evaluate(() => { const v = S.avisosLivres[0]; return v && {titulo:v.titulo, canais:v.canais, eq:v.alvos.equipe.length, al:v.alvos.alunos.includes('aS01'), alvo:v.alvo}; });
   conf(r && r.titulo === 'Roda de Mantras Inventada' && r.canais.join() === 'push' && r.eq >= 3 && r.al && r.alvo === 'evento:evZ1', `divulgar evento cria o envio de verdade (push) para alunos e equipe: ${JSON.stringify(r)}`);
@@ -55,7 +55,7 @@ const ALUNA = {token:'x', papel:'aluno', quem:'aS01', alunos:[{id:'aS01', nome:'
   let n = await sino(p);
   await p.evaluate(() => folhaCaixa()); await p.waitForTimeout(150);
   r = await p.evaluate(() => ({h:$('#sheet').innerText, novos:document.querySelectorAll('#sheet .sino-novo').length}));
-  conf(/Teste do sino/.test(r.h) && /Evento: Roda de Mantras Inventada/.test(r.h) && /inscritos/.test(r.h), `sino da Kamala: aviso + evento (número no sino: ${n.n})`);
+  conf(/Teste do sino/.test(r.h) && /[Ee]vento: Roda de Mantras Inventada/.test(r.h) && /inscritos|toque para ver e confirmar/.test(r.h),   /* v34: a equipe recebe o convite que abre o evento */ `sino da Kamala: aviso + evento (número no sino: ${n.n})`);
   conf(!/Aviso agendado/.test(r.h), 'aviso agendado para amanhã ainda não aparece');
   conf(+n.n === r.novos && r.novos >= 2, `número do sino = itens novos (${n.n} / ${r.novos})`);
   await p.evaluate(() => { fecharFolha(); reRender(); }); await p.waitForTimeout(150);

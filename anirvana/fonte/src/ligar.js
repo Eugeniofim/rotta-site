@@ -38,7 +38,8 @@ function whatsHoje(){
       if (ehPlataforma(m.plano) || r.fora.includes(m.atv) || Math.min(+m.venc || 10, 28) !== alvo.getDate()) return;
       if (S.pagamentos.some(p => p.mat === m.id && cobre(p, mes))) return;
       if ((S.avisosPag || []).some(x => x.mat === m.id && x.mes === mes && x.estado === 'aguardando')) return;   /* avisou que pagou: não cobra */
-      add(r, a, zapPreencher(r.modelo, {nome:primeiroNome(a.nome), atividade:atvCurto(m.atv), valor:brl(valorMat(S, m)), vencimento:dataBR(iso(alvo)), mes:nomeMes(mes).toLowerCase()}), ':' + m.id);
+      const vm = +valorMat(S, m) || 0, mod = vm > 0 ? r.modelo : String(r.modelo).replace(/\s*\(\{valor\}\)/g, '').replace(/\s*\{valor\}/g, '');   /* sem valor na ficha: não manda "R$ NaN" */
+      add(r, a, zapPreencher(mod, {nome:primeiroNome(a.nome), atividade:atvCurto(m.atv), valor:brl(vm), vencimento:dataBR(iso(alvo)), mes:nomeMes(mes).toLowerCase()}), ':' + m.id);
     }));
   }
   r = R('saudade');
@@ -52,7 +53,7 @@ function whatsHoje(){
     });
   }
   r = R('evento');
-  if (quer(r)){ const di = iso(addD(HOJE, +(r.q || {}).d || 0)); (S.eventos || []).filter(e => e.data === di).forEach(e => (e.inscritos || []).forEach(i => add(r, alunoPor(S, i.a), zapPreencher(r.modelo, {nome:primeiroNome((alunoPor(S, i.a) || {}).nome), evento:e.nome, horaEv:e.h || ''}), ':' + e.id))); }
+  if (quer(r)){ const di = iso(addD(HOJE, +(r.q || {}).d || 0)); (S.eventos || []).filter(e => e.data === di).forEach(e => inscritosEv(e).forEach(i => add(r, pessoaEv(i.a), zapPreencher(r.modelo, {nome:primeiroNome((pessoaEv(i.a) || {}).nome), evento:e.nome, horaEv:e.h || ''}), ':' + e.id))); }   /* v34: com a equipe que confirmou */
   r = R('recibo');
   if (quer(r)) S.pagamentos.filter(p => p.a && !p.avulsa && p.d === HOJE_ISO).forEach(p => {
     const a = alunoPor(S, p.a); if (!a) return;
@@ -75,8 +76,8 @@ function zapLista(fonte){
   }
   if (tipo === 'ev'){
     const e = (S.eventos || []).find(x => x.id === id); if (!e) return null;
-    const al = alcance(e.alvo || 'todos', ['whatsapp']).al.filter(zapAceita), msg = e.msg || textoEvento(e);
-    return {titulo:`WhatsApp · ${e.nome}`, itens:al.map(a => ({pid:a.id, nome:a.nome, tel:telAluno(a), txt:`Oi, ${primeiroNome(a.nome)}! ${msg}`}))};
+    const A = alcance(e.alvo || 'todos', ['whatsapp']), al = A.al.filter(zapAceita), msg = e.msg || textoEvento(e);
+    return {titulo:`WhatsApp · ${e.nome}`, itens:[...al.map(a => ({pid:a.id, nome:a.nome, tel:telAluno(a), txt:`Oi, ${primeiroNome(a.nome)}! ${msg}`})), ...A.eq.map(p => ({pid:'i:' + p.id, nome:p.nome, tel:p.tel, txt:`Oi, ${primeiroNome(p.nome)}! ${msg}`}))]};   /* v34: equipe quando o grupo inclui */
   }
   return null;
 }
@@ -89,17 +90,19 @@ function zapContagem(fonte){
 function folhaZap(fonte){
   const L = zapLista(fonte); if (!L){ avisar('Não achei esse envio', 'circle-alert'); return; }
   const F = S.zapFeitos || {}, k = zapChave(fonte), com = L.itens.filter(x => zapNum(x.tel)), sem = L.itens.filter(x => !zapNum(x.tel));
-  const feitos = com.filter(x => F[k + '|' + x.pid]).length;
+  const pulou = x => String(F[k + '|' + x.pid] || '').endsWith('|pulado');   /* v34: tirado da lista ("não precisa") */
+  const pulados = com.filter(pulou), feitos = com.filter(x => F[k + '|' + x.pid] && !pulou(x)).length, conta = com.length - pulados.length;
   let grupo = '';
-  const linhas = com.map(x => {
+  const linhas = com.filter(x => !pulou(x)).map(x => {
     const kk = k + '|' + x.pid, ok = !!F[kk];
     const cab = x.grupo && x.grupo !== grupo ? `<div class="eyebrow" style="margin:10px 0 2px">${escapeH(grupo = x.grupo)}</div>` : '';
-    return `${cab}<div class="li zap-li"><span class="ico-b" ${ok ? 'style="background:var(--ok-bg);color:var(--ok)"' : ''}>${ic(ok ? 'check' : 'phone')}</span><div class="main-c"><span class="t">${escapeH(x.nome)}</span><span class="s">${escapeH(x.txt.slice(0, 110))}${x.txt.length > 110 ? '…' : ''}</span></div><a class="btn ${ok ? 'ghost' : 'sol'} sm" href="${escapeH(zapLink(x.tel, x.txt))}" target="_blank" rel="noopener" data-act="zapMandar" data-v="${escapeH(kk)}" data-f="${escapeH(fonte)}">${ok ? 'De novo' : 'Mandar'}</a></div>`;
+    return `${cab}<div class="li zap-li"><span class="ico-b" ${ok ? 'style="background:var(--ok-bg);color:var(--ok)"' : ''}>${ic(ok ? 'check' : 'phone')}</span><div class="main-c"><span class="t">${escapeH(x.nome)}</span><span class="s">${escapeH(x.txt.slice(0, 110))}${x.txt.length > 110 ? '…' : ''}</span></div><a class="btn ${ok ? 'ghost' : 'sol'} sm" href="${escapeH(zapLink(x.tel, x.txt))}" target="_blank" rel="noopener" data-act="zapMandar" data-v="${escapeH(kk)}" data-f="${escapeH(fonte)}">${ok ? 'De novo' : 'Mandar'}</a>${ok ? '' : `<button class="iconbtn" data-act="zapPular" data-v="${escapeH(kk)}" data-f="${escapeH(fonte)}" aria-label="Não precisa mandar para ${escapeH(primeiroNome(x.nome))}" title="Não precisa mandar">${ic('x')}</button>`}</div>`;
   }).join('');
-  abrirFolha(`${folhaCab(escapeH(L.titulo), com.length ? `${feitos} de ${com.length} já mandadas` : 'Ninguém para mandar agora')}
+  abrirFolha(`${folhaCab(escapeH(L.titulo), conta ? `${feitos} de ${conta} já mandadas` : 'Ninguém para mandar agora')}
   <div class="stack">
     <p class="small muted">O WhatsApp não sai sozinho: toque em <b>Mandar</b>, o WhatsApp abre com a mensagem pronta, é só apertar enviar. Volte aqui para o próximo. O app risca quem já recebeu.</p>
-    ${com.length ? `<div class="list">${linhas}</div>` : '<p class="muted">Nenhuma mensagem de WhatsApp para hoje.</p>'}
+    ${conta ? `<div class="list">${linhas}</div><p class="tiny muted">${ic('x','sm')} tira da lista quem não precisa receber (ex.: já pagou por fora, já avisou).</p>` : '<p class="muted">Nenhuma mensagem de WhatsApp para hoje.</p>'}
+    ${pulados.length ? `<details><summary class="small muted" style="cursor:pointer">Tirados da lista (${pulados.length})</summary><div class="list">${pulados.map(x => `<div class="li"><div class="main-c"><span class="t">${escapeH(x.nome)}</span><span class="s">${escapeH(x.grupo || '')}</span></div><button class="btn ghost sm" data-act="zapVoltar" data-v="${escapeH(k + '|' + x.pid)}" data-f="${escapeH(fonte)}">${ic('undo-2','sm')}Voltar</button></div>`).join('')}</div></details>` : ''}
     ${sem.length ? `<p class="tiny muted">Sem celular na ficha: ${sem.map(x => escapeH(primeiroNome(x.nome))).join(', ')}.</p>` : ''}
     <div class="sheet-foot"><button class="btn sec" data-act="fechar">Fechar</button></div>
   </div>`, {wide:true});

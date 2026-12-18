@@ -144,6 +144,8 @@ language sql stable as $$
     when a.papel in ('dono', 'adm') then true
     when a.papel = 'instrutor' then c in ('aulas', 'presencas', 'subs')
       or (c = 'pagamentos' and not x and coalesce((d->>'avulsa')::boolean, false))
+      or (c = 'vou' and not x and coalesce(d->>'sid', '') like 'ev-%' and coalesce(d->>'a', '') = 'eq:' || a.quem
+          and i = coalesce(d->>'sid', '') || '~' || coalesce(d->>'a', ''))   -- v34: "Vou" da equipe nos eventos
     when a.papel = 'aluno' then not x and (
          (c in ('avisosPag', 'trocas') and coalesce(d->>'a', '') = any (a.alunos))
       or (c in ('consent', 'pontosAcoes') and i = any (a.alunos))

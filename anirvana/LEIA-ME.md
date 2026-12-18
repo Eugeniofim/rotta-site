@@ -445,3 +445,47 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - `fonte/teste-pix-v33.js` (17). Lê o QR desenhado na tela com um leitor de QR (jsQR) e confere a chave, o valor e o CRC.
 - `fonte/teste-valores-v33.js` (19). Percorre Regras → chamada → pagamento → fechamento.
 - O gerador de QR também foi conferido fora do app com textos de 1 a 700 caracteres (versões 1 a 19), todos lidos de volta. O CRC bate com o exemplo do manual do BR Code.
+
+## v34 — férias: avulsa em toda atividade, pacote por aulas, eventos com a equipe
+
+**Pedidos (18/12, depois da v33; as férias começam em 21/12):**
+2. Pacotes de férias de 5 aulas (R$ 250) e 10 aulas (R$ 450): o cadastro de pacote só aceitava meses.
+3. Visitante em **todas** as chamadas. Antes só yoga, gestantes e meditação aceitavam visitante (ela precisava pôr mais 2 na aquarela).
+4. No balcão, visitante / aula avulsa / experimental em todas as atividades, sem ficha e sem matrícula. Não cria vínculo nem aviso de mensalidade. O professor recebe pelo valor pago.
+5. Na tela "Nova: Aquarela" (nova matrícula), opção de aula avulsa.
+6. No sino dos professores, tocar no evento abre o convite e deixa marcar presença, igual aos alunos.
+7. Botão "Cancelar pedido" na troca de aula que está aguardando.
+8. "O que o app mandou": mostrar 3 e uma setinha para o resto.
+9. "WhatsApp de hoje": apagar um lembrete que não precisa ir. Aviso de mensalidade para todos, inclusive particulares.
+10. Convite de evento com "Alunos + equipe" e os professores nos grupos das atividades deles.
+11. Imagem no convite do evento.
+
+**O que mudou:**
+- **Pacote por aulas** (`ui-novo.js`, `ui-admin.js`): "Conta por: Meses / Número de aulas". Pacote antigo cujo nome fala em "N aulas" abre com "Número de aulas" já marcado; só muda quando a Dessa toca em Salvar. A lista mostra o valor por aula. Pacote por aulas não aparece como período da mensalidade.
+- **Aula avulsa no balcão** (`src/avulsa.js`, novo): atividade, nome, WhatsApp opcional, tipo (avulsa, experimental, visita), valor (o da atividade, os valores de férias e os pacotes), aula opcional e como pagou.
+  - Vira pagamento com a atividade e quem dá a aula. Com a aula escolhida, já entra na chamada.
+  - Particular, gestantes e meditação sem aula: pede com quem, para o dinheiro ir para a professora certa.
+  - Pacote: o uso das aulas é contado na chamada ("usou o pacote").
+  - Atalhos: Inscrições, "Nova inscrição" no balcão, "Nova: X" de um aluno e o cartão "Aulas avulsas e visitas" em Mensalidades.
+- **Visitante em toda chamada** (`ui-instr.js`, `main.js`): todas as atividades. Wellhub e GoGood só na família da yoga. Quem pagou no balcão ou tem pacote entra com um toque.
+- **Correção de dinheiro** (`avulsa.js`, `engine.js`): salvar a mesma chamada de novo criava a avulsa duas vezes. Agora cada visitante tem um pagamento fixo (`pg`). A professora não apaga pagamento: ela marca como cancelado, que sai das contas.
+- **Eventos** (`src/eventos.js`, novo):
+  - O "Vou" do evento vai para a nuvem como `vou` com `sid = ev-<id>`. Antes a reserva do aluno era gravada dentro do evento, que só a administração pode gravar, e **nunca chegava** para a Dessa.
+  - Equipe: `a = eq:<id>`. O banco (`pode_gravar`) deixa a professora gravar só o próprio "Vou" de evento.
+  - Sino da equipe abre o convite com "Vou"; evento pago tem "Vou · pago no dia" e "Paguei" com Pix.
+  - Inscritos juntam a lista antiga do evento e os "Vou" da nuvem, com a etiqueta "equipe".
+  - Grupos: "Alunos + equipe", "Só a equipe"; yoga e artes levam os professores dessas atividades. "Todos os alunos" passou a ser só alunos.
+  - Imagem do convite: o celular diminui a foto (até ~150 KB, JPEG) e guarda no evento. Aparece no convite, no cartão do evento e na tela de divulgar, com "Baixar a imagem".
+- **Trocas** (`avulsa.js`, `ui-instr.js`, `ui-admin.js`): "Cancelar pedido" na turma, em "Suas trocas" e na administração, enquanto ninguém aceitou.
+- **Histórico do carteiro** (`avisos-celular.js`): 3 avisos e "Ver mais N" com a setinha.
+- **WhatsApp de hoje** (`ligar.js`): X para tirar da lista do dia ("Tirados da lista", com "Voltar"). "Mensalidade vai vencer" de fábrica vale para todas as atividades. Sem valor na ficha, a mensagem sai sem "(R$ …)".
+- **Carteiro** (`regras.ts`, `base.ts` regerada): lembrete do evento para quem disse "Vou" (aluno e equipe) e vencimento para a particular.
+
+**Banco:** só `anirvana.pode_gravar` mudou (linha v34 em `backend/sala-anirvana.sql`). Antes de aplicar, todas as funções foram copiadas.
+
+**Testes (dados inventados):**
+- `fonte/teste-avulsa-pacote-v34.js` (55): pacote por aulas, balcão em várias atividades, "Nova: Aquarela", chamada da aquarela combinada, salvar de novo sem duplicar, dinheiro da yoga e dos extras.
+- `fonte/teste-eventos-v34.js` (43): grupos com a equipe, imagem, sino da professora → convite → Vou, evento pago, vagas, inscritos juntos, dar baixa.
+- `fonte/teste-troca-historico-zap-v34.js` (26): cancelar troca (professora, outra professora, administração), 3 + "Ver mais", X e "Voltar" no WhatsApp de hoje, particular no vencimento.
+- `fonte/teste-carteiro-v34.mjs` (9): lembrete do evento pelo "Vou", "Não vou mais", vencimento da particular.
+- Testes antigos ajustados ao comportamento novo: v26 (visitante em toda chamada), v28 e carteiro v28 (vencimento para todos), sino v30 ("Alunos + equipe"), novidades e dúvidas da Dessa.

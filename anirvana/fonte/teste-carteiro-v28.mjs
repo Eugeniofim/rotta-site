@@ -22,7 +22,7 @@ const emails = {avisos:{vence:{canais:['push', 'email']}, lembrete:{canais:['pus
 let itens = [...itensBase(), L('avisos', 'vence', emails.avisos.vence)];
 let k = chaves(planejar({agora:'2026-12-01T12:30:00Z', itens}, base));
 conf(k.includes('vence:aY1-0:2026-12:email') && k.includes('vence:aM1-0:2026-12:email'), 'vence: yoga e meditação recebem');
-conf(!k.some(x => x.startsWith('vence:aP1-0')), 'vence: particular não recebe (de fábrica)');
+conf(k.some(x => x.startsWith('vence:aP1-0')), 'vence: particular recebe de fábrica (v34)');
 /* a administração tira a meditação e põe a particular */
 itens = [...itensBase(), L('avisos', 'vence', {...emails.avisos.vence, fora:['meditacao']})];
 k = chaves(planejar({agora:'2026-12-01T12:30:00Z', itens}, base));

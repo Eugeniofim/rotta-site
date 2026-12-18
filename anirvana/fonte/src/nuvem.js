@@ -16,7 +16,8 @@ const COL_LISTA = new Set(['pacotes', 'alunos', 'pagamentos', 'vendas', 'repLoja
   'avisosPag', 'terapias', 'inscricoes', 'eventos', 'fornecedores', 'equipe', 'turmasNovas', 'descontos', 'avisosLivres', 'periodos', 'contas', 'vou', 'pedidos']);   /* pedidos (v32): aula experimental, formação e LGPD */   /* vou: o aluno avisa que vem e a professora vê (v30) */
 const COL_NOVOS_NO_TOPO = new Set(['avisosLivres', 'eventos']);
 /* o que cada papel grava (o banco confere de novo) */
-const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos']), aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas', 'vou', 'pedidos'])};
+const GRAVA = {instrutor:new Set(['aulas', 'presencas', 'subs', 'pagamentos', 'vou']),   /* vou (v34): presença da equipe nos eventos */
+  aluno:new Set(['avisosPag', 'consent', 'pontosAcoes', 'trocas', 'vou', 'pedidos'])};
 
 const lerJ = (k, pad) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : pad; } catch(e){ return pad; } };
 const gravarJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };

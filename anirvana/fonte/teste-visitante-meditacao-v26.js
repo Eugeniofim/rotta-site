@@ -66,7 +66,7 @@ const chegam = ls => ls.map(l => ({...l, o:0, x:false, t:'2026-12-04T15:00:00Z'}
 
   /* 4) outras atividades (ex.: musicalização) não ganham a caixa de visitante */
   r = await p.evaluate(() => { const t = TURMAS.find(x => x.atv === 'musicalizacao'); if (!t) return null; fecharFolha(); folhaChamada(`2026-12-12_${t.id}`); return !!document.querySelector('#sheet .visit-box'); });
-  conf(r === false, 'musicalização: sem caixa de visitante (só yoga, gestantes e meditação)');
+  conf(r === true, 'musicalização: com caixa de visitante (v34: toda chamada aceita visitante)');
   await c.close(); await b.close();
   console.log('OK', ok.length, '\n' + ok.map(x => ' ✓ ' + x).join('\n'), '\nFALHAS', JSON.stringify(falhas, null, 1), '\nERROS', JSON.stringify([...new Set(erros)]));
 })();

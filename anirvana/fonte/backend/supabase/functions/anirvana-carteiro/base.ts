@@ -201,9 +201,7 @@ export default {
    ],
    "modelo": "Oi, {nome}! Sua mensalidade de {atividade} ({valor}) vence dia {vencimento}. Pix e cartão no app: rottaguide.com/anirvana",
    "aluno": true,
-   "fora": [
-    "particular"
-   ]
+   "fora": []
   },
   {
    "id": "atraso",

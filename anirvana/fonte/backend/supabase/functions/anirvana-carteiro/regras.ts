@@ -214,7 +214,8 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
     for (const a of ativos()) for (const m of matsAtivas(a)) {
       if (ehPlataforma(m.plano) || r.fora.includes(m.atv) || Math.min(+m.venc || 10, 28) !== alvo.getUTCDate() || pago(m, mes)) continue;
       const v = { nome: primeiro(a.nome), atividade: nomeAtv(m.atv), valor: brl(valorMat(m)), vencimento: dataBR(iso(alvo)), mes: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][+mes.slice(5) - 1] };
-      paraAluno(r, a, `${r.id}:${m.id}:${mes}`, r.id === "vence" ? `Mensalidade vence dia ${v.vencimento}` : "Mensalidade em aberto", preencher(r.modelo, v), `${app}#aluno-plano`);
+      const mod = valorMat(m) > 0 ? r.modelo : String(r.modelo).replace(/\s*\(\{valor\}\)/g, "").replace(/\s*\{valor\}/g, "");   /* v34: sem valor na ficha, sem "R$ 0,00" */
+      paraAluno(r, a, `${r.id}:${m.id}:${mes}`, r.id === "vence" ? `Mensalidade vence dia ${v.vencimento}` : "Mensalidade em aberto", preencher(mod, v), `${app}#aluno-plano`);
     }
   }
   /* feriado: sem aula */
@@ -231,9 +232,19 @@ export function planejar(dados: { agora: string; itens: Linha[] }, base: Base): 
   const rEv = regra("evento");
   if (rEv && rEv.ativo && passouDa(rEv)) {
     const di = iso(addD(pd(hoje), +rEv.q.d || 0));
-    for (const e of S.eventos.filter((e: any) => e.data === di)) for (const ins of e.inscritos || []) {
-      const a = aluno(ins.a); if (!a) continue;
-      paraAluno(rEv, a, `evento:${e.id}:${di}:${a.id}`, e.nome, preencher(rEv.modelo, { nome: primeiro(a.nome), evento: e.nome, horaEv: e.h || "" }));
+    for (const e of S.eventos.filter((e: any) => e.data === di)) {
+      /* v34: a lista do evento + os "Vou" da nuvem (aluno: id; equipe: "eq:<id>") */
+      const quem = new Set<string>((e.inscritos || []).map((i: any) => i.a));
+      for (const v of S.vou) if (v && v.ev === e.id) { if (v.vai) quem.add(v.a); else if (!(e.inscritos || []).some((i: any) => i.a === v.a)) quem.delete(v.a); }
+      for (const k of quem) {
+        if (String(k).startsWith("eq:")) {
+          const p = pessoa(String(k).slice(3)); if (!p || !p.id || !rEv.canais.includes("push")) continue;
+          out.push({ chave: `evento:${e.id}:${di}:${k}`, canal: "push", para: `instrutor:${p.id}`, titulo: e.nome, texto: preencher(rEv.modelo, { nome: primeiro(p.nome), evento: e.nome, horaEv: e.h || "" }), url: `${app}#instrutor-hoje`, regra: "evento" });
+          continue;
+        }
+        const a = aluno(k); if (!a) continue;
+        paraAluno(rEv, a, `evento:${e.id}:${di}:${a.id}`, e.nome, preencher(rEv.modelo, { nome: primeiro(a.nome), evento: e.nome, horaEv: e.h || "" }));
+      }
     }
   }
   /* aniversário */

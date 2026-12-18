@@ -160,7 +160,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
   conf(await page.locator('#sheet').innerText().then(t => t.includes('Roda de mantras')), 'aluna: aviso do evento novo no sino');
   await clica('#sheet [data-act=irAviso][data-v=eventos]', 900); await shot('31-aluna-eventos');
   await clica('[data-act=queroIr]', 600); await clica('[data-act=reservaEv][data-x="1"]', 700);
-  conf(await page.evaluate(() => S.eventos.some(e => e.inscritos.some(i => i.a === 'a01' && i.aviso && !i.pago))), 'aluna: inscrita no evento, pagamento aguarda a administração');
+  conf(await page.evaluate(() => S.eventos.some(e => inscritosEv(e).some(i => i.a === 'a01' && i.aviso && !i.pago))), 'aluna: inscrita no evento, pagamento aguarda a administração');
   await shot('32-aluna-evento-ok');
   // a ficha da própria aluna
   await page.evaluate(() => { const a = alunoPor(S,'a12'); });
