@@ -268,7 +268,8 @@
     h += '<h2>Trocar seus pontos</h2><ul class="pts-premios">' + prem.map(function (p) {
       var da = eu.saldo >= p.pts;
       return '<li><span class="pts-t"><b>' + esc(p.t) + '</b><small>' + esc(p.d) + '</small></span><span class="pts-v">' + fmt(p.pts) + '</span>' +
-        (da ? bt("Pontos.trocar('" + m + "','" + p.id + "')", 'Trocar') : '<span class="pts-faltam">Faltam ' + fmt(p.pts - eu.saldo) + '</span>') + '</li>';
+        (N && p.tipo === 'cupom' && !N.lojaLigada() ? '<span class="pts-faltam">Em breve</span>'
+          : da ? bt("Pontos.trocar('" + m + "','" + p.id + "')", 'Trocar') : '<span class="pts-faltam">Faltam ' + fmt(p.pts - eu.saldo) + '</span>') + '</li>';
     }).join('') + '</ul>';
 
     h += '<h2>Os níveis do ' + esc(c.clube) + '</h2><ol class="pts-niveis">' + c.niveis.map(function (x, k) {

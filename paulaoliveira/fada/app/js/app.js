@@ -58,16 +58,15 @@ const IC={
 };
 
 /* conteúdo da Escola e das Receitas: exemplo até a Fada mandar o dela */
+/* 17/12/2026, a Paula mandou: por enquanto são estes três. A Doceria já está ativa (na Kiwify); os outros dois chegam em breve.
+   link: quando ela mandar o endereço do curso na Kiwify, ele entra aqui e o botão leva direto para lá. */
 const ESCOLA=[
- {id:'perfumaria',t:'Perfumaria Natural',s:'Do essencial ao autoral',img:'arte/perola.webp',f:['Online','No seu ritmo','Vídeo e apostila'],
-  d:'Aprenda a ler as notas, a combinar óleos essenciais e absolutos e a montar seu primeiro perfume botânico, do jeito que a Fada cria os dela.',
-  m:['As famílias olfativas e a pirâmide de notas','Óleos essenciais, absolutos e fixadores naturais','Diluição, maceração e maturação','Seu primeiro perfume autoral, do rascunho ao frasco']},
- {id:'cosmeticos',t:'Cosméticos Naturais',s:'Cuidados que vêm da natureza',img:'arte/hibisco.webp',f:['Online','Turma com encontros ao vivo'],
-  d:'Sabonetes, óleos, manteigas e brumas com ingredientes que você entende. Para usar em casa ou para começar a vender.',
-  m:['O que cada óleo e cada manteiga faz na pele','Higiene, conservação e validade','Sabonete de glicerina e manteiga batida','Rótulo e embalagem que encantam']},
- {id:'avancadas',t:'Formulações Avançadas',s:'Crie suas próprias linhas',img:'arte/coral.webp',f:['Online','Turma pequena','Acompanhamento'],
-  d:'Para quem já faz e quer uma linha com identidade: fórmulas estáveis, testes de uso e a história de cada produto.',
-  m:['Emulsões e fases','Estabilidade e testes de uso','Ficha técnica e custo de cada fórmula','Uma linha com começo, meio e fim']}
+ {id:'doceria',t:'Doceria da Fada',s:'Curso disponível',img:'arte/flores.webp',f:['Online','Disponível agora'],ativo:true,link:'',
+  d:'O curso de doceria da Fada Marinha já está aberto.'},
+ {id:'perfumaria',t:'Perfumaria Botânica',s:'Em breve',img:'arte/perola.webp',f:['Online','Em breve'],
+  d:'O curso de perfumaria botânica da Fada está sendo preparado. Peça para ser avisada e você fica sabendo assim que abrir.'},
+ {id:'hairlab',t:'Hair Lab',s:'Cosméticos capilares · em breve',img:'arte/hibisco.webp',f:['Online','Em breve'],
+  d:'Cosméticos capilares naturais, do jeito da Fada. Peça para ser avisada e você fica sabendo assim que abrir.'}
 ];
 const RECEITAS=[
  {id:'sabonetes',t:'Sabonetes Artesanais',s:'Sabonete de glicerina com flores',img:'arte/sabonete.webp',f:['Rende 4 sabonetes','40 minutos','Fácil'],
@@ -94,6 +93,12 @@ const AVISOS=[
 ];
 const ZONAS=window.ZONAS_FADA||{};
 const TIPO={perfume:'Perfumes',cabelo:'Cabelo',corpo:'Corpo'};
+/* 17/12/2026, pedido da Paula: por enquanto o app vende só perfumes (depois, receitas e cursos).
+   Os outros produtos da loja dela não aparecem em nenhuma tela do app. */
+const VENDE=['perfume'];
+{const todos=Loja.produtos,um=Loja.produto,real=p=>p&&window.PontosNuvem&&PontosNuvem.ativo&&window.FILAS_FADA?Object.assign({},p,{fila:FILAS_FADA[p.id]||0}):p;
+ Loja.produtos=m=>todos(m).filter(p=>m!==M||VENDE.includes(p.tipo)).map(p=>m===M?real(p):p);
+ Loja.produto=(m,id)=>m===M?real(um(m,id)):um(m,id)}
 
 /* fotos da loja: cada uma existe em vários tamanhos; se faltar uma, tenta a próxima */
 const TAMS=['-640-0.webp','-480-0.webp','-1024-1024.webp','-320-0.webp','-240-0.webp'];
@@ -114,26 +119,26 @@ function lanc(){return Loja.estado().lancamentos.filter(l=>l.marca===M).sort((a,
 function inicio(){
  const ps=Loja.produtos(M),l=lanc()[0],lp=l&&Loja.produto(M,l.produto),tona=ps.filter(p=>p.status==='disponivel'),esperados=ps.filter(p=>p.status==='esgotado'&&p.fila).sort((a,b)=>b.fila-a.fila).slice(0,6),eu=Pontos.meu(M),f=l&&falta(l.quando);
  return `<a class="heroi rv" href="#/loja?c=perfume"><div class="h-img" data-px="-.16"><img src="arte/perola.webp" alt=""></div><div class="h-tx" data-px=".08"><h1>Nossos<br>Perfumes</h1><span>Descubra as coleções →</span></div></a>
- <nav class="ladrilhos" aria-label="Atalhos">
-  ${[['loja?c=perfume','perfume','Perfumes'],['escola','escola','Escola<br>da Fada'],['receitas','receita','Receitas<br>da Fada'],['loja?c=corpo','folha','Cosméticos<br>Naturais'],['lancamentos','estrela','Lançamentos<br>Exclusivos'],['clube','presente','Clube<br>da Fada']].map(([h,i,t],k)=>`<a class="rv" style="--d:${.04*k}s" href="#/${h}">${I(IC[i])}<span>${t}</span></a>`).join('')}
+ <nav class="ladrilhos q4" aria-label="Atalhos">
+  ${[['loja?c=perfume','perfume','Perfumes'],['escola','escola','Escola<br>da Fada'],['receitas','receita','Receitas<br>da Fada'],['clube','presente','Clube<br>da Fada']].map(([h,i,t],k)=>`<a class="rv" style="--d:${.04*k}s" href="#/${h}">${I(IC[i])}<span>${t}</span></a>`).join('')}
  </nav>
  ${l&&lp?`<section class="secao"><h2 class="rv">A próxima maré <a href="#/lancamentos">Ver todos</a></h2><a class="mare rv" href="#/lancamentos"><div><span class="rotulo">Lançamento</span><h3>${esc(lp.nome)}</h3><p>Abre ${esc(quando(l.quando))}. Membros do Clube da Fada entram 1 hora antes.</p><div class="conta" data-fim="${l.quando}">${contaHTML(f)}</div></div><figure><img src="arte/frasco.webp" alt="" data-px="-.12"></figure></a></section>`:''}
- ${tona.length?`<section class="secao"><h2 class="rv">À tona agora <a href="#/loja">A loja</a></h2><div class="trilho">${tona.map(cartaoP).join('')}</div></section>`:''}
+ ${tona.length?`<section class="secao"><h2 class="rv">À tona agora <a href="#/loja">Todos</a></h2><div class="trilho">${tona.map(cartaoP).join('')}</div></section>`:''}
  <section class="secao"><h2 class="rv">Os mais esperados <a href="#/loja?c=perfume">Todos</a></h2><div class="trilho">${esperados.map(cartaoP).join('')}</div></section>
  <section class="secao"><a class="clube-c rv" href="#/clube"><div><span class="rotulo">Clube da Fada</span><b>${eu.nivel.atual.n}</b><small>${eu.nivel.prox?'Faltam '+eu.nivel.falta.toLocaleString('pt-BR')+' pontos para '+eu.nivel.prox.n:'Você está no nível mais alto'}</small></div><strong>${eu.saldo.toLocaleString('pt-BR')}<small>pontos</small></strong></a></section>
  ${cartaoApp(true)}
- <footer class="rodape">${EST}<p>Perfumaria botânica · Cosméticos naturais<br>Escola da Fada · Receitas exclusivas</p><small>Prévia feita pela Ti Artes</small></footer>`
+ <footer class="rodape">${EST}<p>Perfumaria botânica · Escola da Fada<br>Receitas exclusivas · Clube da Fada</p><small>Prévia feita pela Ti Artes</small></footer>`
 }
 function contaHTML(f){return f?[['d','dias'],['h','horas'],['m','min']].map(([k,t])=>`<span><b>${String(f[k]).padStart(2,'0')}</b><small>${t}</small></span>`).join(''):''}
 
 let LJ={c:'perfume',z:'todas'};
 function loja(qs){
- const q=new URLSearchParams(qs||'');if(q.get('c'))LJ.c=q.get('c');
+ const q=new URLSearchParams(qs||'');if(q.get('c'))LJ.c=q.get('c');if(!VENDE.includes(LJ.c))LJ.c=VENDE[0];
  const todos=Loja.produtos(M).filter(p=>p.tipo===LJ.c&&(LJ.c!=='perfume'||LJ.z==='todas'||p.zona===LJ.z)).sort(ordem);
  const zs=LJ.c==='perfume'?['todas',...Object.keys(ZONAS)]:[];
- const k=Object.keys(TIPO).indexOf(LJ.c);
- return `<header class="cab"><h1 class="titulo">Loja</h1><p class="lead">${LJ.c==='perfume'?'Perfumes botânicos, em lotes pequenos.':LJ.c==='cabelo'?'Rituais para os cabelos de sereia.':'Sabonetes, poções e cuidados para o corpo.'}</p></header>
- <div class="seg" role="group" aria-label="O que você procura"><span class="pilula" style="transform:translateX(${k*100}%)"></span>${Object.entries(TIPO).map(([t,n])=>`<button aria-pressed="${LJ.c===t}" onclick="mudaLoja('c','${t}')">${n}</button>`).join('')}</div>
+ const k=VENDE.indexOf(LJ.c);
+ return `<header class="cab"><h1 class="titulo">${VENDE.length>1?'Loja':TIPO[LJ.c]}</h1><p class="lead">${LJ.c==='perfume'?'Perfumes botânicos, em lotes pequenos.':LJ.c==='cabelo'?'Rituais para os cabelos de sereia.':'Sabonetes, poções e cuidados para o corpo.'}</p></header>
+ ${VENDE.length>1?`<div class="seg" role="group" aria-label="O que você procura"><span class="pilula" style="transform:translateX(${k*100}%)"></span>${VENDE.map(t=>`<button aria-pressed="${LJ.c===t}" onclick="mudaLoja('c','${t}')">${TIPO[t]}</button>`).join('')}</div>`:''}
  ${zs.length?`<div class="chips" role="group" aria-label="Coleções">${zs.map(z=>`<button aria-pressed="${LJ.z===z}" onclick="mudaLoja('z','${z}')">${z==='todas'?'Todas as coleções':esc(ZONAS[z][0])}</button>`).join('')}</div>`:''}
  <div class="grade">${todos.map((p,i)=>`<div class="rv" style="--d:${Math.min(i,6)*.05}s">${cartaoP(p)}</div>`).join('')||'<p class="vazio">Nada nesta coleção agora.</p>'}</div>`
 }
@@ -163,27 +168,37 @@ function produto(id){
 }
 /* o botão de compra mora na cápsula de vidro do pé da página (revisão de 15/11/2026: no iPhone, o botão da
    folha ficava atrás do menu de baixo na primeira tela). Na folha fica só a explicação. */
+/* 17/12/2026, pedido da Paula: no Clube de verdade, o perfume é comprado no site dela (Nuvemshop). Os pontos vêm pela ponte.
+   Três perfumes não existem mais no site (o endereço de 08/11 dá 404): para eles, o botão abre a busca da loja. */
+const SITE_FORA=['guerreira','ariana','taurina'];
+function urlSite(p){const b=(window.PontosNuvem&&PontosNuvem.loja)||'https://fadamarinha.com';return SITE_FORA.includes(p.id)||!p.slug?b+'/search/?q='+encodeURIComponent(p.nome):b+'/produtos/'+encodeURIComponent(p.slug)+'/'}
 function botaoP(p){
+ if(p.status==='disponivel'&&window.PontosNuvem&&PontosNuvem.ativo)return `<a class="acao" href="${urlSite(p)}" target="_blank" rel="noopener" onclick="toast('Use na loja o mesmo e-mail do Clube para ganhar os pontos')">Comprar no site</a>`;
  if(p.status==='disponivel')return `<button class="acao" onclick="colocar('${p.id}')">Colocar na sacola</button>`;
  return `<button class="acao" onclick="fila('${p.id}')">Entrar na fila</button>`
 }
 function acaoP(p){
- if(p.status==='disponivel')return '';
+ if(p.status==='disponivel')return window.PontosNuvem&&PontosNuvem.ativo?'<p class="miudo">A compra é feita no site da Fada, com Pix e cartão. Use lá o mesmo e-mail do Clube: os pontos caem aqui sozinhos.</p>':'';
  if(p.status==='estreia')return `<p class="miudo">Lote de ${p.lote||'poucas'} unidades. Quem entra na fila recebe o aviso, e membros do Clube entram 1 hora antes.</p>`;
  return `<p class="miudo">Volta em lote pequeno. Quem está na fila recebe o aviso antes de todo mundo.</p>`
 }
 
-function escola(){return `<header class="cab">${EST}<h1 class="titulo">Escola da Fada</h1><p class="lead">Cursos de perfumaria, cosméticos naturais e formulações botânicas.</p></header>
+function escola(){return `<header class="cab">${EST}<h1 class="titulo">Escola da Fada</h1><p class="lead">Os cursos da Fada Marinha.</p></header>
  <div class="foto-c rv"><img src="arte/escola.webp" alt="" data-px="-.12"></div>
- <ul class="lista">${ESCOLA.map((c,i)=>`<li class="rv" style="--d:${i*.06}s"><a href="#/escola/${c.id}"><img src="${c.img}" alt=""><span><b>${c.t}</b><small>${c.s}</small></span>${I(IC.seta)}</a></li>`).join('')}</ul>
- <p class="exemplo">Textos de exemplo. A Fada troca pelos cursos dela.</p>`}
+ <ul class="lista">${ESCOLA.map((c,i)=>`<li class="rv" style="--d:${i*.06}s"><a href="#/escola/${c.id}"><img src="${c.img}" alt=""><span><b>${c.t}</b><small>${c.s}</small></span>${I(IC.seta)}</a></li>`).join('')}</ul>`}
 function curso(id){const c=ESCOLA.find(x=>x.id===id);if(!c)return escola();
  return `<div class="p-flut"><button class="ib" onclick="history.length>1?history.back():ir('escola')" aria-label="Voltar">${I(IC.volta)}</button><span></span></div>
  <div class="det-cab"><img src="${c.img}" alt="" data-px="-.14"></div>
  <div class="det-tx"><span class="rotulo">Escola da Fada</span><h1>${c.t}</h1><p class="sub">${c.s}</p><div class="fatos">${c.f.map(x=>`<span>${x}</span>`).join('')}</div>
-  <p class="rv">${c.d}</p><h2 class="rv">O que você aprende</h2><ul class="ing rv">${c.m.map(x=>`<li><span>${x}</span></li>`).join('')}</ul>
-  <div class="trava rv"><p>Membros do Clube da Fada têm prioridade na próxima turma.</p><button class="acao" onclick="conversa('Oi, Paula! Quero saber da Escola da Fada: ${c.t}.')">Quero participar</button></div>
-  <p class="exemplo" style="margin:16px 0 0">Texto de exemplo. A Fada troca pelo dela.</p></div>`}
+  <p class="rv">${c.d}</p>${c.m?`<h2 class="rv">O que você aprende</h2><ul class="ing rv">${c.m.map(x=>`<li><span>${x}</span></li>`).join('')}</ul>`:''}
+  <div class="trava rv">${c.ativo
+   ?(c.link?`<p>As aulas estão na plataforma do curso.</p><a class="acao" href="${c.link}" target="_blank" rel="noopener">Ver o curso</a>`:`<p>Fale com a Fada para entrar no curso.</p><button class="acao" onclick="conversa('Oi, Paula! Quero fazer o curso ${c.t}.')">Quero esse curso</button>`)
+   :`<p>Membros do Clube da Fada ficam sabendo primeiro quando abrir.</p><button class="acao" onclick="cursoAviso('${c.id}')">Quero ser avisada</button>`}</div></div>`}
+/* "quero ser avisada" de um curso: entra numa lista de espera no banco (como a de um perfume), e a Paula manda o aviso pelo painel */
+function cursoAviso(id){const c=ESCOLA.find(x=>x.id===id),conta=Rec.conta(M);
+ if(!(window.PontosNuvem&&PontosNuvem.ativo))return conversa('Oi, Paula! Quero ser avisada quando abrir o curso '+c.t+'.');
+ if(!conta||!conta.wa){toast('Entre no Clube da Fada para receber o aviso');return Pontos.entrada(M,true)}
+ PontosNuvem.entrarFila('curso:'+id,conta.nome,conta.wa).then(()=>toast('Pronto: você recebe o aviso quando o curso abrir')).catch(x=>toast(x.message))}
 
 function receitas(){return `<header class="cab">${EST}<h1 class="titulo">Receitas da Fada</h1><p class="lead">Fórmulas exclusivas, naturais e encantadas para você baixar e criar.</p></header>
  <div class="foto-c rv"><img src="arte/sabonete.webp" alt="" data-px="-.12"></div>
@@ -208,8 +223,8 @@ function lancamentos(){const ls=lanc();
 function avisos(){const p=Pontos.permissao();Est.mexe(s=>{s.visto=Date.now()});
  return `<header class="cab">${EST}<h1 class="titulo">Avisos</h1><p class="lead">Lotes, voltas à tona e receitas novas.</p></header>
  ${p==='granted'?'':`<div class="liga rv"><div><b>${p==='denied'?'Avisos bloqueados':'Ligue os avisos'}</b>${p==='denied'?'Para ligar: Ajustes do celular, Notificações, Fada Marinha.':p==='sem'?'No iPhone, os avisos chegam pelo app na tela de início.':'Saiba do lote na hora e ganhe 50 pontos.'}</div>${p==='denied'?'':p==='sem'?`<button class="acao" onclick="baixar()">Baixar</button>`:`<button class="acao" onclick="Pontos.ativarAvisos(M)">Ligar</button>`}</div>`}
- <ul class="avisos-l">${avisosEnviados().map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${tempo(a.quando)}</span></b><p><strong>${esc(a.titulo)}</strong> ${esc(a.texto)}</p>${a.link?`<a class="aviso-ir" href="${a.link}">Ver →</a>`:''}</div></li>`).join('')}${AVISOS.map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${a.q}</span></b><p><strong>${a.t}</strong> ${a.c}</p></div></li>`).join('')}</ul>
- <p class="exemplo">Os três últimos são exemplos. Os avisos que a Fada manda pelo painel aparecem aqui em cima.</p>`}
+ <ul class="avisos-l">${avisosEnviados().map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${tempo(a.quando)}</span></b><p><strong>${esc(a.titulo)}</strong> ${esc(a.texto)}</p>${a.link?`<a class="aviso-ir" href="${a.link}">Ver →</a>`:''}</div></li>`).join('')}${window.PontosNuvem&&PontosNuvem.ativo?'':AVISOS.map((a,i)=>`<li class="rv" style="--d:${i*.06}s"><img src="icone-192.png" alt=""><div><b>Fada Marinha <span>${a.q}</span></b><p><strong>${a.t}</strong> ${a.c}</p></div></li>`).join('')}</ul>
+ ${window.PontosNuvem&&PontosNuvem.ativo?(avisosEnviados().length?'':'<p class="miudo" style="margin:0 18px">Os avisos da Fada aparecem aqui: lotes, voltas à tona e receitas novas.</p>'):'<p class="exemplo">Os três últimos são exemplos. Os avisos que a Fada manda pelo painel aparecem aqui em cima.</p>'}`}
 function tempo(iso){const s=(Date.now()-new Date(iso))/1e3;if(s<60)return 'agora';if(s<3600)return Math.floor(s/60)+' min';if(s<86400)return Math.floor(s/3600)+' h';return new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}
 
 function perfil(){const c=Rec.conta(M),eu=Pontos.meu(M),filas=Loja.estado().espera.filter(e=>e.marca===M&&e.meu),fv=favs(),perm=Pontos.permissao(),inst=Instalar.situacao()==='instalado';
@@ -256,7 +271,7 @@ function desenha(fica){
  if(!fica&&!primeira&&document.startViewTransition&&!reduz){const t=document.startViewTransition(faz);t.ready.catch(()=>{});t.finished.catch(()=>{})}else faz();
  primeira=false;
 }
-function tituloDe(a,b){const n={adm:'Painel',loja:'Loja',escola:'Escola da Fada',receitas:'Receitas da Fada',lancamentos:'Lançamentos',avisos:'Avisos',perfil:'Perfil',clube:'Clube da Fada',pontos:'Clube da Fada',favoritos:'Favoritos'};if(a==='p'){const p=Loja.produto(M,b);return (p?p.nome+' · ':'')+'Fada Marinha'}return (n[a]?n[a]+' · ':'')+'Fada Marinha'}
+function tituloDe(a,b){const n={adm:'Painel',loja:'Perfumes',escola:'Escola da Fada',receitas:'Receitas da Fada',lancamentos:'Lançamentos',avisos:'Avisos',perfil:'Perfil',clube:'Clube da Fada',pontos:'Clube da Fada',favoritos:'Favoritos'};if(a==='p'){const p=Loja.produto(M,b);return (p?p.nome+' · ':'')+'Fada Marinha'}return (n[a]?n[a]+' · ':'')+'Fada Marinha'}
 addEventListener('hashchange',()=>desenha());
 
 /* ---------- movimento ao rolar ---------- */
@@ -302,10 +317,10 @@ function baixarJa(b){Instalar.tocar(b).then(ok=>{if(ok){toast('Pronto, o app est
 Instalar.aoMudar(refazApp);
 function conversa(txt){window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(txt),'_blank','noopener')}
 function favorita(id,b){let f=favs();f=f.includes(id)?f.filter(x=>x!==id):[id,...f];try{localStorage.setItem('fada_favs',JSON.stringify(f))}catch(e){}b.setAttribute('aria-pressed',f.includes(id));toast(f.includes(id)?'Guardado nos favoritos':'Tirado dos favoritos')}
-function abreMenu(){abre(`<h2>Fada Marinha</h2><ul class="menu-g">${[['loja?c=perfume','Perfumes'],['loja?c=corpo','Cosméticos naturais'],['loja?c=cabelo','Cabelo'],['escola','Escola da Fada'],['receitas','Receitas da Fada'],['lancamentos','Lançamentos exclusivos'],['clube','Clube da Fada'],['avisos','Avisos']].map(([a,t])=>`<li><a href="#/${a}" onclick="dlg.close()">${t}<small>→</small></a></li>`).join('')}<li><a href="#/adm" onclick="dlg.close()">Painel da Fada<small>ADM</small></a></li></ul><p class="miudo">Prévia feita pela Ti Artes. O painel fica só com a Fada na versão final.</p>`)}
+function abreMenu(){abre(`<h2>Fada Marinha</h2><ul class="menu-g">${[['loja?c=perfume','Perfumes'],['escola','Escola da Fada'],['receitas','Receitas da Fada'],['clube','Clube da Fada'],['avisos','Avisos']].map(([a,t])=>`<li><a href="#/${a}" onclick="dlg.close()">${t}<small>→</small></a></li>`).join('')}<li><a href="#/adm" onclick="dlg.close()">Painel da Fada<small>ADM</small></a></li></ul><p class="miudo">Prévia feita pela Ti Artes. O painel fica só com a Fada na versão final.</p>`)}
 let semAviso=false;
 function colocar(id){semAviso=true;Loja.colocar(M,id);semAviso=false;const p=Loja.produto(M,id);toast(p.nome+' na sacola');atualizaSacola()}
-function atualizaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),n=it.reduce((s,x)=>s+x.qtd,0),v=it.reduce((s,x)=>s+x.p.preco*x.qtd,0);$('#sacola-f').hidden=!n;document.body.classList.toggle('com-sacola',!!n);$('#sacola-t').textContent=n?`Sacola · ${n} · ${R(v)}`:''}
+function atualizaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),n=it.reduce((s,x)=>s+x.qtd,0),v=it.reduce((s,x)=>s+x.p.preco*x.qtd,0);const sem=window.PontosNuvem&&PontosNuvem.ativo;$('#sacola-f').hidden=!n||sem;document.body.classList.toggle('com-sacola',!!n&&!sem);$('#sacola-t').textContent=n?`Sacola · ${n} · ${R(v)}`:''}
 let cupomEscolhido=null;
 function contaSacola(){const it=Loja.sacola(M).map(i=>({...i,p:Loja.produto(M,i.id)})).filter(x=>x.p),sub=it.reduce((s,x)=>s+x.p.preco*x.qtd,0),ps=meusPresentes(),cs=ps.filter(c=>c.tipo==='cupom'),br=ps.filter(c=>c.tipo==='brinde');
  if(cupomEscolhido&&!cs.find(c=>c.id===cupomEscolhido))cupomEscolhido=null;if(cupomEscolhido===null&&cs.length)cupomEscolhido=cs[0].id;
@@ -325,10 +340,15 @@ function pagar(){if(window.PontosNuvem)return pagarNaLoja();const {v}=contaSacol
 function simula(){const {it,v,cp,br}=contaSacola();dlg.close();Est.mexe(s=>s.cupons.forEach(c=>{if((cp&&c.id===cp.id)||br.find(b=>b.id===c.id)){c.usado=true;c.usadoEm=new Date().toISOString()}}));cupomEscolhido=null;semAviso=true;it.forEach(x=>Loja.tirar(M,x.id));semAviso=false;Pontos.compra(M,v,it.map(x=>x.p.nome).join(', '));atualizaSacola();ir('clube')}
 function fila(id){const p=Loja.produto(M,id),c=Rec.conta(M);
  abre(`<h2>${esc(p.nome)}</h2><p>${p.status==='estreia'?`Abre ${esc(quando(p.estreia))}. Membros do Clube da Fada recebem o aviso e entram 1 hora antes.`:'Quando voltar à tona, você recebe o aviso antes de abrir para todo mundo.'}</p>
- <form onsubmit="entra(event,'${id}')"><label class="campo">Seu nome<input required name="nome" autocomplete="name" value="${c?esc(c.nome):''}"></label><label class="campo">WhatsApp com DDD<input required name="wa" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999" oninput="Rec.mascaraTel(this)"></label><label class="op"><input type="checkbox" required name="ok">Aceito receber este aviso e novidades da Fada Marinha. Posso sair quando quiser.</label><button class="acao">Entrar na fila</button></form>`)}
-function entra(e,id){e.preventDefault();const f=e.target,p=Loja.produto(M,id);let pos=0;semAviso=true;pos=Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true});Loja.mexe(s=>{if(s.espera[0])s.espera[0].senha=pos});semAviso=false;
+ <form onsubmit="entra(event,'${id}')"><label class="campo">Seu nome<input required name="nome" autocomplete="name" value="${c?esc(c.nome):''}"></label><label class="campo">WhatsApp com DDD<input required name="wa" inputmode="tel" autocomplete="tel" placeholder="(41) 99999-9999" value="${c&&c.wa?esc(c.wa):''}" oninput="Rec.mascaraTel(this)"></label><label class="op"><input type="checkbox" required name="ok">Aceito receber este aviso e novidades da Fada Marinha. Posso sair quando quiser.</label><button class="acao">Entrar na fila</button></form>`)}
+function entra(e,id){e.preventDefault();if(window.PontosNuvem&&PontosNuvem.ativo)return entraNuvem(e,id);const f=e.target,p=Loja.produto(M,id);let pos=0;semAviso=true;pos=Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true});Loja.mexe(s=>{if(s.espera[0])s.espera[0].senha=pos});semAviso=false;
  Pontos.ganhar(M,'senha',Pontos.regras(M).senha,'Entrou na fila de '+p.nome,true);
  abre(`<h2>Você é a ${pos}ª da fila</h2><p>Avisamos no seu WhatsApp e no app quando ${esc(p.nome)} ${p.status==='estreia'?'abrir':'voltar à tona'}, antes de abrir para todo mundo.</p>${Pontos.permissao()==='granted'?'':`<button class="acao" onclick="Pontos.ativarAvisos(M);dlg.close()">Ligar os avisos do app</button>`}<button class="acao vazada" onclick="dlg.close()">Fechar</button>`)}
+/* no Clube de verdade, a fila mora no banco (a Paula vê no painel e o aviso sai para quem está nela) */
+function entraNuvem(e,id){const f=e.target,p=Loja.produto(M,id),b=f.querySelector('button');b.disabled=true;b.textContent='Entrando…';
+ PontosNuvem.entrarFila(id,f.nome.value,f.wa.value).then(pos=>{semAviso=true;try{Loja.entrarNaFila(M,id,{nome:f.nome.value,wa:f.wa.value,meu:true})}catch(x){}semAviso=false;
+  abre(`<h2>Você é a ${pos}ª da fila</h2><p>Avisamos no app quando ${esc(p.nome)} ${p.status==='estreia'?'abrir':'voltar à tona'}, antes de abrir para todo mundo.</p>${Pontos.permissao()==='granted'?'':`<button class="acao" onclick="Pontos.ativarAvisos(M);dlg.close()">Ligar os avisos do app</button>`}<button class="acao vazada" onclick="dlg.close()">Fechar</button>`)})
+ .catch(x=>{b.disabled=false;b.textContent='Entrar na fila';toast(x.message)})}
 function atualizaSino(){$('#sino').hidden=!(naoLidos()>0||Pontos.permissao()!=='granted')}
 
 /* ---------- abertura ---------- */
