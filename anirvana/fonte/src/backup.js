@@ -214,12 +214,12 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
     let c0 = 5, y = 2;
     M.put(y++, c0, 'FECHAMENTO YOGA', 8); M.junta(y - 1, c0, c0 + 6);
     M.put(y++, c0, 'ALUNOS / INSTRUTORAS', 7);
-    const tipos = [['vazia', 'AULA VAZIA'], ['4x', 'Alunos 4x'], ['3x', 'Alunos 3x'], ['2x', 'Alunos 2x'], ['1x', 'Alunos 1x'], ['avulsa', 'Aula Avulsa']];
+    const tipos = [['vazia', 'AULA VAZIA'], ...(fy.vaziasFerias ? [['vaziaF', 'VAZIA FÉRIAS (EA)']] : []), ['4x', 'Alunos 4x'], ['3x', 'Alunos 3x'], ['2x', 'Alunos 2x'], ['1x', 'Alunos 1x'], ['avulsa', 'Aula Avulsa']];
     M.linha(y++, c0, ['', ...tipos.map(t => t[1])], 1);
     const taxas = FECH_PLANILHA[mes] ? taxasYoga(Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k, p]) => [k, p.preco]))) : taxasYoga(S.regras.planos, S.regras.pct.yoga);
     const vazia = FECH_PLANILHA[mes] ? FECH_PLANILHA[mes].aulaVazia : S.regras.aulaVazia;
     const linhaValor = y;
-    M.put(y, c0, 'VALOR POR AULA', 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, k === 'vazia' ? vazia : taxas[k], 2)); y++;
+    M.put(y, c0, 'VALOR POR AULA', 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, k === 'vazia' ? vazia : k === 'vaziaF' ? fy.aulaVaziaF : taxas[k], 2)); y++;
     const iniI = y;
     fy.linhas.forEach(l => { M.put(y, c0, l.nome, 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, l.c[k] || 0, 10)); y++; });
     y++;

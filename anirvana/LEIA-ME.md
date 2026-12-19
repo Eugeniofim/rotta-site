@@ -489,3 +489,23 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - `fonte/teste-troca-historico-zap-v34.js` (26): cancelar troca (professora, outra professora, administração), 3 + "Ver mais", X e "Voltar" no WhatsApp de hoje, particular no vencimento.
 - `fonte/teste-carteiro-v34.mjs` (9): lembrete do evento pelo "Vou", "Não vou mais", vencimento da particular.
 - Testes antigos ajustados ao comportamento novo: v26 (visitante em toda chamada), v28 e carteiro v28 (vencimento para todos), sino v30 ("Alunos + equipe"), novidades e dúvidas da Dessa.
+
+## v35 — férias: a instrutora recebe a avulsa normal; aula vazia de férias paga pelo Espaço
+
+**Pedido (áudio de 18/12):** nas aulas de férias a instrutora não recebe 70% do que entra. Ela continua com o valor das outras aulas: 70% da aula avulsa (R$ 45 → R$ 31,50) por aluno. O Espaço cobra mais nas férias para ter saldo e pagar a aula quando ela fica vazia.
+
+**O que mudou (`engine.js`):**
+- Yoga: aluno avulso, de férias ou de pacote vale **no máximo a avulsa normal** por pessoa (`avContaYoga`). Quem pagou menos (casal mais barato) continua com 70% do que pagou.
+- O que passa da avulsa normal fica com o Espaço. Não entra nos 70% nem na sobra do mês (`soEspaco`).
+- Pacote de aulas da yoga entra na conta das instrutoras **aula por aula**, no mês em que a aula é usada (`usosPacoteYogaMes`). Antes o pacote inteiro entrava no mês da compra e as aulas ainda não usadas viravam sobra para todas. Aula de pacote não usada fica com o Espaço.
+- Aula vazia de yoga num **período especial** (Agenda → Aulas especiais e férias) vale `aulaVaziaFerias` (Regras → Férias e feriadões, R$ 25). O valor já existia na tela, mas não era usado. O Espaço paga: fica fora da soma por presença e não mexe na sobra ou falta do mês.
+- O balanço (`receitaMes`) acompanha: a parte só do Espaço e as vazias das férias entram na conta certa, e o repasse do balanço bate com o fechamento.
+- O "Recebi" de casal que pagou depois agora guarda as 2 pessoas (`main.js`).
+
+**Telas:** a chamada mostra quanto a instrutora recebe em cada valor (R$ 31,50). O botão "Ninguém veio" mostra R$ 25 nas férias. O fechamento e o "Meu mês" mostram a vazia das férias e a regra escrita. Em Regras há o texto da avulsa normal. A planilha do backup ganhou a coluna "VAZIA FÉRIAS (EA)" quando há vazia de férias.
+
+**Banco e carteiro:** nada mudou.
+
+**Testes (dados inventados):**
+- `fonte/teste-repasse-ferias-v35.js` (30): visitante de férias, pacote de 5 e de 10 aulas, aula do pacote no dia seguinte, casal mais barato, vazia nas férias (R$ 25, sobra do mês igual), vazia fora das férias (R$ 10), balanço igual ao fechamento, telas e planilha do backup.
+- Ajustados à regra nova: `teste-valores-v33.js` e `teste-avulsa-pacote-v34.js`.

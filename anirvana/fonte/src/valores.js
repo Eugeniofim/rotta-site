@@ -1,7 +1,8 @@
 /* ---------- v33: mais valores do yoga (pedido da Dessa: férias, visitante, casal) ----------
    Ficam em S.regras.avulsasExtra = [{id, nome, valor, pessoas, de, ate}].
    Aparecem na chamada da yoga (no período, se tiver) para a instrutora escolher quanto o visitante pagou.
-   No fechamento, a presença vale a % da equipe sobre o que a pessoa pagou (casal: dividido por 2). */
+   No fechamento, a presença vale a % da equipe sobre o que a pessoa pagou (casal: dividido por 2),
+   mas nunca mais que a avulsa normal: v35, nas férias a instrutora segue com 70% de R$ 45 e a sobra fica com o Espaço. */
 const valoresExtra = () => (S.regras && S.regras.avulsasExtra) || [];
 const valorExtraVale = (v, dia) => (!v.de || dia >= v.de) && (!v.ate || dia <= v.ate);
 const valoresDoDia = (atv, dia) => atv === 'yoga' ? valoresExtra().filter(v => valorExtraVale(v, dia)) : [];
@@ -14,7 +15,7 @@ const valorDaAvulsa = (p, sid) => p && p.valor > 0 ? +p.valor : valorAvulsa(atvD
 function blocoValoresExtra(){
   const vs = valoresExtra();
   return `<div class="eyebrow" style="margin:16px 0 4px">Mais valores · aula avulsa e visitante</div>
-    <p class="small muted" style="margin:0 0 8px">Férias, casal, visitante… A instrutora escolhe o valor na chamada, quando marca quem veio de fora.</p>
+    <p class="small muted" style="margin:0 0 8px">Férias, casal, visitante… A instrutora escolhe o valor na chamada, quando marca quem veio de fora. Ela recebe no máximo a avulsa normal (${brl((S.regras.pct.yoga ?? .7) * S.regras.planos.avulsa)}): o que a pessoa pagar a mais fica com o Espaço.</p>
     <div class="list">${vs.map(v => `<div class="li tap" data-act="valorExtra" data-v="${v.id}" role="button" tabindex="0"><span class="ico-b" style="color:${ATIV.yoga.hex}">${ic('ticket')}</span><div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${valorExtraTxt(v)} · ${periodoTxt(v)}${v.ate && v.ate < HOJE_ISO ? ' · <b>já passou</b>' : ''}</span></div>${ic('pencil','sm')}</div>`).join('')}</div>
     <button class="btn sec sm" data-act="valorExtra" style="margin-top:8px">${ic('plus','sm')}Incluir valor</button>`;
 }

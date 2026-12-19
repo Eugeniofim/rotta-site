@@ -2,6 +2,7 @@
    No balcão: sem ficha e sem matrícula. Não vira aluno, não cria mensalidade nem aviso de cobrança.
    Vira um pagamento {avulsa, balcao, atv, instr, tipo, …}; com a aula escolhida, a pessoa já aparece na chamada daquela aula.
    A professora recebe a % dela sobre o que a pessoa pagou (yoga: na presença; as outras atividades: no repasse do mês).
+   v35: na yoga, nunca mais que a avulsa normal (férias e pacote de férias: 70% de R$ 45; a sobra fica com o Espaço).
    Pacote por número de aulas (ex.: 5 aulas de férias): o pagamento guarda {pk, aulas}; cada aula usada é uma presença com pkPg. */
 
 const TIPOS_AV = [['avulsa', 'Aula avulsa'], ['experimental', 'Experimental'], ['visita', 'Visita']];

@@ -325,7 +325,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)]; pr.pg = 'pg' + novoId(); S.pagamentos.push({id:pr.pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)]; pr.pg = 'pg' + novoId(); S.pagamentos.push({id:pr.pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, ...(pr.n > 1 ? {n:pr.n} : {}), d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -499,7 +499,7 @@ const ACT = {
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
     au.feita = true; au.vazia = d.v === 'vazia' || n === 0; delete au.cancelada; delete au.cancPor; delete au.cancEm;   /* a aula aconteceu: sai o "não teve aula" */
     salvar(); fecharFolha(); reRender();
-    avisar(au.vazia ? `Aula vazia registrada · vale ${brl(S.regras.aulaVazia)}` : `Chamada salva: ${n} ${n===1?'presente':'presentes'}`);
+    avisar(au.vazia ? (TURMA[au.turma] && TURMA[au.turma].atv === 'yoga' ? `Aula vazia registrada · vale ${brl(diaDeFerias(S, au.d) ? vaziaFeriasValor(S) : S.regras.aulaVazia)}` : 'Aula vazia registrada') : `Chamada salva: ${n} ${n===1?'presente':'presentes'}`);
   },
   minhaTurma:(d) => folhaMinhaTurma(d.v),
   /* "não teve aula" (pela chamada) e "não vai ter" (pela agenda): a aula sai das contas */

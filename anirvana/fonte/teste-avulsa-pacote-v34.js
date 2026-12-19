@@ -157,7 +157,7 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'};
   h = await folha();
   conf(/Wellhub/.test(h) && /Turista Inventada[\s\S]{0,80}Férias · visitante R\$\s?70,00/.test(h) && /Experimental · sem cobrança/.test(h), 'chamada da yoga: visitantes do balcão já listados');
   conf(/Ana Pacote Inventada · 5 aulas férias \(0 de 5 usadas\)/.test(h), 'quem tem pacote aparece para pôr com um toque');
-  conf(/5 aulas férias R\$\s?35,00 por aula/.test(h), 'instrutora vê quanto recebe por aula do pacote (70% de 50)');
+  conf(/5 aulas férias R\$\s?31,50 por aula/.test(h), 'instrutora vê quanto recebe por aula do pacote (v35: 70% da avulsa normal, R$ 31,50)');
   await toque('[data-act="visitPacote"]'); await p.waitForTimeout(100);
   await p.evaluate(() => { CHAMADA.presentes.add('aY1'); });
   await toque('.sheet-foot [data-act="salvarChamada"]:not([data-v])'); await p.waitForTimeout(150);
@@ -178,9 +178,9 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'};
 
   /* ===== contas da yoga ===== */
   const fy = await p.evaluate(() => { const f = fechamentoYoga(S, '2026-12'); return {bruto:f.bruto, k:f.linhas.find(l => l.id === 'kamala'), a:f.linhas.find(l => l.id === 'anajulia')}; });
-  conf(fy.bruto === 70 + 250 + 250 + 45, 'yoga do mês: 70 férias + 250 + 250 pacotes + 45 antiga = R$ 615');
+  conf(fy.bruto === 45 + 45 + 45 + 45, 'conta das instrutoras: férias 70 → 45, 2 aulas de pacote usadas × 45, antiga 45 = R$ 180 (v35: pacote entra aula por aula)');
   const txAv = await p.evaluate(() => taxasYoga(S.regras.planos, S.regras.pct.yoga).avulsa);
-  conf(fy.k && fy.k.c.avulsa === 3 && Math.abs(fy.k.avExtra - (0.7 * 70 + 0.7 * 50 - 2 * txAv)) < .01, 'Kamala: avulsa de férias (70) e aula do pacote (50) contam pelo valor pago; a experimental grátis não conta');
+  conf(fy.k && fy.k.c.avulsa === 3 && Math.abs(fy.k.avExtra) < .01 && txAv > 31.49, 'Kamala: avulsa de férias (70) e aula do pacote (50) valem a avulsa normal (v35); a experimental grátis não conta');
   conf(fy.a && Math.abs(fy.a.extras.particular - 0.7 * (r => r)(await p.evaluate(() => S.pagamentos.find(x => x.nome === 'Recusa Inventada').valor))) < .01, 'particular avulsa: 70% para a Ana Júlia');
 
   /* ===== #3 outras chamadas ===== */

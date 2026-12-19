@@ -53,7 +53,7 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'};
   await p.evaluate(s => folhaChamada(s), sid); await p.waitForTimeout(150);
   let h = await folha();
   conf(/Aula avulsa: qual valor\?/.test(h) && /Férias · visitante/.test(h) && /Férias · casal/.test(h), 'no período: a chamada mostra os valores de férias');
-  conf(/Férias · visitante R\$\s?49,00/.test(h) && /Férias · casal R\$\s?35,00 por pessoa/.test(h), 'instrutora vê quanto recebe em cada valor (70% de 70; 70% de 100 ÷ 2)');
+  conf(/Férias · visitante R\$\s?31,50/.test(h) && /Férias · casal R\$\s?31,50 por pessoa/.test(h), 'instrutora vê quanto recebe em cada valor (v35: no máximo a avulsa normal, R$ 31,50)');
   const addVis = async (nome, preco, pago) => {
     await p.fill('#visNome', nome);
     await p.evaluate(([pr, pg]) => { [...document.querySelectorAll('.opt[data-grp="visPreco"]')].find(o => o.dataset.v === pr).click(); document.querySelector(`.opt[data-grp="visPago"][data-v="${pg}"]`).click(); }, [preco, pago]);
@@ -77,21 +77,21 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'};
   await p.evaluate(() => fecharFolha());
   /* receber depois: entra com o valor especial */
   await p.evaluate(s => ACT.avulsaReceber({v:s + '|Casal Paga Depois', x:'pix'}), sid);
-  conf(await p.evaluate(s => S.pagamentos.find(x => x.s === s && x.nome === 'Casal Paga Depois').valor, sid) === 100, '"Recebi" depois usa o valor especial (100)');
+  conf(await p.evaluate(s => { const g = S.pagamentos.find(x => x.s === s && x.nome === 'Casal Paga Depois'); return g.valor === 100 && g.n === 2; }, sid), '"Recebi" depois usa o valor especial (100) e guarda as 2 pessoas');
   await p.evaluate(s => ACT.avulsaReceber({v:s + '|Avulsa Normal Inventada', x:'pix'}), sid);
   conf(await p.evaluate(s => S.pagamentos.find(x => x.s === s && x.nome === 'Avulsa Normal Inventada').valor, sid) === 45, 'avulsa normal continua R$ 45');
 
-  /* 3) fechamento: presença vale 70% do que a pessoa pagou */
+  /* 3) fechamento: presença vale 70% do que a pessoa pagou, no máximo a avulsa normal (v35: férias e casal acima de R$ 45 por pessoa contam R$ 45) */
   const f = await p.evaluate(([s, i]) => { const fy = fechamentoYoga(S, '2026-12'), l = fy.linhas.find(x => x.id === (S.aulas[s].instr || i)); return {c:l.c.avulsa, aRec:l.aReceber, extra:l.avExtra, vazia:l.c.vazia, taxa:fy.taxas.avulsa, bruto:fy.bruto, outras:TIPOS_PRESENCA.filter(k => k !== 'avulsa').reduce((a, k) => a + (l.c[k] || 0) * fy.taxas[k], 0) + l.c.vazia * S.regras.aulaVazia}; }, [sid, instr]);
   /* 1 normal (45) + visitante (70) + casal (100, 2 pessoas) + casal paga depois (100, 2 pessoas) = 6 presenças */
-  const esperado = .7 * (45 + 70 + 100 + 100);
+  const esperado = .7 * (45 + 45 + 90 + 90);   /* v35: 70 → 45; casal 100 (50 por pessoa) → 2 × 45 */
   conf(f.c === 6, `fechamento conta 6 presenças avulsas (casal = 2): ${f.c}`);
-  conf(Math.abs((f.aRec - f.outras) - esperado) < .01, `instrutora recebe 70% do que pagaram: ${(f.aRec - f.outras).toFixed(2)} = ${esperado.toFixed(2)}`);
-  conf(Math.abs(f.bruto - (70 + 100 + 100 + 45)) < .01, `caixa da yoga soma o que entrou: ${f.bruto}`);
+  conf(Math.abs((f.aRec - f.outras) - esperado) < .01, `instrutora recebe 70% da avulsa normal por pessoa: ${(f.aRec - f.outras).toFixed(2)} = ${esperado.toFixed(2)}`);
+  conf(Math.abs(f.bruto - (45 + 90 + 90 + 45)) < .01, `conta das instrutoras soma até a avulsa normal por pessoa (o resto fica com o Espaço): ${f.bruto}`);
   /* instrutora: Meu mês */
   await p.evaluate(i => { UI.role = 'instrutor'; UI.who.instrutor = i; UI.meuMes = '2026-12'; ir('instrutor', NAV.instrutor.find(x => /mes|mês/i.test(x[0]) || /mes/i.test(x[1] || ''))?.[0] || 'meumes'); }, instr); await p.waitForTimeout(200);
   const meu = await p.evaluate(() => document.body.innerText);
-  conf(/presenças de alunos avulsos[\s\S]{0,80}conforme o valor que cada um pagou/.test(meu), 'Meu mês da instrutora explica o valor das avulsas');
+  conf(/presenças de alunos avulsos[\s\S]{0,80}cada uma vale R\$\s?31,50 · férias e pacote também/.test(meu), 'Meu mês da instrutora explica o valor das avulsas (v35)');
   await b.close();
   ok.forEach(t => console.log('ok  ', t)); falhas.forEach(t => console.log('FALHA', t)); erros.forEach(t => console.log('ERRO', t));
   console.log(`\n${ok.length} ok · ${falhas.length} falhas · ${erros.length} erros`);

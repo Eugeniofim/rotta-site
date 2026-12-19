@@ -1597,7 +1597,8 @@ function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.
 /* ---------- receitas por atividade no mês ---------- */
 function receitaMes(S, mes){
   const pct = S.regras.pct, linhas = [];
-  const add = (atv, bruto, fonte, instrs) => { if (bruto > 0 || fonte === 'planilha') linhas.push({atv, bruto:r2(bruto), pct:pct[atv] ?? .7, instr:r2(bruto*(pct[atv] ?? .7)), ea:r2(bruto*(1-(pct[atv] ?? .7))), fonte, instrs}); };
+  /* v35: fora = parte que é só do Espaço (o que a yoga de férias cobra acima da avulsa normal); mais = o que o Espaço paga além da % (aula vazia nas férias) */
+  const add = (atv, bruto, fonte, instrs, fora = 0, mais = 0) => { if (bruto > 0 || mais > 0 || fora < 0 || fonte === 'planilha'){ const pc = pct[atv] ?? .7, instr = r2((bruto - fora)*pc + mais); linhas.push({atv, bruto:r2(bruto), pct:pc, instr, ea:fora || mais ? r2(bruto - instr) : r2(bruto*(1-pc)), fonte, instrs, ...(fora ? {soEspaco:r2(fora)} : {}), ...(mais ? {vaziasFerias:r2(mais)} : {})}); } };
   const F = FECH_PLANILHA[mes];
   if (F){
     const P = ATIV; /* na planilha os % eram fixos: 70/30 e inglês 65/35 */
@@ -1610,11 +1611,13 @@ function receitaMes(S, mes){
   } else if (MENSAL_EXEMPLO[mes]){
     Object.entries(MENSAL_EXEMPLO[mes]).forEach(([k,v]) => ATIV[k] && add(k, v, 'exemplo'));
   } else {
-    const soma = {};
-    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDoPag(p); soma[k] = (soma[k] || 0) + p.valor; return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
+    const soma = {}, fora = {};
+    pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDoPag(p); soma[k] = (soma[k] || 0) + p.valor; if (k === 'yoga') fora.yoga = (fora.yoga || 0) + (+p.valor || 0) - (p.pk ? 0 : avContaYoga(S, p)); return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m) soma[m.atv] = (soma[m.atv]||0) + p.valor; });
     S.sessoes.filter(s => mesDe(s.d) === mes).forEach(s => soma[s.atv] = (soma[s.atv]||0) + s.valor);
     presencasPlataformaMes(S, mes).forEach(p => { const k = atvDaAula(p.s); soma[k] = (soma[k] || 0) + (S.regras.planos[p.t] || 0); });
-    Object.keys(ATIV).forEach(k => soma[k] && add(k, soma[k], 'app'));
+    const vzF = vaziasFeriasMes(S, mes), usoPk = usosPacoteYogaMes(S, mes);
+    if (usoPk) fora.yoga = (fora.yoga || 0) - usoPk;   /* aula de pacote usada no mês: entra na conta das instrutoras agora */
+    Object.keys(ATIV).forEach(k => (soma[k] || (k === 'yoga' && (vzF || usoPk))) && add(k, soma[k] || 0, 'app', undefined, fora[k] || 0, k === 'yoga' ? vzF : 0));
   }
   const tot = linhas.reduce((t,l) => ({bruto:t.bruto+l.bruto, ea:t.ea+l.ea, instr:t.instr+l.instr}), {bruto:0, ea:0, instr:0});
   const taxasCartao = !F && !MENSAL_EXEMPLO[mes] ? taxasCartaoMes(S, mes) : 0;   /* 100% do Espaço */
@@ -1640,30 +1643,48 @@ function balancoMes(S, mes){
    3) o excedente é dividido igualmente por aula dada e somado a cada instrutora
    4) somam-se 70% das particulares, gestantes e meditação */
 const TIPOS_PRESENCA = ['4x','3x','2x','1x','avulsa','wellhub','gogood'];
+/* v35 (áudio da Dessa, 18/12): na yoga, quem paga mais caro (férias, pacote de férias) não muda o que a instrutora recebe:
+   continua 70% da aula avulsa normal por pessoa (R$ 45 → R$ 31,50). O que passa disso fica com o Espaço,
+   que com essa sobra paga as aulas vazias das férias (Regras → Aula vazia do yoga → Férias e feriadões). */
+const avBaseYoga = S => +S.regras.planos.avulsa || 0;
+/* quanto de um pagamento avulso da yoga entra na conta das instrutoras: no máximo a avulsa normal por pessoa (pacote: por aula) */
+const pessoasDoPag = (S, p) => Math.max(1, +p.n || +((S.presencas || []).find(x => x.pg === p.id && !x.a) || {}).n || 1);   /* casal: 2 (o "Recebi" antigo não guardava; vem da presença) */
+const avContaYoga = (S, p) => Math.max(0, Math.min(+p.valor || 0, (p.pk ? Math.max(1, +p.aulas || 1) : pessoasDoPag(S, p)) * avBaseYoga(S)));
+/* aula de férias: o dia está num período especial (Agenda → Aulas especiais e férias) */
+const diaDeFerias = (S, d) => !!d && (Array.isArray(S.periodos) ? S.periodos : []).some(p => p && p.de && p.ate && p.de <= d && d <= p.ate);
+const vaziaFeriasValor = S => +S.regras.aulaVaziaFerias || +S.regras.aulaVazia || 0;
+const ehAulaYogaFeita = (S, au) => au.feita && !au.cancelada && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga';
+/* pacote de aulas da yoga entra na conta das instrutoras aula por aula, no mês em que a aula é usada (no máximo a avulsa normal);
+   o que não foi usado fica com o Espaço */
+const usosPacoteYogaMes = (S, mes) => S.presencas.filter(p => p.pkPg && !p.a && p.t === 'avulsa' && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes && ehAulaYogaFeita(S, S.aulas[p.s])).reduce((s, p) => s + Math.min(+p.valor || 0, avBaseYoga(S)), 0);
+/* quanto o Espaço paga no mês pelas aulas vazias das férias (fora dos 70%) */
+const vaziasFeriasMes = (S, mes) => FECH_PLANILHA[mes] ? 0 : Object.values(S.aulas).filter(au => mesDe(au.d) === mes && ehAulaYogaFeita(S, au) && au.vazia && diaDeFerias(S, au.d)).length * vaziaFeriasValor(S);
 function fechamentoYoga(S, mes){
   const F = FECH_PLANILHA[mes];
-  let bruto, aulaVazia, instrs = {}, extras = {}, fonte, taxas, taxaCartao = 0;
+  let bruto, aulaVazia, aulaVaziaF, instrs = {}, extras = {}, fonte, taxas, taxaCartao = 0, soEspaco = 0;
   const P = F ? Object.fromEntries(Object.entries(ATIV).map(([k,a]) => [k, a.repasse])) : S.regras.pct;   /* % da equipe */
   if (F){
-    fonte = 'planilha'; bruto = F.yogaBruto; aulaVazia = F.aulaVazia;
+    fonte = 'planilha'; bruto = F.yogaBruto; aulaVazia = aulaVaziaF = F.aulaVazia;
     taxas = taxasYoga(Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k,p]) => [k,p.preco])));
     Object.entries(F.instr).forEach(([id,v]) => instrs[id] = {aulas:v.aulas, c:{...v.c}});
     Object.entries(F.extras).forEach(([id,v]) => extras[id] = {...v});
   } else {
-    fonte = 'app'; aulaVazia = S.regras.aulaVazia; taxas = taxasYoga(S.regras.planos, P.yoga);
+    fonte = 'app'; aulaVazia = S.regras.aulaVazia; aulaVaziaF = vaziaFeriasValor(S); taxas = taxasYoga(S.regras.planos, P.yoga);
     bruto = 0;
     const extraAula = (sid, v) => { const k = atvDaAula(sid), who = quemDeuAula(S, sid); if (k === 'yoga') return false; if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + v; return true; };
     pagamentosDoMes(S, mes).forEach(p => { if (p.avulsa){ const k = atvDoPag(p);   /* v34: a avulsa vai para a atividade dela; aquarela, música e violão saem em repassesEquipe */
-        if (k === 'yoga') bruto += p.valor;
+        if (k === 'yoga'){ const c = p.pk ? 0 : avContaYoga(S, p); bruto += c; soEspaco += (+p.valor || 0) - c; }   /* v35: o que passa da avulsa normal fica com o Espaço; o pacote entra aula por aula (abaixo) */
         else if (EXTRAS_YOGA.includes(k)){ const who = p.instr || quemDeuAula(S, p.s); if (who) (extras[who] = extras[who] || {})[k] = (extras[who][k] || 0) + p.valor; }
         return; } const a = alunoPor(S,p.a); const m = a && a.mats.find(x => x.id === p.mat); if (m && m.atv === 'yoga'){ bruto += p.valor; taxaCartao += p.taxa || 0; } });
+    const usoPk = usosPacoteYogaMes(S, mes); bruto += usoPk; soEspaco -= usoPk;   /* v35: aula de pacote usada no mês */
     presencasPlataformaMes(S, mes).forEach(p => { const v = S.regras.planos[p.t] || 0; if (!extraAula(p.s, v)) bruto += v; });   /* o que o Wellhub e o GoGood pagam entra na conta da atividade da aula */
-    Object.values(S.aulas).filter(au => mesDe(au.d) === mes && au.feita && !au.cancelada && TURMA[au.turma] && TURMA[au.turma].atv === 'yoga').forEach(au => {
-      const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
-      I.aulas++;
-      if (au.vazia){ I.c.vazia++; return; }
-      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] === undefined) return;
-        if (p.t === 'avulsa' && p.valor > 0){ const n = Math.max(1, p.n || 1); I.c.avulsa += n; I.avExtra = (I.avExtra || 0) + P.yoga * p.valor - n * taxas.avulsa; return; }   /* v33: valor especial (férias, casal) */
+    Object.values(S.aulas).filter(au => mesDe(au.d) === mes && ehAulaYogaFeita(S, au)).forEach(au => {
+      const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, aulasF:0, c:{vazia:0,vaziaF:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
+      const fer = diaDeFerias(S, au.d);
+      I.aulas++; if (fer) I.aulasF++;
+      if (au.vazia){ if (fer) I.c.vaziaF++; else I.c.vazia++; return; }   /* v35: vazia nas férias vale o valor de férias e quem paga é o Espaço */
+      S.presencas.filter(p => p.s === au.id).forEach(p => { if (I.c[p.t] === undefined || p.t === 'vazia' || p.t === 'vaziaF') return;
+        if (p.t === 'avulsa' && p.valor > 0){ const n = Math.max(1, p.n || 1); I.c.avulsa += n; I.avExtra = (I.avExtra || 0) + P.yoga * Math.min(+p.valor, n * avBaseYoga(S)) - n * taxas.avulsa; return; }   /* v33: valor especial (casal paga menos) · v35: nunca mais que a avulsa normal (férias, pacote) */
         I.c[p.t]++; });
     });
     pagamentosDoMes(S, mes).forEach(p => {
@@ -1676,7 +1697,7 @@ function fechamentoYoga(S, mes){
   const pool = r2(bruto * P.yoga);
   const linhas = Object.entries(instrs).map(([id,I]) => {
     const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0) + (I.avExtra || 0);
-    return {id, nome:PESSOA[id].nome, aulas:I.aulas, c:I.c, aReceber, avExtra:I.avExtra || 0};
+    return {id, nome:PESSOA[id].nome, aulas:I.aulas, aulasF:I.aulasF || 0, c:I.c, aReceber, avExtra:I.avExtra || 0, vaziaFerias:(I.c.vaziaF || 0)*aulaVaziaF};
   });
   const somaAR = linhas.reduce((s,l) => s + l.aReceber, 0);
   const totalAulas = linhas.reduce((s,l) => s + l.aulas, 0);
@@ -1684,17 +1705,17 @@ function fechamentoYoga(S, mes){
   const porAula = totalAulas ? excedente / totalAulas : 0;
   linhas.forEach(l => {
     l.ajuste = porAula * l.aulas;
-    l.yoga = l.aReceber + l.ajuste;
-    l.piso = l.aulas * aulaVazia;
+    l.yoga = l.aReceber + l.ajuste + l.vaziaFerias;   /* v35: a vazia das férias fica fora da divisão (o Espaço paga) */
+    l.piso = (l.aulas - l.aulasF) * aulaVazia + l.aulasF * aulaVaziaF;
     l.yogaFinal = S.regras.piso ? Math.max(l.yoga, l.piso) : l.yoga;
     const ex = extras[l.id] || {};
     l.extras = {particular:(ex.particular||0)*P.particular, gestantes:(ex.gestantes||0)*P.gestantes, meditacao:(ex.meditacao||0)*P.meditacao};
     l.total = l.yogaFinal + l.extras.particular + l.extras.gestantes + l.extras.meditacao;
     if (F && F.conferido) l.conferido = F.conferido[l.id];
   });
-  Object.entries(extras).forEach(([id,ex]) => { if (PESSOA[id] && !linhas.find(l => l.id === id)){ const e = {particular:(ex.particular||0)*P.particular, gestantes:(ex.gestantes||0)*P.gestantes, meditacao:(ex.meditacao||0)*P.meditacao}; linhas.push({id, nome:PESSOA[id].nome, aulas:0, c:{vazia:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}, aReceber:0, ajuste:0, yoga:0, yogaFinal:0, piso:0, extras:e, total:e.particular+e.gestantes+e.meditacao}); }});
+  Object.entries(extras).forEach(([id,ex]) => { if (PESSOA[id] && !linhas.find(l => l.id === id)){ const e = {particular:(ex.particular||0)*P.particular, gestantes:(ex.gestantes||0)*P.gestantes, meditacao:(ex.meditacao||0)*P.meditacao}; linhas.push({id, nome:PESSOA[id].nome, aulas:0, aulasF:0, vaziaFerias:0, c:{vazia:0,vaziaF:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}, aReceber:0, ajuste:0, yoga:0, yogaFinal:0, piso:0, extras:e, total:e.particular+e.gestantes+e.meditacao}); }});
   linhas.sort((a,b) => b.total - a.total);
-  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, obsVazia: F && F.obsVazia, taxas, taxaCartao:r2(taxaCartao), linhas, somaAR, totalAulas, excedente, porAula};
+  return {mes, fonte, bruto, pool, pctYoga:P.yoga, aulaVazia, aulaVaziaF, vaziasFerias:linhas.reduce((s,l) => s + (l.vaziaFerias || 0), 0), soEspaco:r2(soEspaco), obsVazia: F && F.obsVazia, taxas, taxaCartao:r2(taxaCartao), linhas, somaAR, totalAulas, excedente, porAula};
 }
 /* quem dá a aula desta matrícula: o escolhido, o da turma ou o único da atividade */
 function responsavelMat(m){
@@ -2522,16 +2543,16 @@ function vFechamento(){
     <div class="card-h"><div><h3>Yoga — turmas · ${nomeMes(mes)}</h3><span class="sub">A regra da aba "Alunos / Instrutoras": paga por presença e divide a sobra (ou a falta) por aula dada.</span></div>
       ${confere ? `<span class="pill ok">${ic('check')}Confere com a planilha, centavo por centavo</span>` : fy.fonte==='app' ? `<span class="pill pri">${ic('refresh-cw')}Calculado da chamada${mes===MES_ATUAL?' · parcial':''}</span>` : ''}</div>
     <div class="grid g4" style="margin-bottom:14px">
-      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês${fy.taxaCartao > 0 ? ` · sem os ${brl(fy.taxaCartao)} de taxa do cartão` : ''}</span></div>
-      <div class="stat"><span class="k">${Math.round(fy.pctYoga*100)}% para as instrutoras</span><span class="v">${brl0(fy.pool)}</span><span class="d">${100-Math.round(fy.pctYoga*100)}% fica no Espaço</span></div>
+      <div class="stat"><span class="k">Mensalidades de yoga</span><span class="v">${brl0(fy.bruto)}</span><span class="d">recebidas no mês${fy.taxaCartao > 0 ? ` · sem os ${brl(fy.taxaCartao)} de taxa do cartão` : ''}${fy.soEspaco > .004 ? ` · sem ${brl(fy.soEspaco)} de férias e pacotes: o que passa da avulsa fica com o Espaço e o pacote entra aula por aula` : fy.soEspaco < -.004 ? ` · inclui ${brl(-fy.soEspaco)} de aulas de pacote pago antes` : ''}</span></div>
+      <div class="stat"><span class="k">${Math.round(fy.pctYoga*100)}% para as instrutoras</span><span class="v">${brl0(fy.pool)}</span><span class="d">${100-Math.round(fy.pctYoga*100)}% fica no Espaço${fy.vaziasFerias > .004 ? ` · + ${brl(fy.vaziasFerias)} de aulas vazias nas férias, pagas pelo Espaço` : ''}</span></div>
       <div class="stat"><span class="k">Soma por presença</span><span class="v">${brl0(fy.somaAR)}</span><span class="d">${fy.totalAulas} aulas dadas</span></div>
       <div class="stat"><span class="k">${fy.excedente>=0?'Sobra':'Falta'} por aula</span><span class="v" style="color:${fy.excedente>=0?'var(--ok)':'var(--bad)'}">${brl(fy.porAula)}</span><span class="d">excedente ${brl(fy.excedente)}</span></div>
     </div>
     <div class="tbl-w"><table class="tbl"><thead><tr><th>Instrutora</th><th>Aulas</th><th>Presenças</th><th>Por presença</th><th>Ajuste do mês</th><th title="70% de particular, gestantes e meditação">Extras</th><th>Total</th>${fy.fonte==='planilha'?'<th>Planilha</th>':''}</tr></thead><tbody>
-      ${fy.linhas.map(l => `<tr><td><b>${l.nome}</b></td><td>${l.aulas}</td><td>${['2x','1x','3x','4x','avulsa'].filter(k=>l.c[k]).map(k=>`${l.c[k]}×${k}`).join(' · ')}${l.c.vazia?` · ${l.c.vazia} vazia`:''}</td><td>${brl(l.aReceber)}</td><td class="${l.ajuste<0?'neg':'pos'}">${brl(l.ajuste)}</td><td>${brl(l.extras.particular+l.extras.gestantes+l.extras.meditacao)}</td><td><b>${brl(l.total)}</b></td>${fy.fonte==='planilha'?`<td>${l.conferido!==undefined?`${brl(l.conferido)} ${Math.abs(l.total-l.conferido)<.01?'✓':''}`:'—'}</td>`:''}</tr>`).join('')}
-      <tr class="tot"><td>Total</td><td>${fy.totalAulas}</td><td></td><td>${brl(fy.somaAR)}</td><td>${brl(fy.excedente)}</td><td>${brl(fy.linhas.reduce((s,l)=>s+l.extras.particular+l.extras.gestantes+l.extras.meditacao,0))}</td><td>${brl(fy.linhas.reduce((s,l)=>s+l.total,0))}</td>${fy.fonte==='planilha'?'<td></td>':''}</tr>
+      ${fy.linhas.map(l => `<tr><td><b>${l.nome}</b></td><td>${l.aulas}</td><td>${['2x','1x','3x','4x','avulsa'].filter(k=>l.c[k]).map(k=>`${l.c[k]}×${k}`).join(' · ')}${l.c.vazia?` · ${l.c.vazia} vazia`:''}${l.c.vaziaF?` · ${l.c.vaziaF} vazia nas férias`:''}</td><td>${brl(l.aReceber + (l.vaziaFerias || 0))}${l.vaziaFerias ? `<br><span class="tiny muted">${brl(l.vaziaFerias)} das vazias nas férias (Espaço)</span>` : ''}</td><td class="${l.ajuste<0?'neg':'pos'}">${brl(l.ajuste)}</td><td>${brl(l.extras.particular+l.extras.gestantes+l.extras.meditacao)}</td><td><b>${brl(l.total)}</b></td>${fy.fonte==='planilha'?`<td>${l.conferido!==undefined?`${brl(l.conferido)} ${Math.abs(l.total-l.conferido)<.01?'✓':''}`:'—'}</td>`:''}</tr>`).join('')}
+      <tr class="tot"><td>Total</td><td>${fy.totalAulas}</td><td></td><td>${brl(fy.somaAR + (fy.vaziasFerias || 0))}</td><td>${brl(fy.excedente)}</td><td>${brl(fy.linhas.reduce((s,l)=>s+l.extras.particular+l.extras.gestantes+l.extras.meditacao,0))}</td><td>${brl(fy.linhas.reduce((s,l)=>s+l.total,0))}</td>${fy.fonte==='planilha'?'<td></td>':''}</tr>
     </tbody></table></div>
-    <div class="row wrap small muted" style="margin-top:12px;gap:14px"><b style="color:var(--ink-2)">Cada presença vale:</b>${['4x','3x','2x','1x','avulsa'].map(k => `<span class="num">${k} = ${brl(t[k])}</span>`).join('')}<span class="num">aula vazia = ${brl(fy.aulaVazia)}${fy.obsVazia?` (${fy.obsVazia})`:''}</span><span>Extras = 70% de particular, gestantes e meditação</span></div>
+    <div class="row wrap small muted" style="margin-top:12px;gap:14px"><b style="color:var(--ink-2)">Cada presença vale:</b>${['4x','3x','2x','1x','avulsa'].map(k => `<span class="num">${k} = ${brl(t[k])}</span>`).join('')}<span class="num">aula vazia = ${brl(fy.aulaVazia)}${fy.obsVazia?` (${fy.obsVazia})`:''}</span>${fy.fonte === 'app' ? `<span class="num">vazia nas férias = ${brl(fy.aulaVaziaF)} (o Espaço paga)</span><span>Férias, pacote e visitante: a instrutora recebe a avulsa normal (${brl(t.avulsa)}); o que passar disso fica com o Espaço</span>` : ''}<span>Extras = 70% de particular, gestantes e meditação</span></div>
   </div>
   ${fy.fonte === 'app' && mes < MES_ATUAL ? ((S.fechados || {})[mes]
       ? `<div class="alert ok"><span class="ib">${ic('check')}</span><div><div class="t">${nomeMes(mes)} está fechado desde ${dataBR(S.fechados[mes])}</div><div class="s">Chamadas e pagamentos deste mês não mudam mais. Tudo o que foi feito fica registrado.</div></div></div>`
@@ -2555,7 +2576,7 @@ function vRegras(){
     <div class="card"><div class="card-h"><div><h3>Planos de yoga</h3><span class="sub">Mudou o preço, o valor de cada presença se ajusta sozinho</span></div></div>
       <div class="list">${Object.entries(PLANOS_YOGA).map(([k,p]) => `<div class="li"><div class="main-c"><span class="t">${p.nome}</span><span class="s">Cada presença vale <b class="num">${brl(t[k])}</b> para a instrutora${p.sem?` · ${Math.round(S.regras.pct.yoga*100)}% ÷ ${p.sem*4} aulas`:''}</span></div><div style="width:130px"><input class="inp num" style="height:42px;text-align:right" inputmode="decimal" id="pl-${k}" data-act-in="preco" data-v="${k}" value="${S.regras.planos[k].toFixed(2).replace('.',',')}" aria-label="Preço ${p.nome}"></div></div>`).join('')}</div>
       ${blocoValoresExtra()}
-      <div class="eyebrow" style="margin:16px 0 4px">Aula vazia do yoga</div><p class="small muted" style="margin:0 0 8px">Quanto a instrutora recebe quando ninguém vem.</p>
+      <div class="eyebrow" style="margin:16px 0 4px">Aula vazia do yoga</div><p class="small muted" style="margin:0 0 8px">Quanto a instrutora recebe quando ninguém vem. Nas férias (datas dos períodos especiais da Agenda), quem paga a aula vazia é o Espaço, com o que a aula de férias cobra a mais.</p>
       <div class="grid g2"><div class="field"><label for="rgVazia">Mês normal</label><input class="inp num" id="rgVazia" data-act-in="vazia" data-v="aulaVazia" value="${S.regras.aulaVazia.toFixed(2).replace('.',',')}"></div>
       <div class="field"><label for="rgVaziaF">Férias e feriadões</label><input class="inp num" id="rgVaziaF" data-act-in="vazia" data-v="aulaVaziaFerias" value="${S.regras.aulaVaziaFerias.toFixed(2).replace('.',',')}"></div></div></div>
     <div class="card"><div class="card-h"><div><h3>Yoga particular</h3><span class="sub">Valores 2026 · presencial ou online</span></div></div>
@@ -2853,8 +2874,9 @@ function vMeuMes(){
       <div class="row wrap" style="margin-bottom:14px">${pago ? `<span class="pill ok">${ic('check')}Pago em ${dataBR(pago.d)}</span>` : fy.fonte==='planilha' ? '<span class="pill neu">Fechado na planilha</span>' : `<span class="pill warn">${ic('clock')}A receber no dia 5</span>`}</div>
       ${ly && ly.aulas ? `<div class="eyebrow" style="margin-bottom:4px">Yoga em turma · ${ly.aulas} aulas dadas</div>
       <div class="list">
-        ${['2x','1x','3x','4x','avulsa','wellhub','gogood'].filter(k => ly.c[k]).map(k => `<div class="li"><div class="main-c"><span class="t">${ly.c[k]} presenças de alunos ${k==='avulsa'?'avulsos':ehPlataforma(k)?'do '+PLANOS_YOGA[k].plataforma:k}</span><span class="s">${k === 'avulsa' && ly.avExtra ? 'conforme o valor que cada um pagou' : `cada uma vale ${brl(fy.taxas[k])}`}</span></div><b class="num">${brl(ly.c[k]*fy.taxas[k] + (k === 'avulsa' ? ly.avExtra || 0 : 0))}</b></div>`).join('')}
+        ${['2x','1x','3x','4x','avulsa','wellhub','gogood'].filter(k => ly.c[k]).map(k => `<div class="li"><div class="main-c"><span class="t">${ly.c[k]} presenças de alunos ${k==='avulsa'?'avulsos':ehPlataforma(k)?'do '+PLANOS_YOGA[k].plataforma:k}</span><span class="s">${k === 'avulsa' && ly.avExtra ? `cada uma vale ${brl(fy.taxas[k])} · quem pagou menos (casal) vale proporcional` : `cada uma vale ${brl(fy.taxas[k])}`}${k === 'avulsa' ? ' · férias e pacote também' : ''}</span></div><b class="num">${brl(ly.c[k]*fy.taxas[k] + (k === 'avulsa' ? ly.avExtra || 0 : 0))}</b></div>`).join('')}
         ${ly.c.vazia ? `<div class="li"><div class="main-c"><span class="t">${ly.c.vazia} ${ly.c.vazia===1?'aula vazia':'aulas vazias'}</span><span class="s">ninguém veio · vale ${brl(fy.aulaVazia)}</span></div><b class="num">${brl(ly.c.vazia*fy.aulaVazia)}</b></div>` : ''}
+        ${ly.c.vaziaF ? `<div class="li"><div class="main-c"><span class="t">${ly.c.vaziaF} ${ly.c.vaziaF===1?'aula vazia':'aulas vazias'} nas férias</span><span class="s">ninguém veio · vale ${brl(fy.aulaVaziaF)} · o Espaço paga</span></div><b class="num">${brl(ly.vaziaFerias)}</b></div>` : ''}
         <div class="li"><div class="main-c"><span class="t">Ajuste do mês</span><span class="s">${fy.excedente>=0?'sobra':'falta'} de ${brl(Math.abs(fy.excedente))} ÷ ${fy.totalAulas} aulas = ${brl(fy.porAula)} por aula × ${ly.aulas}</span></div><b class="num" style="color:${ly.ajuste<0?'var(--bad)':'var(--ok)'}">${brl(ly.ajuste)}</b></div>
       </div>` : ''}
       ${r ? `<div class="eyebrow" style="margin:14px 0 4px">Total por atividade</div><div class="list">${r.itens.map(i => `<div class="li"><div class="main-c"><span class="t">${i.lab}</span></div><b class="num">${brl(i.v)}</b></div>`).join('')}</div>` : '<p class="muted">Sem repasse neste mês.</p>'}
@@ -2863,7 +2885,8 @@ function vMeuMes(){
       <div class="card"><div class="card-h"><h3>Como o valor é calculado</h3></div>
         ${PESSOA[pid].atvs.every(k => ['aquarela','musicalizacao','violao'].includes(k)) ? `<ol class="small" style="margin:0;padding-left:18px;display:grid;gap:8px;color:var(--ink-2)"><li>Cada aluno seu vale ${Math.round((S.regras.pct[PESSOA[pid].atvs[0]] ?? .7)*100)}% da mensalidade dele, no mês em que ele paga.</li></ol>` : `<ol class="small" style="margin:0;padding-left:18px;display:grid;gap:8px;color:var(--ink-2)">
           <li>Cada aluno presente vale ${Math.round(fy.pctYoga*100)}% do plano dele dividido pelas aulas do mês. Aluno 2x: ${brl(fy.taxas['2x'])} por presença.</li>
-          <li>Se ninguém vem, a aula vale ${brl(fy.aulaVazia)}.</li>
+          <li>Se ninguém vem, a aula vale ${brl(fy.aulaVazia)}${fy.fonte === 'app' && fy.aulaVaziaF !== fy.aulaVazia ? ` (nas férias, ${brl(fy.aulaVaziaF)}, pagos pelo Espaço)` : ''}.</li>
+          <li>Aluno avulso, de férias ou de pacote vale como aula avulsa: ${brl(fy.taxas.avulsa)}, mesmo quando pagou mais.</li>
           <li>No fim do mês, o app compara com ${Math.round(fy.pctYoga*100)}% das mensalidades de yoga. A sobra (ou a falta) é dividida igualmente por aula dada.</li>
           <li>Particulares, gestantes, meditação e outras atividades entram com a sua porcentagem.</li>
         </ol>`}</div>
@@ -2905,11 +2928,11 @@ function desenharChamada(){
   abrirFolha(`${folhaCab(`Chamada · ${nomeTurma(t)}`, `${DIAS_L[pd(d).getDay()]}, ${dataBR(d)} às ${tm.h} · ${tm.sala}${eraTxt(tm) ? ` (mudou: era ${eraTxt(tm)})` : ''}. Toque em quem veio.`)}
   <div class="stack">
     ${canc ? `<div class="alert pri"><span class="ib">${ic('calendar-x')}</span><div style="flex:1"><div class="t">Marcada como "não teve aula"</div><div class="s">${auC.cancPor ? `Por ${escapeH(auC.cancPor)}${auC.cancEm ? ' em ' + dataBR(auC.cancEm) : ''}. ` : ''}Não conta como aula dada nem como aula vazia. Se a aula aconteceu, é só fazer a chamada.</div></div><button class="btn sec sm" data-act="voltarAula" data-v="${sid}" data-x="chamada">${ic('undo-2','sm')}Desfazer</button></div>` : ''}
-    ${n === 0 ? `<button class="vazia-btn" data-act="salvarChamada" data-v="vazia"><span class="ico-b">${ic('circle-slash')}</span><span><b>Ninguém veio · aula vazia</b><small>${t.atv === 'yoga' ? `a aula aconteceu e vale ${brl(S.regras.aulaVazia)} para você` : part ? 'o aluno faltou sem avisar: a aula conta' : 'registra que a aula aconteceu sem ninguém'}</small></span></button>` : ''}
+    ${n === 0 ? `<button class="vazia-btn" data-act="salvarChamada" data-v="vazia"><span class="ico-b">${ic('circle-slash')}</span><span><b>Ninguém veio · aula vazia</b><small>${t.atv === 'yoga' ? `a aula aconteceu e vale ${brl(diaDeFerias(S, d) ? vaziaFeriasValor(S) : S.regras.aulaVazia)} para você` : part ? 'o aluno faltou sem avisar: a aula conta' : 'registra que a aula aconteceu sem ninguém'}</small></span></button>` : ''}
     ${n === 0 && !canc ? `<button class="vazia-btn nao-teve" data-act="naoTeveAula" data-v="${sid}"><span class="ico-b">${ic('calendar-x')}</span><span><b>Não teve aula</b><small>${part ? 'o aluno avisou antes: a aula não conta' : 'aula cancelada com aviso: não conta como aula dada nem como aula vazia'}</small></span></button>` : ''}
     <div class="rollgrid">${lista.map(a => `<button class="roll ${CHAMADA.presentes.has(a.id)?'on':''}" data-act="marcar" data-v="${a.id}" aria-pressed="${CHAMADA.presentes.has(a.id)}">${av(a.nome)}<span class="col" style="gap:0"><span class="nm">${escapeH(a.nome.split(' ').slice(0,2).join(' '))}</span><span class="pl">${plano(a)}</span>${disse(a)}</span><span class="ck">${ic('check')}</span></button>`).join('')}</div>
     ${outros.length ? `<details ${CHAMADA.extrasAberto ? 'open' : ''} ontoggle="CHAMADA.extrasAberto = this.open"><summary class="small strong" style="cursor:pointer;color:var(--pri)">Veio alguém de outra turma? (${outros.length})</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${outros.map(a => `<button class="chip" data-act="addExtra" data-v="${a.id}">${ic('plus','sm')}${escapeH(a.nome)}</button>`).join('')}</div></details>` : ''}
-    <div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}${vxDia.map(v => ` · ${escapeH(v.nome)} ${brl(pctA * v.valor / (v.pessoas || 1))}${v.pessoas > 1 ? ' por pessoa' : ''}`).join('')}${pkDia.map(p => ` · ${escapeH(p.nome)} ${brl(pctA * p.valor / p.aulas)} por aula`).join('')}</span>
+    <div class="visit-box"><div class="row" style="justify-content:space-between"><b>${ic('user-plus','sm')} Aula avulsa ou visitante</b><span class="tiny muted">quem não está na lista</span></div><span class="tiny muted">Você recebe: ${tipos.map(([k, l]) => `${l} ${brl(tx[k])}`).join(' · ')}${vxDia.map(v => ` · ${escapeH(v.nome)} ${brl(Math.min(pctA * v.valor / (v.pessoas || 1), tx.avulsa))}${v.pessoas > 1 ? ' por pessoa' : ''}`).join('')}${pkDia.map(p => ` · ${escapeH(p.nome)} ${brl(t.atv === 'yoga' ? Math.min(pctA * p.valor / p.aulas, tx.avulsa) : pctA * p.valor / p.aulas)} por aula`).join('')}</span>
       ${CHAMADA.visitantes.length ? `<div class="list">${CHAMADA.visitantes.map((v, i) => `<div class="li" style="padding:8px 4px">${av(v.nome)}<div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${visTxt(v)}</span></div><button class="iconbtn" data-act="visitDel" data-v="${i}" aria-label="Tirar ${escapeH(v.nome)}">${ic('x')}</button></div>`).join('')}</div>` : ''}
       ${balc.length || pacs.length ? `<div class="field" style="margin:0"><label>Já pagou no balcão ou tem pacote? Toque para pôr na chamada</label><div class="chips" style="flex-wrap:wrap">${balc.map(p => `<button class="chip" data-act="visitBalcao" data-v="${p.id}">${ic('plus','sm')}${escapeH(p.nome)} · ${tipoAvTxt(p.tipo).toLowerCase()} ${brl(p.valor)}</button>`).join('')}${pacs.map(x => `<button class="chip" data-act="visitPacote" data-v="${x.p.id}">${ic('ticket','sm')}${escapeH(x.p.nome)} · ${escapeH(x.p.pkNome || 'pacote')} (${x.usadas} de ${x.p.aulas} usadas)</button>`).join('')}</div></div>` : ''}
       <div class="grid g2"><div class="field" style="margin:0"><label for="visNome">Nome</label><input class="inp" id="visNome" placeholder="Ex.: Joana Lima" autocomplete="off"></div>
@@ -3797,12 +3820,12 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
     let c0 = 5, y = 2;
     M.put(y++, c0, 'FECHAMENTO YOGA', 8); M.junta(y - 1, c0, c0 + 6);
     M.put(y++, c0, 'ALUNOS / INSTRUTORAS', 7);
-    const tipos = [['vazia', 'AULA VAZIA'], ['4x', 'Alunos 4x'], ['3x', 'Alunos 3x'], ['2x', 'Alunos 2x'], ['1x', 'Alunos 1x'], ['avulsa', 'Aula Avulsa']];
+    const tipos = [['vazia', 'AULA VAZIA'], ...(fy.vaziasFerias ? [['vaziaF', 'VAZIA FÉRIAS (EA)']] : []), ['4x', 'Alunos 4x'], ['3x', 'Alunos 3x'], ['2x', 'Alunos 2x'], ['1x', 'Alunos 1x'], ['avulsa', 'Aula Avulsa']];
     M.linha(y++, c0, ['', ...tipos.map(t => t[1])], 1);
     const taxas = FECH_PLANILHA[mes] ? taxasYoga(Object.fromEntries(Object.entries(PLANOS_YOGA).map(([k, p]) => [k, p.preco]))) : taxasYoga(S.regras.planos, S.regras.pct.yoga);
     const vazia = FECH_PLANILHA[mes] ? FECH_PLANILHA[mes].aulaVazia : S.regras.aulaVazia;
     const linhaValor = y;
-    M.put(y, c0, 'VALOR POR AULA', 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, k === 'vazia' ? vazia : taxas[k], 2)); y++;
+    M.put(y, c0, 'VALOR POR AULA', 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, k === 'vazia' ? vazia : k === 'vaziaF' ? fy.aulaVaziaF : taxas[k], 2)); y++;
     const iniI = y;
     fy.linhas.forEach(l => { M.put(y, c0, l.nome, 7); tipos.forEach(([k], i) => M.put(y, c0 + 1 + i, l.c[k] || 0, 10)); y++; });
     y++;
@@ -6492,7 +6515,8 @@ function cardPedidosAdmin(){
 /* ---------- v33: mais valores do yoga (pedido da Dessa: férias, visitante, casal) ----------
    Ficam em S.regras.avulsasExtra = [{id, nome, valor, pessoas, de, ate}].
    Aparecem na chamada da yoga (no período, se tiver) para a instrutora escolher quanto o visitante pagou.
-   No fechamento, a presença vale a % da equipe sobre o que a pessoa pagou (casal: dividido por 2). */
+   No fechamento, a presença vale a % da equipe sobre o que a pessoa pagou (casal: dividido por 2),
+   mas nunca mais que a avulsa normal: v35, nas férias a instrutora segue com 70% de R$ 45 e a sobra fica com o Espaço. */
 const valoresExtra = () => (S.regras && S.regras.avulsasExtra) || [];
 const valorExtraVale = (v, dia) => (!v.de || dia >= v.de) && (!v.ate || dia <= v.ate);
 const valoresDoDia = (atv, dia) => atv === 'yoga' ? valoresExtra().filter(v => valorExtraVale(v, dia)) : [];
@@ -6505,7 +6529,7 @@ const valorDaAvulsa = (p, sid) => p && p.valor > 0 ? +p.valor : valorAvulsa(atvD
 function blocoValoresExtra(){
   const vs = valoresExtra();
   return `<div class="eyebrow" style="margin:16px 0 4px">Mais valores · aula avulsa e visitante</div>
-    <p class="small muted" style="margin:0 0 8px">Férias, casal, visitante… A instrutora escolhe o valor na chamada, quando marca quem veio de fora.</p>
+    <p class="small muted" style="margin:0 0 8px">Férias, casal, visitante… A instrutora escolhe o valor na chamada, quando marca quem veio de fora. Ela recebe no máximo a avulsa normal (${brl((S.regras.pct.yoga ?? .7) * S.regras.planos.avulsa)}): o que a pessoa pagar a mais fica com o Espaço.</p>
     <div class="list">${vs.map(v => `<div class="li tap" data-act="valorExtra" data-v="${v.id}" role="button" tabindex="0"><span class="ico-b" style="color:${ATIV.yoga.hex}">${ic('ticket')}</span><div class="main-c"><span class="t">${escapeH(v.nome)}</span><span class="s">${valorExtraTxt(v)} · ${periodoTxt(v)}${v.ate && v.ate < HOJE_ISO ? ' · <b>já passou</b>' : ''}</span></div>${ic('pencil','sm')}</div>`).join('')}</div>
     <button class="btn sec sm" data-act="valorExtra" style="margin-top:8px">${ic('plus','sm')}Incluir valor</button>`;
 }
@@ -6540,6 +6564,7 @@ const ACT_V33 = {
    No balcão: sem ficha e sem matrícula. Não vira aluno, não cria mensalidade nem aviso de cobrança.
    Vira um pagamento {avulsa, balcao, atv, instr, tipo, …}; com a aula escolhida, a pessoa já aparece na chamada daquela aula.
    A professora recebe a % dela sobre o que a pessoa pagou (yoga: na presença; as outras atividades: no repasse do mês).
+   v35: na yoga, nunca mais que a avulsa normal (férias e pacote de férias: 70% de R$ 45; a sobra fica com o Espaço).
    Pacote por número de aulas (ex.: 5 aulas de férias): o pagamento guarda {pk, aulas}; cada aula usada é uma presença com pkPg. */
 
 const TIPOS_AV = [['avulsa', 'Aula avulsa'], ['experimental', 'Experimental'], ['visita', 'Visita']];
@@ -7109,7 +7134,7 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)]; pr.pg = 'pg' + novoId(); S.pagamentos.push({id:pr.pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)]; pr.pg = 'pg' + novoId(); S.pagamentos.push({id:pr.pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, ...(pr.n > 1 ? {n:pr.n} : {}), d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -7283,7 +7308,7 @@ const ACT = {
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
     au.feita = true; au.vazia = d.v === 'vazia' || n === 0; delete au.cancelada; delete au.cancPor; delete au.cancEm;   /* a aula aconteceu: sai o "não teve aula" */
     salvar(); fecharFolha(); reRender();
-    avisar(au.vazia ? `Aula vazia registrada · vale ${brl(S.regras.aulaVazia)}` : `Chamada salva: ${n} ${n===1?'presente':'presentes'}`);
+    avisar(au.vazia ? (TURMA[au.turma] && TURMA[au.turma].atv === 'yoga' ? `Aula vazia registrada · vale ${brl(diaDeFerias(S, au.d) ? vaziaFeriasValor(S) : S.regras.aulaVazia)}` : 'Aula vazia registrada') : `Chamada salva: ${n} ${n===1?'presente':'presentes'}`);
   },
   minhaTurma:(d) => folhaMinhaTurma(d.v),
   /* "não teve aula" (pela chamada) e "não vai ter" (pela agenda): a aula sai das contas */
