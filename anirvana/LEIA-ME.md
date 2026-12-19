@@ -509,3 +509,18 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 **Testes (dados inventados):**
 - `fonte/teste-repasse-ferias-v35.js` (30): visitante de férias, pacote de 5 e de 10 aulas, aula do pacote no dia seguinte, casal mais barato, vazia nas férias (R$ 25, sobra do mês igual), vazia fora das férias (R$ 10), balanço igual ao fechamento, telas e planilha do backup.
 - Ajustados à regra nova: `teste-valores-v33.js` e `teste-avulsa-pacote-v34.js`.
+
+## v36 — conserto urgente: tela vazia depois de "Atualizar"
+
+**O que aconteceu (19/12):** depois da atualização, a administração e as professoras viam só a tela creme, vazia. Os dados estavam todos na nuvem, sem perda.
+
+**Causa:** uma aula teve o horário mudado pelo lápis da Agenda e, depois, recebeu a chamada. O lápis grava a aula **sem** `instr` quando a professora é a de sempre. A chamada só gravava `instr` quando criava a aula, e essa aula já existia. O repasse da yoga (`fechamentoYoga`) procurava o nome de uma professora que não existia e travava. Como `render()` não tinha `catch`, a tela inteira ficava vazia. O Histórico do aluno daquela aula e a planilha de backup também travavam.
+
+**O que mudou:**
+- `engine.js`: `quemFez(S, au)` diz quem deu a aula gravada. Primeiro vale quem a chamada gravou, depois quem cobriu (troca aceita), depois a professora da grade. `nomeQuem(id)` sempre devolve um nome. O repasse da yoga e a lista de chamadas feitas usam essas funções.
+- `main.js`: a chamada passa a gravar quem deu a aula também quando a aula já existia (mudada no lápis).
+- `main.js`: se uma tela quebrar, o app mostra "Esta tela não abriu · Seus dados estão salvos", com "Voltar ao início" e "Recarregar". Nunca mais fica tudo vazio. O erro fica anotado no aparelho (`localStorage.anirvana_erro`) para conferir depois.
+- `ui-aluno.js` (Histórico) e `backup.js` (aba Presenças) usam `quemFez`/`nomeQuem`.
+- Os dados de produção não foram mexidos: o app passou a ler direito a aula que já estava gravada.
+
+**Testes:** `teste-sem-professora-v36.js`, com dados inventados (17/17). Ele reproduz o caso: lápis → chamada → todas as telas de administração, professora e aluno, mais o fechamento, o backup e o aviso de erro. Na v35 o mesmo teste trava, e na v36 passa.

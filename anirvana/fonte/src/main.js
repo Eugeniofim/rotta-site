@@ -249,9 +249,24 @@ function render(){
   const y = scrollY, lados = guardarLados();
   let _r;
   try { _r = render2(root, y); devolverLados(lados); }
+  catch (e){ telaDeErro(root, e); }   /* v36: uma tela com erro mostra um aviso com saída, nunca a tela vazia */
   finally { _desenhando = false; }
   if (_deNovo){ _deNovo = false; setTimeout(() => { const yy = scrollY; render(); scrollTo({top:yy}); }, 0); }
   return _r;
+}
+/* v36: se uma tela quebrar (um dado fora do esperado), o app avisa e oferece saída em vez de ficar vazio */
+const ABA_INICIAL = {admin:'inicio', instrutor:'hoje', aluno:'inicio'};
+function telaDeErro(root, e){
+  try { console.error(e); localStorage.setItem('anirvana_erro', JSON.stringify({em:new Date().toISOString(), v:typeof VERSAO !== 'undefined' ? VERSAO : '', papel:UI.role || '', aba:(UI.tab || {})[UI.role] || '', msg:String((e && e.message) || e).slice(0, 300)})); } catch (_){}
+  const noInicio = !UI.role || (UI.tab || {})[UI.role] === ABA_INICIAL[UI.role];
+  try {
+    root.innerHTML = `<div class="door"><div class="door-in"><div class="stack" style="justify-items:center;text-align:center;max-width:440px;margin:0 auto">
+      <img src="${LOGO_MARK}" alt="" style="width:76px;height:auto">
+      <h2 style="font-size:24px">Esta tela não abriu</h2>
+      <p class="muted">Seus dados estão salvos. ${noInicio ? 'Toque em Recarregar. Se continuar, avise o Espaço.' : 'Volte ao início ou toque em Recarregar.'}</p>
+      <div class="row wrap" style="justify-content:center">${noInicio ? '' : `<button class="btn pri" data-act="erroInicio">${ic('house','sm')}Voltar ao início</button>`}<button class="btn ${noInicio ? 'pri' : 'ghost'}" data-act="erroRecarregar">${ic('refresh-cw','sm')}Recarregar</button></div>
+    </div></div></div>`;
+  } catch (_){ root.innerHTML = '<div style="padding:40px 20px;text-align:center;font:16px system-ui">Esta tela não abriu. Seus dados estão salvos.<br><br><button onclick="location.reload()" style="font-size:16px;padding:10px 18px">Recarregar</button></div>'; }
 }
 function render2(root, y){
   if (VALENDO){
@@ -338,6 +353,8 @@ const ACT = {
   nuvemInfo:() => folhaNuvem(),
   nuvemAgora:async () => { fecharFolha(); try { await enviarFila(); await puxar(); avisar(Object.keys(FILA).length ? 'Ainda subindo…' : 'Tudo em dia com a nuvem', 'cloud'); } catch(e){ avisar('Sem conexão agora. Os dados sobem quando a internet voltar.', 'cloud-off'); } },
   sairAparelho:async () => { fecharFolha(); await sairDaNuvem(); UI.pilha = []; UI.role = null; history.replaceState(null, '', location.pathname); render(); scrollTo({top:0}); avisar('Você saiu deste aparelho', 'log-out'); },
+  erroInicio:() => { if (UI.role) UI.tab[UI.role] = ABA_INICIAL[UI.role]; UI.pilha = []; fecharFolha(); render(); scrollTo({top:0}); },
+  erroRecarregar:() => location.reload(),
   tentarDeNovo:() => { estadoNuvem('buscando'); render(); if (EM_DIA) puxar().then(reRender).catch(reRender); else sincronizarAoAbrir().then(reRender); },
   entrarAluno:(d) => { if (VALENDO && nuvemLigada()) entrarPainelNuvem('aluno', d.who); else ACT.entrar({v:'aluno', who:d.who}); },
   editarTurma:(d) => folhaTurma(d.v || null),
@@ -496,6 +513,7 @@ const ACT = {
     pagamentosDaChamada(sid, dia, t, instr);
     CHAMADA.visitantes.forEach(v => { const {pkCompra, ...w} = v, tv = w.t || 'avulsa'; if (tv !== 'avulsa'){ delete w.pr; delete w.prNome; delete w.valor; delete w.n; delete w.pago; delete w.pg; delete w.pkPg; } S.presencas.push({s:sid, a:null, ...w, nome:w.nome || 'Visitante', t:tv}); });
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr, sub:instr !== t.instr});
+    if (!au.instr && instr){ au.instr = instr; au.sub = instr !== t.instr; }   /* v36: a aula mudada no lápis já existia sem quem deu */
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
     au.feita = true; au.vazia = d.v === 'vazia' || n === 0; delete au.cancelada; delete au.cancPor; delete au.cancEm;   /* a aula aconteceu: sai o "não teve aula" */
     salvar(); fecharFolha(); reRender();

@@ -339,6 +339,10 @@ const atvDaAula = sid => { const a = atvDoSid(sid); return a === 'gestantes' || 
 const atvDoPag = p => p && p.atv && ATIV[p.atv] ? p.atv : atvDaAula(p && p.s);
 const EXTRAS_YOGA = ['particular', 'gestantes', 'meditacao'];
 const quemDeuAula = (S, sid) => (S.aulas[sid] && S.aulas[sid].instr) || (TURMA[String(sid || '').slice(11)] || {}).instr;
+/* v36: quem deu a aula gravada. O lápis da agenda grava a aula SEM "instr" quando a professora é a de sempre;
+   então vale quem cobre (troca aceita) ou a da grade. Nome sempre com reserva, para nenhuma tela quebrar. */
+const quemFez = (S, au) => !au ? undefined : au.instr || (aulaComMudanca(S, au.id) || {}).quem || (TURMA[au.turma] || {}).instr;
+const nomeQuem = id => (PESSOA[id] || {}).nome || '—';
 const presencasPlataformaMes = (S, mes) => S.presencas.filter(p => ehPlataforma(p.t) && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes);
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
@@ -471,7 +475,7 @@ function chamadasPorFazer(S, pid){
 function aulasDoMesAteHoje(S, mes){
   const out = [], ini = mes + '-01' < CHAMADA_DESDE ? CHAMADA_DESDE : mes + '-01', fim = fimDoMes(mes) < HOJE_ISO ? fimDoMes(mes) : HOJE_ISO;
   for (let d = pd(ini); iso(d) <= fim; d = addD(d, 1)){ const di = iso(d); aulasDoDia(S, di).forEach(x => { if (pedeChamada(x.t) && jaComecou(x.t, di)) out.push(x); }); }
-  Object.values(S.aulas).forEach(au => { if ((au.feita || au.cancelada) && mesDe(au.d) === mes && TURMA[au.turma] && !out.some(x => x.sid === au.id)) out.push({t:TURMA[au.turma], d:au.d, sid:au.id, au, quem:au.instr || TURMA[au.turma].instr, sub:!!au.sub, cancelada:!!au.cancelada}); });
+  Object.values(S.aulas).forEach(au => { if ((au.feita || au.cancelada) && mesDe(au.d) === mes && TURMA[au.turma] && !out.some(x => x.sid === au.id)) out.push({t:TURMA[au.turma], d:au.d, sid:au.id, au, quem:quemFez(S, au), sub:!!au.sub, cancelada:!!au.cancelada}); });
   return out.sort((a, b) => (a.d + a.t.h).localeCompare(b.d + b.t.h));
 }
 function matriculadosNaTurma(S, tid){ return S.alunos.filter(a => !saiu(a) && a.mats.some(m => turmasDaMat(m).includes(tid) && m.status === 'ativo')); }
@@ -561,7 +565,8 @@ function fechamentoYoga(S, mes){
     const usoPk = usosPacoteYogaMes(S, mes); bruto += usoPk; soEspaco -= usoPk;   /* v35: aula de pacote usada no mês */
     presencasPlataformaMes(S, mes).forEach(p => { const v = S.regras.planos[p.t] || 0; if (!extraAula(p.s, v)) bruto += v; });   /* o que o Wellhub e o GoGood pagam entra na conta da atividade da aula */
     Object.values(S.aulas).filter(au => mesDe(au.d) === mes && ehAulaYogaFeita(S, au)).forEach(au => {
-      const I = instrs[au.instr] = instrs[au.instr] || {aulas:0, aulasF:0, c:{vazia:0,vaziaF:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
+      const who = quemFez(S, au); if (!who) return;   /* v36: aula mudada no lápis fica sem "instr" */
+      const I = instrs[who] = instrs[who] || {aulas:0, aulasF:0, c:{vazia:0,vaziaF:0,'4x':0,'3x':0,'2x':0,'1x':0,avulsa:0,wellhub:0,gogood:0}};
       const fer = diaDeFerias(S, au.d);
       I.aulas++; if (fer) I.aulasF++;
       if (au.vazia){ if (fer) I.c.vaziaF++; else I.c.vazia++; return; }   /* v35: vazia nas férias vale o valor de férias e quem paga é o Espaço */
@@ -579,7 +584,7 @@ function fechamentoYoga(S, mes){
   const pool = r2(bruto * P.yoga);
   const linhas = Object.entries(instrs).map(([id,I]) => {
     const aReceber = I.c.vazia*aulaVazia + TIPOS_PRESENCA.reduce((s,k) => s + (I.c[k] || 0)*taxas[k], 0) + (I.avExtra || 0);
-    return {id, nome:PESSOA[id].nome, aulas:I.aulas, aulasF:I.aulasF || 0, c:I.c, aReceber, avExtra:I.avExtra || 0, vaziaFerias:(I.c.vaziaF || 0)*aulaVaziaF};
+    return {id, nome:nomeQuem(id), aulas:I.aulas, aulasF:I.aulasF || 0, c:I.c, aReceber, avExtra:I.avExtra || 0, vaziaFerias:(I.c.vaziaF || 0)*aulaVaziaF};
   });
   const somaAR = linhas.reduce((s,l) => s + l.aReceber, 0);
   const totalAulas = linhas.reduce((s,l) => s + l.aulas, 0);

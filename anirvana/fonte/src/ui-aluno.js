@@ -198,7 +198,7 @@ function vAlunoHist(){
   });
   return `<div class="pagehead"><div><h1>Histórico</h1><p>Cada quadradinho verde é um dia em que você praticou.</p></div></div>
   <div class="card pad-lg"><div class="card-h"><h3>Últimas 13 semanas</h3><span class="sub">${pres.length} aulas</span></div><div class="cal">${cal}</div></div>
-  <div class="card"><div class="card-h"><h3>Aulas feitas</h3></div><div class="list">${pres.slice(0,20).map(p => { const t = TURMA[p.aula.turma]; return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${DIAS[pd(p.aula.d).getDay()]} ${dataBR(p.aula.d)}</span><span class="s">${PESSOA[p.aula.instr].nome} · ${t.h}</span></div></div>`; }).join('')}</div></div>`;
+  <div class="card"><div class="card-h"><h3>Aulas feitas</h3></div><div class="list">${pres.slice(0,20).map(p => { const t = TURMA[p.aula.turma]; return `<div class="li"><span class="ico-b" style="color:${ATIV[t.atv].hex}">${ic(ATIV[t.atv].icon)}</span><div class="main-c"><span class="t">${nomeTurma(t)} · ${DIAS[pd(p.aula.d).getDay()]} ${dataBR(p.aula.d)}</span><span class="s">${nomeQuem(quemFez(S, p.aula))} · ${t.h}</span></div></div>`; }).join('')}</div></div>`;
 }
 
 /* ---------- folhas de pagamento ---------- */

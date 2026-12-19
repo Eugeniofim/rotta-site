@@ -292,9 +292,9 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
   const PR = XLS.aba('Presenças', {cor:COR.cad, larguras:[12, 8, 26, 16, 24, 12], congela:1});
   PR.linha(0, 0, ['Data', 'Hora', 'Turma', 'Quem deu', 'Aluno', 'Tipo'], 1);
   let pr = 1;
-  Object.values(S.aulas).filter(a => a.feita).sort((a, b) => a.id < b.id ? -1 : 1).forEach(au => { const t = TURMA[au.turma], ps = S.presencas.filter(p => p.s === au.id);
-    if (au.vazia || !ps.length) PR.linha(pr++, 0, [{d:au.d}, t.h, nomeTurma(t), PESSOA[au.instr].nome, 'aula vazia', ''], [4, 0, 0, 0, 9, 0]);
-    ps.forEach(p => PR.linha(pr++, 0, [{d:au.d}, t.h, nomeTurma(t), PESSOA[au.instr].nome, p.a ? alunoPor(S, p.a)?.nome || '—' : (p.nome || 'Visitante'), p.t], [4, 0, 0, 0, 0, 0])); });
+  Object.values(S.aulas).filter(a => a.feita && TURMA[a.turma]).sort((a, b) => a.id < b.id ? -1 : 1).forEach(au => { const t = TURMA[au.turma], ps = S.presencas.filter(p => p.s === au.id), quemNm = nomeQuem(quemFez(S, au));
+    if (au.vazia || !ps.length) PR.linha(pr++, 0, [{d:au.d}, t.h, nomeTurma(t), quemNm, 'aula vazia', ''], [4, 0, 0, 0, 9, 0]);
+    ps.forEach(p => PR.linha(pr++, 0, [{d:au.d}, t.h, nomeTurma(t), quemNm, p.a ? alunoPor(S, p.a)?.nome || '—' : (p.nome || 'Visitante'), p.t], [4, 0, 0, 0, 0, 0])); });
   abas.push(PR);
   const EQ = XLS.aba('Equipe', {cor:COR.cad, larguras:[16, ...meses.map(() => 13), 14]});
   EQ.put(0, 0, 'Repasse de cada pessoa por mês', 3);
