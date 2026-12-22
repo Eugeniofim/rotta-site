@@ -340,7 +340,7 @@ body{font-weight:200;font-size:1.1875rem}
 .roteiros-intro{max-width:min(100%,900px);margin:0 auto clamp(44px,6vw,88px);text-align:center}
 .roteiros-intro .lead{font-size:clamp(1.35rem,2.25vw,2rem);line-height:1.45;margin:0;max-width:none;text-wrap:balance}
 /* os dois mapinhas na página inicial: cada sobrevoo um pouco mais curto */
-.pg-index .rota-live .rota-stage{height:470vh}
+.pg-index .rota-live .rota-stage{height:580vh}
 .pg-index .rota-inv.rota-live .rota-stage{height:400vh}
 .pg-floresta-negra .rota-cta{display:none}
 /* galeria com 24 fotos (entraram as da Floresta Negra): mais rolagem para o giro não ficar corrido */
@@ -507,3 +507,16 @@ a.dep:hover .dep-cta{background:var(--bordo);border-color:var(--bordo);color:var
   .ft-base p{flex:1 1 100%}
   .ft-base .ft-painel,.ft-base .ft-lang{flex:0 0 auto}
 }
+
+/* ============ 22/12/2026 — pedidos da Melissa (WhatsApp 05h50–06h56) ============ */
+/* faixa de nomes dos mapas: setas entre as cidades (ordem do percurso) e um losango onde o percurso acaba e recomeça */
+.mq-in .mq-seta{width:.46em;height:.14em;flex:none;color:var(--gold);opacity:.85;overflow:visible}
+.mq-in .mq-fim{width:.2em;height:.2em;border-radius:0;transform:rotate(45deg);opacity:.9;margin-inline:.3em}
+.mq-in .mq-nome{color:rgba(232,207,169,.34);-webkit-text-stroke:0}
+/* Roteiros: o texto de entrada ficou mais longo */
+.roteiros-intro{max-width:min(100%,1040px)}
+.roteiros-intro .lead{font-size:clamp(1.18rem,1.65vw,1.5rem);line-height:1.58;text-wrap:pretty}
+/* 5º tópico (largo) com texto longo: título e texto alinhados pelo alto */
+.exp-4 .exp-wide{align-items:start}
+/* mapa 3D: sete nomes na vista do alto, um pouco menores para não encostarem */
+.rota.is-over .gl-label b{font-size:clamp(1rem,1.35vw,1.4rem)}

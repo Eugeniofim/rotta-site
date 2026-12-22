@@ -235,9 +235,12 @@ export function mount(o) {
     g.scale.setScalar(0.001); g.rotation.order = 'YXZ'; scene.add(g);
     cards.push({ g, tIn, s: 0, base: g.position.y, ph: Math.random() * 6.28 });
   }
+  const rotaLen = curve.getLength();
   stopsW.forEach((p, i) => {
     const t = stopT[i], side = sideOf(t); curve.getTangentAt(Math.min(Math.max(t, 0.002), 0.998), T); T.y = 0; T.normalize();
-    const pos = p.clone().addScaledVector(side, (mobile ? 3.0 : 4.9) * MX).addScaledVector(T, mobile ? 8.5 : 8);
+    // quando a parada seguinte está logo ali (Bergheim → Ribeauvillé), o cartão fica antes da vila, para não cair em cima do nome da seguinte
+    const perto = i < stopsW.length - 1 && (stopT[i + 1] - t) * rotaLen < 12;
+    const pos = p.clone().addScaledVector(side, (mobile ? 3.0 : 4.9) * MX).addScaledVector(T, perto ? -2.5 : (mobile ? 8.5 : 8));
     if (o.photos[i]) card(pos, o.photos[i], t - 0.15);
   });
   sides.forEach((sd, i) => { const u = o.photos[stopsW.length + i]; if (u) card(sd.pos.clone().add(new THREE.Vector3(2.6 * MX, 0, 1.8)), u, 2); });
