@@ -90,7 +90,7 @@ const av = (nome, cls='') => `<span class="av ${cls}" style="--c:${corDe(nome)}"
 /* pedidos de troca que esta pessoa pode aceitar */
 function pedidosPara(pid){
   const p = PESSOA[pid];
-  return S.subs.filter(s => s.status === 'aberto' && s.de !== pid && p.atvs.includes(TURMA[s.turma].atv)
+  return S.subs.filter(s => s.status === 'aberto' && s.de !== pid && TURMA[s.turma] && p.atvs.includes(TURMA[s.turma].atv)
     && (!s.pedidoPara || s.pedidoPara === pid) && !(s.recusas || []).includes(pid));
 }
 /* matrículas que o instrutor pode ver: turma da atividade dele, ou particular que o escolheu */

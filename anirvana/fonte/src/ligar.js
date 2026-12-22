@@ -37,7 +37,7 @@ function whatsHoje(){
     ativos.forEach(a => matsAt(a).forEach(m => {
       if (ehPlataforma(m.plano) || r.fora.includes(m.atv) || Math.min(+m.venc || 10, 28) !== alvo.getDate()) return;
       if (S.pagamentos.some(p => p.mat === m.id && cobre(p, mes))) return;
-      if ((S.avisosPag || []).some(x => x.mat === m.id && x.mes === mes && x.estado === 'aguardando')) return;   /* avisou que pagou: não cobra */
+      if ((S.avisosPag || []).some(x => x.mat === m.id && x.mes === mes && avisoAberto(S, x))) return;   /* avisou que pagou: não cobra */
       const vm = +valorMat(S, m) || 0, mod = vm > 0 ? r.modelo : String(r.modelo).replace(/\s*\(\{valor\}\)/g, '').replace(/\s*\{valor\}/g, '');   /* sem valor na ficha: não manda "R$ NaN" */
       add(r, a, zapPreencher(mod, {nome:primeiroNome(a.nome), atividade:atvCurto(m.atv), valor:brl(vm), vencimento:dataBR(iso(alvo)), mes:nomeMes(mes).toLowerCase()}), ':' + m.id);
     }));

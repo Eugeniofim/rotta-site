@@ -21,7 +21,7 @@ function proximasAulas(a, n=6){
     const d = addD(HOJE, i);
     if (semAula(iso(d))) continue;                                   /* feriado: a aula sai da agenda */
     const di = iso(d);
-    TURMAS.filter(t => (tids.includes(t.id) || (t.periodo && atvs.includes(t.atv))) && t.dia === d.getDay() && vale(t, di)).map(t => aulaComMudanca(S, `${di}_${t.id}`)).filter(Boolean).sort((x,y)=>x.t.h.localeCompare(y.t.h)).forEach(x => {
+    TURMAS.filter(t => (tids.includes(t.id) || (t.periodo && atvs.includes(t.atv) && alunoVeAula(t, a))) && t.dia === d.getDay() && vale(t, di)).map(t => aulaComMudanca(S, `${di}_${t.id}`)).filter(Boolean).sort((x,y)=>x.t.h.localeCompare(y.t.h)).forEach(x => {
       const [hh,mm] = x.t.h.split(':').map(Number);                   /* horário, casa e professora já com o que a administração mudou só neste dia */
       if (i === 0 && hh*60+mm <= HOJE.getHours()*60+HOJE.getMinutes()) return;
       out.push({t:x.t, d:di, sid:x.sid, instr:x.quem, cancelada:x.cancelada, mudou:x.mudou});
@@ -129,7 +129,7 @@ function vGradeAluno(a){
   const fim = iso(addD(HOJE, 45));
   const pers = periodosLista().filter(p => p.ate >= HOJE_ISO && p.de <= fim);
   const slot = t => `<div class="slot ${minhas.has(t.id) ? 'mine' : ''}" style="--c:${ATIV[t.atv].hex}"><span class="tiny muted">${t.h}${t.sala ? ' · ' + escapeH(t.sala) : ''}</span><b>${escapeH(nomeTurma(t))}</b><span class="tiny">${escapeH((PESSOA[t.instr] || {}).nome || '')}${minhas.has(t.id) ? ` · <b style="font-size:inherit;color:var(--pri)">sua aula</b>` : ''}</span></div>`;
-  return `${pers.map(p => { const es = especiaisDo(p.id); return `<div class="alert warn" style="margin-bottom:12px"><span class="ib">${ic('calendar-days')}</span><div style="flex:1;min-width:0"><div class="t">${escapeH(p.nome)} · ${dataBR(p.de)} a ${dataBR(p.ate)}</div>
+  return `${pers.map(p => { const es = especiaisDoAluno(p.id, a); return `<div class="alert warn" style="margin-bottom:12px"><span class="ib">${ic('calendar-days')}</span><div style="flex:1;min-width:0"><div class="t">${escapeH(p.nome)} · ${dataBR(p.de)} a ${dataBR(p.ate)}</div>
       <div class="s">${p.para === 'todas' ? 'Nesse período as aulas normais param' : 'Nesse período algumas aulas param'}${es.length ? ', com aulas especiais no lugar.' : '.'}</div>
       ${es.length ? `<details style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:700">Ver as aulas desse período (${es.length})</summary><div class="list" style="margin-top:6px">${es.map(t => `<div class="li" style="padding:6px 0"><span class="ico-b" style="color:${ATIV[t.atv] ? ATIV[t.atv].hex : 'inherit'}">${ic(ATIV[t.atv] ? ATIV[t.atv].icon : 'calendar')}</span><div class="main-c"><span class="t">${DIAS_L[t.dia]} · ${t.h} · ${escapeH(nomeTurma(t))}</span><span class="s">${t.desde ? (t.ate && t.ate !== t.desde ? `de ${dataBR(t.desde)} a ${dataBR(t.ate)}` : `dia ${dataBR(t.desde)}`) : ''}${t.sala ? ' · ' + escapeH(t.sala) : ''}</span></div></div>`).join('')}</div></details>` : ''}</div></div>`; }).join('')}
   <div class="card"><div class="card-h"><div><h3>Grade da semana</h3><span class="sub">${minhas.size ? 'As suas aulas estão em destaque.' : 'Todas as aulas com horário fixo.'}</span></div></div>
@@ -152,7 +152,7 @@ function vAtividadeInfo(a, k){
 function vAlunoAulas(){
   const a = alunoPor(S, UI.who.aluno), lista = proximasAulas(a, 12);
   const grupos = {}; lista.forEach(x => (grupos[x.d] = grupos[x.d] || []).push(x));
-  const outras = TURMAS.filter(t => a.mats.some(m => m.atv === t.atv && m.atv === 'yoga') && !a.mats.some(m => turmasDaMat(m).includes(t.id)));
+  const outras = TURMAS.filter(t => a.mats.some(m => m.atv === t.atv && m.atv === 'yoga') && !a.mats.some(m => turmasDaMat(m).includes(t.id)) && alunoVeAula(t, a));   /* v37 */
   return `<div class="pagehead"><div><h1>Aulas</h1><p>Seus próximos horários. Confirme presença com um toque.</p></div><button class="btn sec sm" data-act="gradeAluno">${ic('calendar-days','sm')}Grade da semana</button></div>
   <div class="split">
     <div class="card">${Object.entries(grupos).map(([d, xs]) => `<div style="margin-bottom:8px"><div class="eyebrow" style="margin:6px 0">${d===HOJE_ISO?'Hoje':DIAS_L[pd(d).getDay()]} · ${dataBR(d)}</div>${xs.map(x => { const v = vouDe(S, x.sid, a.id); if (x.cancelada) return `<div class="li ag-canc"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic('calendar-x')}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome} · ${x.t.sala}</span></div><span class="pill neu" style="text-decoration:none">Não vai ter aula</span></div>`; return `<div class="li"><span class="ico-b" style="color:${ATIV[x.t.atv].hex}">${ic(ATIV[x.t.atv].icon)}</span><div class="main-c"><span class="t">${x.t.h} · ${nomeTurma(x.t)}</span><span class="s">${PESSOA[x.instr].nome}${x.instr!==x.t.instr?' (substituindo)':''} · ${x.t.sala}${eraTxt(x.t) ? ` · <b>mudou: era ${eraTxt(x.t)}</b>` : ''}</span></div>${v===true?`<span class="pill ok">${ic('check')}Vou</span>`:`<button class="btn sec sm" data-act="vou" data-v="${x.sid}" data-x="1">Vou</button>`}</div>`; }).join('')}</div>`).join('')}</div>
@@ -220,16 +220,16 @@ function folhaComprovante(matId, mes, metodo){
 }
 function folhaPagar(matId, modo='pix'){
   const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === matId), v = valorMat(S,m), vc = comCartao(S, v), taxa = S.regras.taxaCartao ?? TAXA_CARTAO;
-  const link = (S.config || {}).linkCartao;
-  abrirFolha(`${folhaCab(`Pagar ${nomeMes(MES_ATUAL).toLowerCase()}`, `${nomePlano(m)} · ${a.nome.split(' ')[0]}`)}
+  const link = (S.config || {}).linkCartao, mesP = mesAPagar(S, a, m);   /* v37: o mês que aparece aqui é o mês que vai no aviso */
+  abrirFolha(`${folhaCab(`Pagar ${nomeMes(mesP).toLowerCase()}`, `${nomePlano(m)} · ${a.nome.split(' ')[0]}`)}
   <div class="stack">
     <div class="seg" style="width:100%">${[['pix',`Pix · ${brl(v)}`],['cartao',`Cartão · ${brl(vc)}`]].map(([k,l]) => `<button style="flex:1" class="${modo===k?'on':''}" data-act="pagarModo" data-v="${matId}" data-x="${k}">${l}</button>`).join('')}</div>
-    ${modo === 'pix' ? `${blocoPix(v, `${matId}${MES_ATUAL}`)}
-      <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="pix">${ic('send')}Já paguei, avisar o Espaço</button></div>`
+    ${modo === 'pix' ? `${blocoPix(v, `${matId}${mesP}`)}
+      <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="pix" data-y="${mesP}">${ic('send')}Já paguei, avisar o Espaço</button></div>`
     : `<div class="li" style="padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)"><span class="ico-b">${ic('credit-card')}</span><div class="main-c"><span class="t num">${brl(v)} + ${brl(taxa)} = <b>${brl(vc)}</b></span><span class="s">Crédito ou débito. O acréscimo é a taxa da maquininha.</span></div></div>
       <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px"><li>Toque em <b>Abrir o link do cartão</b>.</li><li>Digite o valor <b class="num">${brl(vc)}</b> e os dados do cartão (o Espaço não vê o número).</li><li>Volte aqui e toque em <b>Já paguei</b>.</li></ol>
       ${link ? `<a class="btn sol block" href="${escapeH(link)}" target="_blank" rel="noopener">${ic('external-link')}Abrir o link do cartão</a>` : `<button class="btn sol block" data-act="semLinkCartao">${ic('external-link')}Abrir o link do cartão</button>`}
-      <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="cartao">${ic('send')}Já paguei, avisar o Espaço</button></div>`}
+      <div class="sheet-foot"><button class="btn pri" data-act="confirmarPag" data-v="${matId}" data-x="cartao" data-y="${mesP}">${ic('send')}Já paguei, avisar o Espaço</button></div>`}
   </div>`);
 }
 function vTerapias(a){

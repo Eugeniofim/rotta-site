@@ -524,3 +524,62 @@ Antes de publicar: subir `CACHE = 'anirvana-vN'` no `build.py` (senão o celular
 - Os dados de produção não foram mexidos: o app passou a ler direito a aula que já estava gravada.
 
 **Testes:** `teste-sem-professora-v36.js`, com dados inventados (17/17). Ele reproduz o caso: lápis → chamada → todas as telas de administração, professora e aluno, mais o fechamento, o backup e o aviso de erro. Na v35 o mesmo teste trava, e na v36 passa.
+
+## v37 — aviso de pagamento que ficava preso, aulas individuais das férias e troca nas aulas de férias
+
+Pedidos de 19 a 21/12. Só estes três pontos mudaram.
+
+### 1. Aviso "já paguei" que não saía do Início
+
+**Causa:** havia três caminhos.
+- **Receber antes do aviso.** A aluna abria "Pagar dezembro". Enquanto isso, a administração registrava dezembro por "Receber". Depois a aluna tocava em "Já paguei". `confirmarPag` recalculava o mês no toque, via dezembro já pago e gravava o aviso como **janeiro**. A lista "Para confirmar" de Mensalidades só mostra o mês atual, então esse aviso ficava no Início e no sino sem ter onde tocar. As opções que sobravam também eram ruins: "Dar baixa" lançaria um segundo pagamento, e "Não caiu" mandaria à aluna "não achamos seu pagamento".
+- **Receber depois do aviso.** "Receber" não fechava o aviso da mesma matrícula e mês.
+- **Contagem.** Início, sino e lembretes de cobrança contavam todo aviso `aguardando`, mesmo com o mês já pago.
+
+**O que mudou:**
+- `engine.js`:
+  - `avisoAberto` e `avisosAbertos`: um aviso só pede confirmação se nenhum pagamento da matrícula cobre aquele mês.
+  - `pagParecido`: acha um pagamento com o mesmo valor, até 3 dias de diferença, lançado em outro mês.
+  - `mesAPagar`: diz o mês que a tela "Pagar" mostra.
+- Início, sino (`ui-novo.js`) e cobrança automática (`ligar.js`) usam `avisosAbertos`.
+- `main.js`:
+  - "Receber" fecha o aviso aberto da mesma matrícula e mês (`estado: 'confirmado'`, `pg`).
+  - "Dar baixa" não lança de novo um mês que já tem pagamento (usa `cobre`).
+- `ui-aluno.js`/`main.js`: a tela "Pagar" guarda o mês que mostrou (`data-y`), e o "Já paguei" usa esse mês. Se o Espaço já registrou esse mês, não grava aviso e diz "O Espaço já registrou o pagamento".
+- `ui-admin.js` (Mensalidades):
+  - Novo cartão "Avisos de pagamento para conferir", para avisos de outro mês. Ele mostra os botões "Não caiu", "Já registrei" e "Dar baixa".
+  - Quando parece o mesmo Pix, aparece a dica "Você já registrou R$ X em dd/mm (mês)".
+  - "Já registrei" (`avisoJaRegistrado`) fecha o aviso sem lançar pagamento e manda "Pagamento confirmado" para o aluno.
+  - "Para confirmar" conta esses avisos.
+- Nenhum dado de produção foi mexido. Um aviso antigo de outro mês aparece no cartão novo, e a administração fecha com "Já registrei".
+
+### 2. Aluno via as aulas individuais das férias de outras pessoas
+
+**Causa:** em Horários > período > "Ver as aulas desse período", todas as aulas especiais apareciam sem filtro. `proximasAulas` também mostrava as aulas especiais da mesma atividade, e essa lista alimenta o Início, a aba Aulas e o "Lembrete de aula" do sino. As aulas trazidas da Agenda do Google têm o nome do aluno no título e nenhum aluno ligado.
+
+**O que mudou:**
+- `periodos.js`:
+  - `aulaIndividual`: a aula tem aluno ligado, ou é de uma atividade de uma pessoa só (particular, aquarela, violão).
+  - `alunoVeAula`: a aula coletiva todos veem; a aula individual só o aluno ligado vê.
+  - `especiaisDoAluno` filtra as aulas do período.
+- `ui-aluno.js`: o bloco do período (com a contagem entre parênteses), as próximas aulas (Início, Aulas, sino) e "Outros horários de yoga" usam `alunoVeAula`.
+- Aula individual sem aluno ligado: **nenhum aluno vê**. A administração e quem dá a aula continuam vendo.
+- Administração (Escola > Horários, lista do período):
+  - Cada aula individual mostra "Só Fulano vê esta aula" ou "Nenhum aluno vê (sem aluno ligado)".
+  - Quando o título bate com um aluno, aparece "parece ser Fulano · Ligar". O app só sugere; a administração confirma (`ligarAlunoEsp`).
+  - O formulário da aula especial tem o campo **Aluno**, que grava ou apaga `t.aluno`.
+- Os lembretes do carteiro já não incluíam aulas de período nem particulares; não mudaram.
+
+### 3. Pedir troca nas aulas de férias
+
+**Causa:** "Pedir troca" só existia na folha da turma, aberta pela grade "Semana". A grade "Semana" não mostra aulas de período, e o "Por dia" só tinha "Não vai ter".
+
+**O que mudou:**
+- `ui-admin.js` (`vAgendaDia`, visão da professora):
+  - Toda aula dela que ainda não começou tem "Pedir troca", tanto as normais quanto as de férias.
+  - Com pedido aberto, a aula mostra "Troca pedida · aguardando" e "Cancelar pedido".
+- `ui-instr.js`/`main.js`: "Pedir troca de uma aula minha" (Hoje) abre a Agenda já em "Por dia".
+- O caminho até o pagamento é o mesmo de sempre. A colega vê o pedido no Hoje e aceita. A aula sai da agenda de quem pediu e entra na de quem cobre. A chamada grava quem cobriu (`instr`, `sub`), e o mês dela recebe pela regra das férias da v35.
+- Listas de trocas ignoram troca de aula que foi tirada.
+
+**Testes:** `teste-v37.js`, com dados inventados (49/49): os três pontos, do aviso preso até o valor de R$ 31,50 para quem cobriu. A regressão completa passou, incluindo `teste-sem-professora-v36.js`.

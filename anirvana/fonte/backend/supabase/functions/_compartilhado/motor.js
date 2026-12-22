@@ -723,6 +723,14 @@ const quemFez = (S, au) => !au ? undefined : au.instr || (aulaComMudanca(S, au.i
 const nomeQuem = id => (PESSOA[id] || {}).nome || '—';
 const presencasPlataformaMes = (S, mes) => S.presencas.filter(p => ehPlataforma(p.t) && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes);
 const cobre = (p, mes) => p.mes === mes || ((p.meses || 1) > 1 && p.mes < mes && mes <= somaMes(p.mes, p.meses - 1));
+/* v37: aviso "já paguei" que ainda pede confirmação. Se já existe pagamento da matrícula que cobre aquele mês, o aviso não pede mais nada
+   (foi registrado por "Receber" antes ou depois do aviso). */
+const avisoAberto = (S, x) => !!x && x.estado === 'aguardando' && !S.pagamentos.some(p => p.mat === x.mat && !p.cancelado && cobre(p, x.mes));
+const avisosAbertos = S => (S.avisosPag || []).filter(x => avisoAberto(S, x));
+/* v37: pagamento já registrado que parece o mesmo Pix do aviso: mesma matrícula e valor, até 3 dias de diferença, mas lançado em outro mês */
+const pagParecido = (S, x) => S.pagamentos.find(p => p.mat === x.mat && !p.cancelado && !cobre(p, x.mes) && Math.abs((+p.valor || 0) - (+x.valor || 0)) < 0.02 && p.d && x.d && Math.abs(pd(p.d) - pd(x.d)) <= 3 * 864e5);
+/* v37: mês que o aluno está pagando agora (o mês atual; se já está pago, o próximo em aberto) */
+const mesAPagar = (S, a, m) => statusPagamento(S, a, m).st === 'pago' ? mesDe(proximaCobranca(S, m)) : MES_ATUAL;
 /* pagamentos de cada mês: o pacote é dividido pelos meses que cobre */
 /* taxa do cartão: o pagamento guarda quanto foi taxa (p.taxa). Pagamento antigo sem o campo: descobre pelo aviso do aluno
    ou porque veio exatamente a mensalidade + a taxa */
@@ -1025,7 +1033,7 @@ function alertasAdmin(S){
       if (veio) semPagar.push(a);
     }
   }));
-  const conf = (S.avisosPag || []).filter(x => x.estado === 'aguardando');
+  const conf = avisosAbertos(S);   /* v37: aviso já pago (registrado por "Receber") não pede mais confirmação */
   if (conf.length) A.push({cls:'pri', icon:'badge-check', t:`${conf.length} ${conf.length === 1 ? 'pagamento para confirmar' : 'pagamentos para confirmar'}`, s:`Avisaram que pagaram: ${conf.slice(0,3).map(x => alunoPor(S,x.a).nome.split(' ')[0]).join(', ')}${conf.length>3?'…':''}. Confira no banco e dê baixa.`, go:'admin-confirmar'});
   if (atrasados.length) A.push({cls:'bad', icon:'circle-alert', t:`${atrasados.length} mensalidades atrasadas`, s:`${brl(atrasados.reduce((s,x) => s + valorMat(S,x.m), 0))} em aberto · ${atrasados.slice(0,3).map(x => x.a.nome.split(' ')[0]).join(', ')}${atrasados.length>3?'…':''}`, go:'admin-mensalidades'});
   if (semPagar.length) A.push({cls:'warn', icon:'user-round-check', t:`${semPagar.length} vieram às aulas sem mensalidade paga`, s:`O app cruzou a chamada com os pagamentos: ${[...new Set(semPagar.map(a => a.nome.split(' ')[0]))].join(', ')}`, go:'admin-mensalidades'});

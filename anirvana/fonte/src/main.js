@@ -430,9 +430,14 @@ const ACT = {
   fecharMes:(d) => { (S.fechados = S.fechados || {})[d.v] = HOJE_ISO; (S.backups = S.backups || []).push({mes:d.v, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:'automático'}); salvar(); reRender(); avisar(`${nomeMes(d.v)} fechado. O backup em Excel saiu para ${ESPACO.email}.`, 'check'); },
   backupDrive:() => { backupNoDrive().then(() => reRender()); },
   baixarBackup:() => { try{ const bytes = montarBackup(S, {quem:quemNome()}); baixarArquivo(bytes, nomeBackup(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); (S.backups = S.backups || []).push({mes:MES_ATUAL, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, por:quemNome()}); salvar(); reRender(); avisar(`Backup baixado: ${nomeBackup()} (${Math.round(bytes.length / 1024)} KB)`, 'download'); }catch(e){ avisar('Não deu para gerar o backup agora: ' + e.message, 'circle-alert'); } },
-  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && p.mes === x.mes)) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, taxa:x.metodo === 'cartao' ? +x.taxa || 0 : 0, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
+  darBaixa:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); if (!S.pagamentos.some(p => p.mat === x.mat && !p.cancelado && cobre(p, x.mes))) S.pagamentos.push({id:'pg'+novoId(), a:x.a, mat:x.mat, mes:x.mes, valor:x.valor, taxa:x.metodo === 'cartao' ? +x.taxa || 0 : 0, d:x.d, metodo:x.metodo, baixaPor:quemNome(), baixaEm:HOJE_ISO}); x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO;
     S.caixa = S.caixa || {}; (S.caixa['a:' + x.a] = S.caixa['a:' + x.a] || []).unshift({t:`Pagamento de ${nomeMes(x.mes).toLowerCase()} confirmado`, s:`${brl(x.valor)} · obrigado!`, icon:'check'});
     salvar(); reRender(); avisar(`Baixa dada: ${a.nome.split(' ')[0]} · ${brl(x.valor)} em ${nomeMes(x.mes).toLowerCase()}`, 'check'); },
+  avisoJaRegistrado:(d) => { const x = (S.avisosPag || []).find(v => v.id === d.v); if (!x) return; const a = alunoPor(S, x.a), pg = pagParecido(S, x);   /* v37: o mesmo Pix já tinha sido registrado por "Receber" */
+    x.estado = 'confirmado'; x.jaRegistrado = pg ? pg.id : true; x.por = quemNome(); x.em = HOJE_ISO;
+    S.caixa = S.caixa || {}; (S.caixa['a:' + x.a] = S.caixa['a:' + x.a] || []).unshift({t:'Pagamento confirmado', s:`${brl(x.valor)} · obrigado!`, icon:'check'});
+    salvar(); reRender(); avisar(`Aviso fechado sem lançar de novo: ${a ? a.nome.split(' ')[0] : ''}${pg ? ` · ${brl(pg.valor)} já registrado em ${dataBR(pg.d)}` : ''}`, 'check'); },
+  ligarAlunoEsp:(d) => { const t = (S.turmasNovas || []).find(x => x.id === d.v), a = alunoPor(S, d.x); if (!t || !a) return; t.aluno = a.id; religarTurmas(); salvar(); reRender(); avisar(`${nomeTurma(t)} ${t.h}: só ${a.nome.split(' ')[0]} vê esta aula`, 'user-round-check'); },   /* v37 */
   recusarAviso:(d) => { const x = S.avisosPag.find(v => v.id === d.v), a = alunoPor(S, x.a); x.estado = 'recusado'; x.por = quemNome(); x.em = HOJE_ISO;
     S.caixa = S.caixa || {}; (S.caixa['a:' + x.a] = S.caixa['a:' + x.a] || []).unshift({t:'Não achamos seu pagamento', s:`O ${x.metodo === 'cartao' ? 'cartão' : 'Pix'} de ${dataBR(x.d)} não apareceu na conta. Fale com o Espaço pelo WhatsApp.`, icon:'circle-alert'});
     salvar(); reRender(); avisar(`${a.nome.split(' ')[0]} vai receber o aviso de que o pagamento não apareceu`, 'bell'); },
@@ -529,6 +534,7 @@ const ACT = {
   confirmarCancelar:(d) => { const av = $('#cancAvisar') && $('#cancAvisar').checked; if (!cancelarAulaDia(d.v)) return; const n = av ? avisarCancelada(d.v) : 0; salvar(); fecharFolha(); reRender(); avisar(`Aula tirada da agenda${n ? ` · ${n === 1 ? 'o aluno vai receber' : n + ' alunos vão receber'} o aviso` : ''}`, 'calendar-x'); },
   voltarAula:(d) => { if (!voltarAulaDia(d.v)) return; salvar(); if (d.x === 'chamada' && CHAMADA && CHAMADA.sid === d.v) desenharChamada(); else if (d.x === 'turma') folhaMinhaTurma(d.v.split('_')[1]); else if (d.x === 'editar') fecharFolha(); reRender(); avisar('A aula voltou para a agenda', 'undo-2'); },
   gradeVis:(d) => { UI.gradeVis = d.v; reRender(); },
+  trocaPorDia:() => { UI.gradeVis = 'dia'; UI.gradeDia = HOJE_ISO; fecharFolha(); ir(null, 'agenda'); },   /* v37 */
   gradeDia:(d) => { UI.gradeDia = d.v; reRender(); },
   pedirSub:(d) => folhaPedirSub(d.v, d.d),
   aceitarSub:(d) => { const s = S.subs.find(x => x.id === d.v); s.status = 'aceito'; s.para = UI.who.instrutor; salvar(); reRender(); avisar(`Combinado: você cobre ${PESSOA[s.de].nome} em ${dataBR(s.d)}. Ela e a administração já sabem.`); },
@@ -688,8 +694,9 @@ const ACT = {
   pagar:(d) => folhaPagar(d.v, 'pix'),
   pagarModo:(d) => folhaPagar(d.v, d.x),
   confirmarPag:(d) => {
-    const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v), st = statusPagamento(S,a,m);
-    const mes = st.st === 'pago' ? (() => { const x = pd(proximaCobranca(S,m)); return `${x.getFullYear()}-${pad(x.getMonth()+1)}`; })() : MES_ATUAL;
+    const a = alunoPor(S, UI.who.aluno), m = a.mats.find(x => x.id === d.v);
+    const mes = /^\d{4}-\d{2}$/.test(d.y || '') ? d.y : mesAPagar(S, a, m);   /* v37: o mês que a tela "Pagar" mostrou (antes recalculava e caía no mês seguinte) */
+    if (S.pagamentos.some(p => p.mat === m.id && !p.cancelado && cobre(p, mes))){ fecharFolha(); reRender(); avisar(`O Espaço já registrou o pagamento de ${nomeMes(mes).toLowerCase()}. Obrigado!`, 'check'); return; }
     /* o aluno só AVISA que pagou; quem dá baixa é a administração */
     if (!(S.avisosPag || []).some(x => x.mat === m.id && x.mes === mes && x.estado === 'aguardando'))
       (S.avisosPag = S.avisosPag || []).push({id:'ap'+novoId(), a:a.id, mat:m.id, mes, valor: d.x === 'cartao' ? comCartao(S, valorMat(S,m)) : valorMat(S,m), taxa: d.x === 'cartao' ? (S.regras.taxaCartao ?? TAXA_CARTAO) : 0, d:HOJE_ISO, h:`${pad(HOJE.getHours())}:${pad(HOJE.getMinutes())}`, metodo:d.x, estado:'aguardando'});
@@ -797,7 +804,10 @@ document.addEventListener('submit', e => {
     const valor = num($('#rValor').value) || valorMat(S, m.x);
     const meses = +($('#rMeses')?.value || 1), st = statusPagamento(S, m.a, m.x), mes = st.st === 'pago' ? mesDe(proximaCobranca(S, m.x)) : MES_ATUAL;
     const met = $('#rMet').value, taxa = met === 'cartao' ? Math.max(0, num($('#rTaxa')?.value || '0')) : 0;
-    S.pagamentos.push({id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor:r2(valor + taxa), taxa, d:$('#rData').value || HOJE_ISO, metodo:met, ...(meses > 1 ? {meses} : {})});
+    const pgN = {id:'pg'+novoId(), a:m.a.id, mat:m.x.id, mes, valor:r2(valor + taxa), taxa, d:$('#rData').value || HOJE_ISO, metodo:met, ...(meses > 1 ? {meses} : {})};
+    S.pagamentos.push(pgN);
+    /* v37: o aviso "já paguei" da mesma matrícula e do mesmo mês fecha junto (antes ficava preso no Início) */
+    (S.avisosPag || []).filter(x => x.mat === m.x.id && x.estado === 'aguardando' && cobre(pgN, x.mes)).forEach(x => { x.estado = 'confirmado'; x.por = quemNome(); x.em = HOJE_ISO; x.pg = pgN.id; });
     salvar(); fecharFolha(); reRender(); avisar(`Pagamento registrado: ${m.a.nome.split(' ')[0]} · ${brl(valor)}${taxa ? ` + ${brl(taxa)} de taxa do cartão` : ''}${meses > 1 ? ` · pacote de ${meses} meses (até ${nomeMes(somaMes(mes, meses - 1)).toLowerCase()})` : ''}`);
   }
   if (f.id === 'fNovo'){

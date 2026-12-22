@@ -57,16 +57,37 @@ const vale = (t, di) => !(t.desde && t.desde > di) && !(t.ate && t.ate < di) && 
 /* ---------- períodos ---------- */
 const periodosLista = () => (Array.isArray(S.periodos) ? S.periodos : []).slice().sort((a, b) => a.de < b.de ? -1 : 1);
 const especiaisDo = pid => TURMAS.filter(t => t.periodo === pid).sort((a, b) => (a.desde || '').localeCompare(b.desde || '') || a.dia - b.dia || a.h.localeCompare(b.h));
+/* v37: aula de uma pessoa só (particular, aquarela, violão, ou ligada a um aluno): só a própria pessoa vê, como na grade normal.
+   A Agenda do Google traz o nome no título e não liga o aluno: sem aluno ligado, nenhum aluno vê (administração e quem dá continuam vendo). */
+const atvIndividual = k => !ATIV[k] || !!ATIV[k].combinar || ATIV[k].turma === false || ATIV[k].vis === 'escolhido';
+const aulaIndividual = t => !!t && (!!t.aluno || atvIndividual(t.atv));
+const alunoVeAula = (t, a) => !aulaIndividual(t) || (!!a && (t.aluno === a.id || (a.mats || []).some(m => turmasDaMat(m).includes(t.id))));
+const especiaisDoAluno = (pid, a) => especiaisDo(pid).filter(t => alunoVeAula(t, a));
+/* v37: pelo título da aula ("Aquarela Fulana"), quem parece ser o aluno. Só sugere; a administração confirma. */
+function sugerirAlunoAula(t){
+  if (!t || t.aluno || !t.nome) return null;
+  const pal = new Set(semAcentoAg(t.nome).split(/[^a-z0-9]+/).filter(w => w.length > 2));
+  const nota = a => { const ws = semAcentoAg(a.nome).split(/[^a-z0-9]+/).filter(w => w.length > 2); if (!ws.length || !pal.has(ws[0])) return 0; return ws.filter(w => pal.has(w)).length * 10 + (a.mats.some(m => m.atv === t.atv) ? 5 : 0); };
+  const cands = S.alunos.filter(a => !saiu(a)).map(a => ({a, n:nota(a)})).filter(x => x.n > 0).sort((x, y) => y.n - x.n);
+  return cands.length && (cands.length === 1 || cands[0].n > cands[1].n) ? cands[0].a : null;
+}
 const textoPara = p => p.para === 'todas' ? 'as aulas normais param' : Array.isArray(p.para) && p.para.length ? `${p.para.length} ${p.para.length === 1 ? 'aula normal para' : 'aulas normais param'}` : 'as aulas normais continuam';
 const todaDia = d => `${[0, 6].includes(d) ? 'todo' : 'toda'} ${DIAS_L[d].toLowerCase()}`;
 function quandoEspecial(t){ return t.desde && t.desde === t.ate ? `${DIAS[pd(t.desde).getDay()]} ${dataBR(t.desde)}` : `${todaDia(t.dia)}${t.desde ? ` de ${dataBR(t.desde)}` : ''}${t.ate ? ` a ${dataBR(t.ate)}` : ''}`; }
+/* v37: na lista do período, a aula de uma pessoa só mostra de quem é (ou sugere pelo nome e a administração liga) */
+function linhaAlunoEsp(t){
+  if (!aulaIndividual(t)) return '';
+  if (t.aluno) return `<span class="s">${ic('user-round-check','sm')} Só ${escapeH((alunoPor(S, t.aluno) || {nome:'o aluno ligado'}).nome)} vê esta aula</span>`;
+  const sug = sugerirAlunoAula(t);
+  return `<span class="s" style="color:var(--warn)">${ic('eye-off','sm')} Nenhum aluno vê (sem aluno ligado)${sug ? ` · parece ser <b>${escapeH(sug.nome)}</b> <button class="btn sec sm" style="margin-left:4px" data-act="ligarAlunoEsp" data-v="${t.id}" data-x="${sug.id}">${ic('link','sm')}Ligar</button>` : ''}</span>`;
+}
 function vPeriodos(){
   const todos = periodosLista(), ps = todos.filter(p => p.ate >= HOJE_ISO), passados = todos.length - ps.length;
   return `<div class="card"><div class="card-h"><div><h3>Aulas especiais e férias</h3><span class="sub">Semanas com horário diferente: a grade normal pode parar e entram as aulas do período</span></div><button class="btn sec sm" data-act="periodo" data-v="">${ic('plus','sm')}Período especial</button></div>
     ${ps.length ? ps.map(p => { const es = especiaisDo(p.id); return `<div class="periodo">
       <div class="periodo-h"><div style="min-width:0;flex:1"><b>${escapeH(p.nome)}</b><div class="small muted">${dataBR(p.de)} a ${dataBR(p.ate)} · ${textoPara(p)}</div></div>
         <button class="iconbtn sm" data-act="periodo" data-v="${p.id}" aria-label="Editar o período ${escapeH(p.nome)}">${ic('pencil','sm')}</button></div>
-      <div class="list">${es.map(t => `<div class="li"><span class="ico-b" style="color:${(ATIV[t.atv] || {}).hex || 'var(--pri)'}">${ic((ATIV[t.atv] || {}).icon || 'calendar-days')}</span><div class="main-c"><span class="t">${escapeH(nomeTurma(t))} · ${t.h}</span><span class="s">${quandoEspecial(t)} · ${escapeH((PESSOA[t.instr] || {nome:'—'}).nome)} · ${escapeH(t.sala || '')}</span></div><button class="iconbtn sm" data-act="especial" data-v="${t.id}" data-x="${p.id}" aria-label="Editar ${escapeH(nomeTurma(t))}">${ic('pencil','sm')}</button></div>`).join('') || '<p class="small muted">Nenhuma aula especial ainda.</p>'}</div>
+      <div class="list">${es.map(t => `<div class="li"><span class="ico-b" style="color:${(ATIV[t.atv] || {}).hex || 'var(--pri)'}">${ic((ATIV[t.atv] || {}).icon || 'calendar-days')}</span><div class="main-c"><span class="t">${escapeH(nomeTurma(t))} · ${t.h}</span><span class="s">${quandoEspecial(t)} · ${escapeH((PESSOA[t.instr] || {nome:'—'}).nome)} · ${escapeH(t.sala || '')}</span>${linhaAlunoEsp(t)}</div><button class="iconbtn sm" data-act="especial" data-v="${t.id}" data-x="${p.id}" aria-label="Editar ${escapeH(nomeTurma(t))}">${ic('pencil','sm')}</button></div>`).join('') || '<p class="small muted">Nenhuma aula especial ainda.</p>'}</div>
       <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sec sm" data-act="especial" data-v="" data-x="${p.id}">${ic('plus','sm')}Aula especial</button><button class="btn ghost sm" data-act="agendaGoogle" data-v="${p.id}">${ic('calendar-days','sm')}Trazer da Agenda do Google</button></div>
     </div>`; }).join('') : '<p class="small muted">Nenhum período marcado. Ex.: férias de 21/12 a 03/01, com aulas diferentes.</p>'}
     ${passados ? `<p class="tiny muted" style="margin-top:8px">${passados} ${passados === 1 ? 'período já passou' : 'períodos já passaram'}. O histórico fica.</p>` : ''}
@@ -125,6 +146,8 @@ function folhaAulaEspecial(id, pid){
       <div class="field"><label for="esHora">Hora</label><input class="inp" type="time" id="esHora" value="${t ? t.h : '08:00'}" required></div>
     </div>
     <div class="field"><label>Casa</label><div class="optgrid">${salas.map(s => `<button type="button" class="opt ${sala0 === s ? 'on' : ''}" data-act="opt" data-grp="esSala" data-v="${escapeH(s)}"><span>${escapeH(s)}</span></button>`).join('')}</div><input type="hidden" id="esSala" value="${escapeH(sala0 || '')}"></div>
+    <div class="field"><label for="esAluno">Aluno <span class="muted">(só para aula de uma pessoa só)</span></label><select class="inp" id="esAluno"><option value="">Ninguém · aula para a turma</option>${S.alunos.filter(a => !saiu(a) || (t && t.aluno === a.id)).slice().sort((x, y) => x.nome.localeCompare(y.nome)).map(a => `<option value="${a.id}" ${t && t.aluno === a.id ? 'selected' : ''}>${escapeH(a.nome)}</option>`).join('')}</select>
+      <span class="help">Com aluno escolhido, só ele (e quem dá) vê a aula. Particular, aquarela e violão sem aluno ficam escondidas dos alunos.${(s => s ? ` Pelo nome, parece ser <b>${escapeH(s.nome)}</b>.` : '')(t && sugerirAlunoAula(t))}</span></div>
     <div class="field"><label for="esInstr">Quem dá</label><select class="inp" id="esInstr">${quem.map(x => `<option value="${x.id}" ${(t ? t.instr : (quem.find(q => q.atvs.includes(atv0)) || {}).id) === x.id ? 'selected' : ''}>${escapeH(x.nome)}</option>`).join('')}</select></div>
     <div class="sheet-foot">${t ? `<button type="button" class="btn ghost" data-act="especialDel" data-v="${t.id}">${ic('trash-2','sm')}Tirar</button>` : `<button type="button" class="btn sec" data-act="fechar">Cancelar</button>`}<button class="btn pri" type="submit">${ic('check')}Salvar</button></div>
   </form>`);
@@ -138,9 +161,10 @@ function gravarEspecial(f){
   if (quando === 'dia'){ const d = $('#esData').value; if (!d || d < p.de || d > p.ate){ avisar(`Escolha um dia entre ${dataBR(p.de)} e ${dataBR(p.ate)}`, 'circle-alert'); return; } dia = pd(d).getDay(); desde = ate = d; }
   else { dia = +$('#esDia').value; desde = p.de; ate = p.ate; }
   S.turmasNovas = S.turmasNovas || [];
-  const dados = {atv, dia, h, sala, instr, desde, ate, periodo:p.id, nome: nome || undefined};
+  const dados = {atv, dia, h, sala, instr, desde, ate, periodo:p.id, nome: nome || undefined}, aluno = ($('#esAluno') || {}).value || '';
   const t = f.dataset.id && S.turmasNovas.find(x => x.id === f.dataset.id);
   if (t) Object.assign(t, dados); else S.turmasNovas.push({id:`esp-${novoId()}`, ...dados});
+  const tt = t || S.turmasNovas[S.turmasNovas.length - 1]; if (aluno) tt.aluno = aluno; else delete tt.aluno;   /* v37: aula de uma pessoa só */
   const pe = PESSOA[instr]; if (pe && !pe.atvs.includes(atv)) pe.atvs = [...pe.atvs, atv];
   religarTurmas(); salvar(); fecharFolha(); reRender();
   avisar(`${nome || ATIV[atv].curto} · ${quando === 'dia' ? dataBR(desde) : todaDia(dia)} ${h}`, 'calendar-days');

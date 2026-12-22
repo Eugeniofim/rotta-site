@@ -125,7 +125,7 @@ function mostrarPush(titulo, texto){
 function caixaDe(){
   const k = UI.role === 'admin' ? 'admin' : UI.role === 'instrutor' ? 'i:' + UI.who.instrutor : 'a:' + UI.who.aluno;
   const fixos = [];
-  if (UI.role === 'admin'){ (S.avisosPag || []).filter(x => x.estado === 'aguardando').forEach(x => fixos.push({t:`${alunoPor(S, x.a).nome} avisou que pagou`, s:`${brl(x.valor)} · ${x.metodo === 'cartao' ? 'cartão' : 'Pix'} em ${dataBR(x.d)} · confira e dê baixa`, icon:'badge-check', go:'confirmar'}));
+  if (UI.role === 'admin'){ avisosAbertos(S).forEach(x => fixos.push({t:`${alunoPor(S, x.a).nome} avisou que pagou`, s:`${brl(x.valor)} · ${x.metodo === 'cartao' ? 'cartão' : 'Pix'} em ${dataBR(x.d)} · confira e dê baixa`, icon:'badge-check', go:'confirmar'}));
     (S.inscricoes || []).filter(i => i.estado === 'nova').forEach(i => fixos.push({t:`Nova inscrição: ${i.dados.nome}`, s:`${ATIV[i.dados.atv].curto} · ${dataBR(i.d)}`, icon:'user-plus', go:'inscricoes'}));
     /* v32: pedidos dos alunos, WhatsApp pronto para mandar e o backup do mês */
     pedidosNovos().forEach(p => { const X = pedidoTxt(p); fixos.push({t:X.t, s:`${dataBR(p.d)}${X.det ? ' · ' + X.det : ''} · toque para responder`, icon:X.icon, go:'pedido:' + p.id}); });
