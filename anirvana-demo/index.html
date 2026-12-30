@@ -2521,12 +2521,14 @@ function vMensAlunos(){
     <div class="stat"><span class="k">${ic('badge-check','sm')}Wellhub e GoGood</span><span class="v">${brl0(platTot)}</span><span class="d">${plat.map(x => `${x.nome}: ${x.n} ${x.n === 1 ? 'aula' : 'aulas'} × ${brl(S.regras.planos[x.k])}`).join(' · ')}</span></div>
   </div>
   ${(() => { const av_ = S.presencas.filter(p => !p.a && (p.t === 'avulsa' || p.t === 'experimental') && String(p.s || '').slice(0, 7) === MES_ATUAL && p.nome !== 'Visitante'), deve = av_.filter(p => p.t === 'avulsa' && (!p.pago || p.pago === 'depois'));
-    const soPag = S.pagamentos.filter(p => p.avulsa && p.balcao && !p.cancelado && p.mes === MES_ATUAL && !S.presencas.some(x => x.pg === p.id));   /* v34: pago no balcão, ainda sem aula */
+    const soPag = S.pagamentos.filter(p => p.avulsa && p.balcao && !p.cancelado && p.mes === MES_ATUAL && (p.pk || pagBalcaoSolto(p)) && !S.presencas.some(x => x.pg === p.id));   /* v34: pago no balcão, ainda sem aula · v38: mesma regra da chamada */
+    const usoPk = p => S.presencas.filter(x => x.pkPg === p.id).length;   /* v38: pacote mostra as aulas usadas, não "aula a escolher" */
+    const ondeTxt = p => p.pk ? `no balcão · ${usoPk(p)} de ${p.aulas} aulas usadas` : `no balcão, aula a escolher${p.s && /^\d{4}-\d{2}-\d{2}_/.test(p.s) ? ` (não veio em ${dataBR(p.s.slice(0, 10))})` : ''}`;
     const pend = p => p.t === 'avulsa' && (!p.pago || p.pago === 'depois');
     const sit = p => p.t === 'experimental' ? '<span class="pill">sem cobrança</span>' : pend(p) ? `<button class="btn sec sm" data-act="avulsaReceber" data-v="${escapeH(p.s + '|' + p.nome)}" data-x="pix">Recebi</button>` : `<span class="pill ok">${ic('check')}${PAGO_TXT[p.pago] || p.pago}</span>`;
     return av_.length || soPag.length ? `<div class="card"><div class="card-h"><div><h3>Aulas avulsas e visitas de ${nomeMes(MES_ATUAL).toLowerCase()}</h3><span class="sub">${av_.length + soPag.length} · cada uma pelo valor que a pessoa pagou${deve.length ? ` · <b style="color:var(--warn)">${deve.length} para receber</b>` : ''}</span></div><button class="btn sec sm" data-act="avulsaBalcao">${ic('plus','sm')}Aula avulsa</button></div>
       <div class="list">${av_.slice().sort((x, y) => pend(y) - pend(x)).map(p => { const t = TURMA[String(p.s).slice(11)], di = String(p.s).slice(0, 10); return `<div class="li">${av(p.nome)}<div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${dataBR(di)} · ${t ? escapeH(nomeTurma(t)) + ' ' + t.h : ''}${p.tipo && p.tipo !== 'avulsa' ? ' · ' + tipoAvTxt(p.tipo).toLowerCase() : ''}${p.valor > 0 ? ' · ' + brl(p.valor) : ''}${p.balcao ? ' · no balcão' : ''}${p.tel ? ' · ' + escapeH(p.tel) : ''}</span></div><div class="end">${sit(p)}</div></div>`; }).join('')}
-        ${soPag.map(p => `<div class="li">${av(p.nome)}<div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${dataBR(p.d)} · ${escapeH((ATIV[p.atv] || {curto:''}).curto)} · ${tipoAvTxt(p.tipo).toLowerCase()}${p.pk ? ` · ${escapeH(p.pkNome || 'pacote')} (${p.aulas} aulas)` : ''} · ${brl(p.valor)} · no balcão, aula a escolher</span></div><div class="end"><span class="pill ok">${ic('check')}${PAGO_TXT[p.metodo] || p.metodo}</span></div></div>`).join('')}</div></div>` : ''; })()}
+        ${soPag.map(p => `<div class="li">${av(p.nome)}<div class="main-c"><span class="t">${escapeH(p.nome)}</span><span class="s">${dataBR(p.d)} · ${escapeH((ATIV[p.atv] || {curto:''}).curto)} · ${tipoAvTxt(p.tipo).toLowerCase()}${p.pk ? ` · ${escapeH(p.pkNome || 'pacote')} (${p.aulas} aulas)` : ''} · ${brl(p.valor)} · ${ondeTxt(p)}</span></div><div class="end"><span class="pill ok">${ic('check')}${PAGO_TXT[p.metodo] || p.metodo}</span></div></div>`).join('')}</div></div>` : ''; })()}
   ${avForaLista.length ? `<div class="card" id="avisosOutroMes"><div class="card-h"><div><h3>Avisos de pagamento para conferir</h3><span class="sub">Avisaram que pagaram um mês que não é ${nomeMes(MES_ATUAL).toLowerCase()}</span></div></div>
     <div class="list">${avForaLista.map(x => { const a = alunoPor(S, x.a) || {nome:'Aluno'}; return `<div class="li">${av(a.nome)}<div class="main-c"><span class="t">${escapeH(a.nome)} · ${nomeMes(x.mes).toLowerCase()}</span><span class="s">Avisou em ${dataBR(x.d)} · ${x.metodo === 'cartao' ? 'cartão' : 'Pix'} · ${brl(x.valor)}</span>${dicaPg(x)}</div><div class="end"><button class="btn ghost sm" data-act="recusarAviso" data-v="${x.id}">Não caiu</button>${btnJa(x)}<button class="btn pri sm" data-act="darBaixa" data-v="${x.id}">${ic('check','sm')}Dar baixa</button></div></div>`; }).join('')}</div></div>` : ''}
   <div class="card">
@@ -2940,7 +2942,7 @@ function desenharChamada(){
   const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
   const aberta = turmaAberta(t), pctA = (S.regras.pct || {})[t.atv] ?? .7, fy = FAMILIA_YOGA.includes(t.atv), tipos = fy ? [['avulsa','Aula avulsa'],['wellhub','Wellhub'],['gogood','GoGood']] : [['avulsa','Aula avulsa']];   /* v34: visita em toda chamada; Wellhub e GoGood só na família da yoga */
   const vxDia = valoresDoDia(t.atv, d), pkDia = pacotesAulas(t.atv);   /* v33: férias, casal… · v34: pacote por aulas */
-  const balc = pagosNoBalcao(t.atv, CHAMADA.visitantes), pacs = pacotesComSaldo(t.atv, sid, CHAMADA.visitantes);
+  const balc = pagosNoBalcao(t.atv, CHAMADA.visitantes, sid), pacs = pacotesComSaldo(t.atv, sid, CHAMADA.visitantes);
   const visTxt = v => v.t === 'experimental' ? 'Experimental · sem cobrança' : `${(tipos.find(x => x[0] === v.t) || [0, v.t === 'wellhub' ? 'Wellhub' : v.t === 'gogood' ? 'GoGood' : tipoAvTxt(v.tipo)])[1]}${v.t === 'avulsa' && v.tipo && v.tipo !== 'avulsa' ? ' · ' + tipoAvTxt(v.tipo).toLowerCase() : ''}${v.valor > 0 ? ` · ${v.prNome && !/^aula avulsa$/i.test(v.prNome) ? escapeH(v.prNome) + ' ' : v.prNome ? '' : 'valor especial '}${brl(v.pkCompra ? v.pkCompra.valor : v.valor)}${v.n > 1 ? ` (${v.n} pessoas)` : ''}` : ''}${v.tel ? ' · ' + escapeH(v.tel) : ''}${v.t === 'avulsa' ? (v.pago === 'pacote' ? ' · usou o pacote' : v.pago && v.pago !== 'depois' ? ` · pagou${v.balcao ? ' no balcão' : ''} (${PAGO_TXT[v.pago] || v.pago})` : ' · <b style="color:var(--warn)">paga depois</b>') : ''}`;
   const tx = t.atv === 'yoga' ? taxasYoga(S.regras.planos, S.regras.pct.yoga) : {avulsa:pctA * valorAvulsa(t.atv), wellhub:pctA * (S.regras.planos.wellhub || 0), gogood:pctA * (S.regras.planos.gogood || 0)};
   /* yoga, gestantes e meditação: qualquer aluno de yoga, gestantes ou meditação pode vir; nas outras, os da atividade */
@@ -6630,11 +6632,14 @@ function pacotesComSaldo(atv, semSid, usosAgora){
     return {p, usadas, resta:p.aulas - usadas};
   }).filter(x => x.resta > 0);
 }
-/* pagou no balcão sem escolher a aula: aparece na chamada da atividade para a professora marcar */
-function pagosNoBalcao(atv, usosAgora){
+/* v38: pagamento de balcão "solto": nenhuma presença ligada a ele. Vale para quem pagou sem escolher a aula e também para quem
+   tinha aula escolhida mas saiu daquela chamada (não veio, aula vazia, "não teve aula"). Antes a chamada exigia "sem aula" (!p.s)
+   e a pessoa sumia de tudo. semSid: ignora a presença na aula que está aberta agora (a chamada aberta conta as dela). */
+const pagBalcaoSolto = (p, semSid) => !!p && p.avulsa && p.balcao && !p.pk && !p.cancelado && !S.presencas.some(x => x.pg === p.id && x.s !== semSid);
+/* pagou no balcão e ainda não está em nenhuma chamada: aparece na chamada da atividade para a professora marcar */
+function pagosNoBalcao(atv, usosAgora, semSid){
   const desde = iso(addD(HOJE, -30));
-  return S.pagamentos.filter(p => p.avulsa && p.balcao && !p.pk && !p.s && !p.cancelado && p.atv === atv && (p.d || '') >= desde
-    && !S.presencas.some(x => x.pg === p.id) && !(usosAgora || []).some(v => v.pg === p.id));
+  return S.pagamentos.filter(p => pagBalcaoSolto(p, semSid) && p.atv === atv && (p.d || '') >= desde && !(usosAgora || []).some(v => v.pg === p.id));
 }
 /* os valores da aula avulsa desta atividade naquele dia: o normal, os de férias/casal (yoga) e os pacotes por aulas */
 function precosAvulsa(atv, dia){
@@ -6716,7 +6721,10 @@ function tirarPagAvulsa(p){ if (UI.role === 'instrutor') Object.assign(p, {cance
 function pagamentosDaChamada(sid, dia, t, instr){
   const antigos = S.pagamentos.filter(p => p.avulsa && p.s === sid && !p.cancelado), usados = new Set();
   CHAMADA.visitantes.forEach(v => {
-    if (v.balcao && v.pg){ usados.add(v.pg); return; }   /* pagou no balcão: o pagamento é da administração e fica como está */
+    if (v.balcao && v.pg){ usados.add(v.pg);   /* pagou no balcão: não cria pagamento novo */
+      const pb = S.pagamentos.find(x => x.id === v.pg);   /* v38: veio em outra aula (ou ainda não tinha aula): o pagamento passa para esta aula */
+      if (pb && pb.s !== sid){ pb.s = sid; if (instr && !(S.fechados || {})[pb.mes]) pb.instr = instr; }
+      return; }
     if ((v.t || 'avulsa') !== 'avulsa' || !v.pago || v.pago === 'depois' || v.pago === 'pacote') return;
     let p = v.pg ? antigos.find(x => x.id === v.pg) : null;
     if (!p) p = antigos.find(x => !usados.has(x.id) && !x.balcao && !x.pk && x.nome === v.nome && !CHAMADA.visitantes.some(w => w.pg === x.id));   /* de antes da v34 (sem o id): pelo nome */

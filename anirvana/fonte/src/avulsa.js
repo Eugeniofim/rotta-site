@@ -20,11 +20,14 @@ function pacotesComSaldo(atv, semSid, usosAgora){
     return {p, usadas, resta:p.aulas - usadas};
   }).filter(x => x.resta > 0);
 }
-/* pagou no balcão sem escolher a aula: aparece na chamada da atividade para a professora marcar */
-function pagosNoBalcao(atv, usosAgora){
+/* v38: pagamento de balcão "solto": nenhuma presença ligada a ele. Vale para quem pagou sem escolher a aula e também para quem
+   tinha aula escolhida mas saiu daquela chamada (não veio, aula vazia, "não teve aula"). Antes a chamada exigia "sem aula" (!p.s)
+   e a pessoa sumia de tudo. semSid: ignora a presença na aula que está aberta agora (a chamada aberta conta as dela). */
+const pagBalcaoSolto = (p, semSid) => !!p && p.avulsa && p.balcao && !p.pk && !p.cancelado && !S.presencas.some(x => x.pg === p.id && x.s !== semSid);
+/* pagou no balcão e ainda não está em nenhuma chamada: aparece na chamada da atividade para a professora marcar */
+function pagosNoBalcao(atv, usosAgora, semSid){
   const desde = iso(addD(HOJE, -30));
-  return S.pagamentos.filter(p => p.avulsa && p.balcao && !p.pk && !p.s && !p.cancelado && p.atv === atv && (p.d || '') >= desde
-    && !S.presencas.some(x => x.pg === p.id) && !(usosAgora || []).some(v => v.pg === p.id));
+  return S.pagamentos.filter(p => pagBalcaoSolto(p, semSid) && p.atv === atv && (p.d || '') >= desde && !(usosAgora || []).some(v => v.pg === p.id));
 }
 /* os valores da aula avulsa desta atividade naquele dia: o normal, os de férias/casal (yoga) e os pacotes por aulas */
 function precosAvulsa(atv, dia){
@@ -106,7 +109,10 @@ function tirarPagAvulsa(p){ if (UI.role === 'instrutor') Object.assign(p, {cance
 function pagamentosDaChamada(sid, dia, t, instr){
   const antigos = S.pagamentos.filter(p => p.avulsa && p.s === sid && !p.cancelado), usados = new Set();
   CHAMADA.visitantes.forEach(v => {
-    if (v.balcao && v.pg){ usados.add(v.pg); return; }   /* pagou no balcão: o pagamento é da administração e fica como está */
+    if (v.balcao && v.pg){ usados.add(v.pg);   /* pagou no balcão: não cria pagamento novo */
+      const pb = S.pagamentos.find(x => x.id === v.pg);   /* v38: veio em outra aula (ou ainda não tinha aula): o pagamento passa para esta aula */
+      if (pb && pb.s !== sid){ pb.s = sid; if (instr && !(S.fechados || {})[pb.mes]) pb.instr = instr; }
+      return; }
     if ((v.t || 'avulsa') !== 'avulsa' || !v.pago || v.pago === 'depois' || v.pago === 'pacote') return;
     let p = v.pg ? antigos.find(x => x.id === v.pg) : null;
     if (!p) p = antigos.find(x => !usados.has(x.id) && !x.balcao && !x.pk && x.nome === v.nome && !CHAMADA.visitantes.some(w => w.pg === x.id));   /* de antes da v34 (sem o id): pelo nome */

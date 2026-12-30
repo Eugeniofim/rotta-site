@@ -583,3 +583,31 @@ Pedidos de 19 a 21/12. Só estes três pontos mudaram.
 - Listas de trocas ignoram troca de aula que foi tirada.
 
 **Testes:** `teste-v37.js`, com dados inventados (49/49): os três pontos, do aviso preso até o valor de R$ 31,50 para quem cobriu. A regressão completa passou, incluindo `teste-sem-professora-v36.js`.
+
+## v38 — quem pagou no balcão e não veio sumia da chamada
+
+Pedido de 30/12 (urgente, aula das 19h30). Só este ponto mudou. A visita sem cobrança e o editar/apagar da aula avulsa ficam para a próxima versão.
+
+### Quem pagou no balcão e trocou de dia não aparecia na chamada nova
+
+**Causa:** duas telas com regras diferentes.
+- Registrada no balcão com a aula escolhida, a aula avulsa guarda a aula no pagamento (`s`). Na chamada daquela aula a pessoa entra com o pagamento ligado (`pg`).
+- Se a pessoa não vem e sai da chamada, a presença some e o pagamento fica, ainda com aquela aula. Isso vale para tirar da lista, para "Ninguém veio" (aula vazia) e para "Não teve aula".
+- Mensalidades mostrava "no balcão, aula a escolher", porque olhava só se havia presença ligada.
+- A chamada não oferecia a pessoa em "Já pagou no balcão", porque exigia pagamento **sem** aula (`!p.s`). A pessoa sumia de todas as chamadas.
+
+**O que mudou:**
+- `avulsa.js`:
+  - `pagBalcaoSolto`: um pagamento de balcão (sem pacote, não cancelado) está "solto" quando nenhuma presença está ligada a ele. A aula que ficou gravada não importa.
+  - `pagosNoBalcao` usa essa regra. Quem não veio volta a aparecer em "Já pagou no balcão" nas chamadas da mesma atividade, por 30 dias a partir do dia em que pagou. Quem já está na lista de outra aula não aparece.
+  - Na chamada, a aula aberta não conta como "já está em outra aula" (`semSid`). Se a professora tira a pessoa por engano, ela volta na mesma folha.
+  - `pagamentosDaChamada`: ao salvar a chamada com a pessoa, o pagamento passa para a aula nova (`s`) e para a professora que deu a aula (`instr`), se o mês não estiver fechado. Não cria pagamento novo. O valor, o mês e o número de pessoas (casal = 2) continuam os mesmos.
+- `ui-instr.js`: a chamada passa a aula aberta para `pagosNoBalcao`.
+- `ui-admin.js` (Mensalidades, "Aulas avulsas e visitas"):
+  - Usa a mesma regra da chamada.
+  - Quem não veio aparece como "no balcão, aula a escolher (não veio em dd/mm)".
+  - Pacote por aulas mostra "no balcão · N de M aulas usadas", em vez de "aula a escolher".
+- Banco: a instrutora já podia gravar pagamento avulso (sem apagar), então a troca de aula feita pela tela dela é aceita. Nada mudou no banco.
+- Nenhum dado de produção foi mexido. Os registros que já tinham ficado soltos aparecem sozinhos na próxima chamada da atividade.
+
+**Teste:** `fonte/teste-v38.js`, com dados inventados (21 verificações). Cobre tirar da chamada, aula vazia, "não teve aula", registro antigo já solto, quem já está em outra chamada, casal com 2 pessoas e o repasse: a professora do dia recebe pelas 2 pessoas (70% de 2 × R$ 45) e a de ontem não.
