@@ -611,3 +611,50 @@ Pedido de 30/12 (urgente, aula das 19h30). Só este ponto mudou. A visita sem co
 - Nenhum dado de produção foi mexido. Os registros que já tinham ficado soltos aparecem sozinhos na próxima chamada da atividade.
 
 **Teste:** `fonte/teste-v38.js`, com dados inventados (21 verificações). Cobre tirar da chamada, aula vazia, "não teve aula", registro antigo já solto, quem já está em outra chamada, casal com 2 pessoas e o repasse: a professora do dia recebe pelas 2 pessoas (70% de 2 × R$ 45) e a de ontem não.
+
+## v39 — corrigir visitante, trocar o dia e visita sem cobrança sem aula
+
+Pedidos de 30/12, nesta ordem: A (editar os visitantes), B (visitante que muda de dia) e C (visita sem cobrança sem aula na lista). Só estes pontos mudaram.
+
+### A. Corrigir e apagar aula avulsa ou visita (Mensalidades)
+
+**Antes:** a lista "Aulas avulsas e visitas" só mostrava. Um erro de valor, de forma de pagamento ou de aula não tinha como ser corrigido, nem apagado.
+
+**O que mudou:**
+- `ui-admin.js`: toda linha da lista abre a correção, com um lápis no canto. Só a administração abre (a lista fica em Mensalidades, e a ação confere o papel). Vale para os três jeitos de registrar: no balcão com aula, pela chamada da professora e no balcão sem aula.
+- `avulsa.js`, `folhaAvulsa`: a mesma folha do balcão abre preenchida (`ed`). Dá para mudar nome, WhatsApp, tipo, valor (da lista ou "outro valor"), forma de pagamento (inclusive "Paga depois", "Sem cobrança" e "Pacote") e aula, inclusive aula que já passou. Tem também "Apagar", com confirmação.
+- "Pacote" usa uma aula do pacote da própria pessoa: o primeiro nome de um aparece no nome do outro. Sobrenome igual não basta.
+- `salvarVisita`: presença e pagamento mudam juntos.
+  - O pagamento é o mesmo registro, atualizado: o app nunca cria um segundo.
+  - Pago para sem cobrança, paga depois ou pacote: o pagamento sai. Sem cobrança ou paga depois para pago: o pagamento é criado uma vez.
+  - Chamada de antes da v34 (presença sem o id do pagamento): o app acha o pagamento pelo nome e passa a ligar pelo id.
+- A presença não tem id; o banco usa o texto dela como id. Por isso cópias iguais são a mesma linha do banco: mudam e saem juntas, e na lista aparecem uma vez só.
+- Ao apagar, o pagamento só sai se nenhuma outra presença usa o mesmo pagamento.
+- Abrir o balcão de novo começa limpo. Antes vinha com o nome do registro anterior, porque o conteúdo da folha fica na página depois de fechar. Só a troca de atividade, com a folha aberta, mantém o que já foi digitado (`manter`).
+- Salvar a chamada de novo não desfaz a correção. A presença guarda o valor, a forma e o id do pagamento (`pg`), e `pagamentosDaChamada` atualiza o pagamento por eles.
+- Mês fechado: não corrige nem apaga. Pacote com aulas usadas não se apaga. Ao corrigir o valor do pacote, o valor por aula das aulas já usadas acompanha. O casal continua contando 2 pessoas.
+- Aula de pacote aparece como "aula 2 de 5 do pacote", e não mais como "R$ 50,00". Antes parecia um pagamento a mais, mas o dinheiro é o do pacote, contado uma vez.
+- `main.js`, `avulsaReceber`: "Recebi" muda também as cópias iguais. Se a presença estiver ligada a um registro de "paga depois", esse mesmo registro vira o pagamento.
+
+### B. Visitante que muda de dia
+
+- Pela correção (A), basta escolher a aula nova. A pessoa sai da chamada antiga e entra na nova. O pagamento passa para a aula e para a professora novas.
+- `ui-instr.js`: na chamada, quem pagou no balcão, tem pacote ou veio de visita aparece logo abaixo da lista de alunos, num quadro "Do balcão: toque em quem veio", antes de "Veio alguém de outra turma?". Antes ficava lá embaixo, dentro do quadro de visitante. Não se repete: quem é tocado sai do quadro e vai para a lista de visitantes. O pacote de quem já está na lista desta aula também sai do quadro.
+
+### C. Visita sem cobrança e paga depois sem aula
+
+**Causa da lista vazia (Aquarela, 25/12):** a lista de aulas mostrava só hoje e as duas semanas seguintes (`aulasParaAvulsa`), e a aula era de um dia que já tinha passado. Sem aula, "Sem cobrança" e "Paga depois" eram recusados.
+
+**O que mudou:**
+- "Sem cobrança" e "Paga depois" registram sem aula. Ficam como um registro do balcão com valor R$ 0 no caixa (`metodo` `gratis` ou `depois`, e `aReceber` no paga depois). A pessoa aparece na chamada da atividade para a professora tocar quando vier.
+- `engine.js`: `pagSemDinheiro`. Esses registros ficam fora de `pagamentosDoMes`, portanto fora do recebido, do balanço e do repasse. Também ficam fora da aba de pagamentos do backup (`backup.js`). "Paga depois" entra em "para receber", e o botão "Recebi" transforma o registro no pagamento.
+- Aula que já passou: abaixo das próximas aulas, "Aula que já passou ou outro dia" mostra as aulas do dia escolhido (até 31 dias para trás). Dia de mês fechado não mostra aula, e o app avisa.
+- Com "Sem cobrança", o quadro de valor some, para que o R$ 65 não fique marcado, e aparece "Sem cobrança: R$ 0".
+- Escolher um valor da lista limpa o "outro valor". O valor escolhido vale mesmo numa aula de outro período.
+- Banco: nada mudou. A instrutora já podia gravar pagamento avulso, sem apagar.
+- Nenhum dado de produção foi mexido.
+
+**Testes:**
+- `fonte/teste-v39.js`, com dados inventados: 59 verificações, dos três tipos de registro até salvar a chamada de novo. Inclui o caso da aquarela: pago no balcão sem aula, corrigido para visita sem cobrança numa aula que já passou.
+- `fonte/teste-avulsa-pacote-v34.js`: as duas verificações que exigiam a recusa do "sem aula" passaram a conferir o registro novo.
+- A regressão completa foi refeita, incluindo `teste-v38.js`.

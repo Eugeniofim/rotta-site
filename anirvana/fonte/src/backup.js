@@ -287,7 +287,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
   });
   const PG = XLS.aba('Pagamentos', {cor:COR.cad, larguras:[12, 24, 22, 12, 14, 12], congela:1});
   PG.linha(0, 0, ['Data', 'Aluno', 'Atividade', 'Mês', 'Valor', 'Forma'], 1);
-  S.pagamentos.slice().sort((a, b) => a.d < b.d ? -1 : 1).forEach((p, i) => { const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat); PG.linha(1 + i, 0, [{d:p.d}, a ? a.nome : '—', m ? ATIV[m.atv].nome : '', p.mes, p.valor, p.metodo === 'cartao' ? 'cartão' : p.metodo], [4, 0, 0, 0, 2, 0]); });
+  S.pagamentos.filter(p => !pagSemDinheiro(p)).sort((a, b) => a.d < b.d ? -1 : 1).forEach((p, i) => { const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat); PG.linha(1 + i, 0, [{d:p.d}, a ? a.nome : '—', m ? ATIV[m.atv].nome : '', p.mes, p.valor, p.metodo === 'cartao' ? 'cartão' : p.metodo], [4, 0, 0, 0, 2, 0]); });
   abas.push(PG);
   const PR = XLS.aba('Presenças', {cor:COR.cad, larguras:[12, 8, 26, 16, 24, 12], congela:1});
   PR.linha(0, 0, ['Data', 'Hora', 'Turma', 'Quem deu', 'Aluno', 'Tipo'], 1);

@@ -81,13 +81,17 @@ const DESSA = {token:'x', papel:'dono', quem:'dessa', nome:'Andressa'};
   await opt('avPreco', 'pk:' + pk.id); await opt('avPago', 'pix'); await toque('#fAvulsa button[type="submit"]'); await p.waitForTimeout(150);
   r = await p.evaluate(() => S.pagamentos.find(x => x.nome === 'Ana Pacote Inventada'));
   conf(r && r.pk === pk.id && r.aulas === 5 && r.valor === 250 && !r.s && r.tel === '(41) 90000-0199', 'pacote 5 aulas no balcão: R$ 250, 5 aulas, ainda sem aula');
-  /* recusas */
-  await p.evaluate(() => ACT.avulsaBalcao({})); await p.fill('#avNome', 'Recusa Inventada'); await toque('[data-act="avAtv"][data-v="violao"]'); await p.waitForTimeout(100);
+  /* v39 (pedido da Dessa): paga depois e sem cobrança SEM aula agora registram (antes eram recusados) e ficam fora do caixa */
+  await p.evaluate(() => ACT.avulsaBalcao({})); await p.fill('#avNome', 'Depois Violao Inventado'); await toque('[data-act="avAtv"][data-v="violao"]'); await p.waitForTimeout(100);
   await opt('avPago', 'depois'); await toque('#fAvulsa button[type="submit"]'); await p.waitForTimeout(100);
-  conf(/Paga depois: escolha a aula/.test(await corpo()) && !(await p.evaluate(() => S.pagamentos.some(x => x.nome === 'Recusa Inventada'))), 'paga depois sem aula é recusado');
+  r = await p.evaluate(() => S.pagamentos.find(x => x.nome === 'Depois Violao Inventado'));
+  conf(r && r.metodo === 'depois' && r.valor === 0 && r.aReceber > 0 && !r.s, 'paga depois sem aula: registra para receber (v39), R$ 0 no caixa');
+  await p.evaluate(() => ACT.avulsaBalcao({})); await p.fill('#avNome', 'Gratis Violao Inventado'); await toque('[data-act="avAtv"][data-v="violao"]'); await p.waitForTimeout(100);
   await opt('avPago', 'gratis'); await toque('#fAvulsa button[type="submit"]'); await p.waitForTimeout(100);
-  conf(/Sem cobrança: escolha a aula/.test(await corpo()), 'sem cobrança sem aula é recusado');
+  r = await p.evaluate(() => S.pagamentos.find(x => x.nome === 'Gratis Violao Inventado'));
+  conf(r && r.metodo === 'gratis' && r.valor === 0 && !r.s, 'sem cobrança sem aula: registra (v39), R$ 0');
   /* particular sem aula: precisa dizer com quem */
+  await p.evaluate(() => ACT.avulsaBalcao({})); await p.fill('#avNome', 'Recusa Inventada');
   await toque('[data-act="avAtv"][data-v="particular"]'); await p.waitForTimeout(100); await opt('avPago', 'pix');
   await toque('#fAvulsa button[type="submit"]'); await p.waitForTimeout(100);
   conf(/Escolha com quem/.test(await corpo()), 'particular sem aula: pede com quem');

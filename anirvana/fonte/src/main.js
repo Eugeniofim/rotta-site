@@ -340,7 +340,12 @@ const ACT = {
   pacoteDel:(d) => { S.pacotes = (S.pacotes || []).filter(p => p.id !== d.v); salvar(); fecharFolha(); reRender(); avisar('Pacote tirado. Quem já pagou continua coberto.'); },
   ajusteMat:(d) => folhaAjuste(d.v),
   ajusteTirar:(d) => { const m = S.alunos.flatMap(a => a.mats).find(x => x.id === d.v); delete m.ajuste; salvar(); fecharFolha(); reRender(); avisar(`Voltou ao valor do plano: ${brl(valorMat(S, m))}`); },
-  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return; pr.pago = d.x || 'pix'; const vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)]; pr.pg = 'pg' + novoId(); S.pagamentos.push({id:pr.pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, ...(pr.n > 1 ? {n:pr.n} : {}), d:HOJE_ISO, metodo:pr.pago}); salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
+  avulsaReceber:(d) => { const [sid, ...nm] = d.v.split('|'), nome = nm.join('|'), pr = S.presencas.find(p => p.s === sid && !p.a && p.nome === nome && (!p.pago || p.pago === 'depois')); if (!pr) return;
+    const copias = S.presencas.filter(p => chavePres(p) === chavePres(pr)), met = d.x || 'pix', vAv = valorDaAvulsa(pr, sid), t = TURMA[sid.slice(11)];   /* v39: cópias iguais mudam juntas (são a mesma linha do banco) */
+    const q0 = pr.pg ? S.pagamentos.find(x => x.id === pr.pg && x.metodo === 'depois') : null;   /* v39: "paga depois" registrado no balcão: o mesmo registro vira o pagamento */
+    if (q0){ Object.assign(q0, {metodo:met, valor:vAv, d:HOJE_ISO}); delete q0.aReceber; copias.forEach(p => { p.pago = met; }); }
+    else { const pg = 'pg' + novoId(); copias.forEach(p => { p.pago = met; p.pg = pg; }); S.pagamentos.push({id:pg, avulsa:true, nome, s:sid, ...(t ? {atv:t.atv} : {}), ...(quemDeuAula(S, sid) ? {instr:quemDeuAula(S, sid)} : {}), mes:mesDe(sid.slice(0, 10)), valor:vAv, ...(pr.n > 1 ? {n:pr.n} : {}), d:HOJE_ISO, metodo:met}); }
+    salvar(); reRender(); avisar(`Aula avulsa de ${nome.split(' ')[0]} recebida: ${brl(vAv)}`); },
   celDemo:(d) => { const el = $('#loginCel'); if (el){ el.value = d.v; el.focus(); } },
   adminGoogle:() => { const g = lerLembrar().google; if (g && ADMINS.some(a => a.id === g)) folhaPinAdmin(g); else folhaGoogle(); },
   adminConta:(d) => folhaPinAdmin(d.v),
@@ -404,6 +409,8 @@ const ACT = {
     if (d.grp === 'lCat'){ const dica = CAT_SAIDA[d.v]?.dica || CAT_ENTRADA[d.v]?.dica; const el2 = $('#lDica'); if (el2) el2.textContent = dica || ''; }
     if (d.grp === 'pkTipo'){ const au = d.v === 'aulas'; $('#pkMesesF').hidden = au; $('#pkPlanoF').hidden = au; $('#pkAulasF').hidden = !au; $('#pkAulasTxt').hidden = !au; }
     if (d.grp === 'avAula'){ const f = $('#avInstrF'); if (f) f.hidden = !!d.v; }   /* v34: com a aula, já se sabe com quem */
+    if (d.grp === 'avPago'){ const sv = d.v === 'gratis' || d.v.startsWith('pk:'), f = $('#avValorF'), t = $('#avSemValorTxt'); if (f) f.hidden = sv; if (t){ t.hidden = !sv; t.textContent = d.v === 'gratis' ? AV_TXT_GRATIS : AV_TXT_PK; } }   /* v39: sem cobrança não deixa o valor marcado */
+    if (d.grp === 'avPreco'){ const o = $('#avOutro'); if (o) o.value = ''; }   /* v39: escolheu um valor da lista: o "outro valor" sai */
     if (d.grp === 'rMet'){ const f = $('#rTaxaF'); if (f) f.hidden = d.v !== 'cartao'; }
     if (d.grp === 'vForma'){ const f = $('#vClienteF'); if (f) f.hidden = !['fiado','descontado'].includes(d.v); }
     if (d.grp === 'iAtv'){ const antes = UI.insc.d.atv; inscSalvar(); const mudou = antes !== d.v; if (mudou && UI.insc.base) Object.assign(UI.insc.d, dadosParaOutra(UI.insc.base, UI.insc.de, d.v)); UI.insc.d.atv = d.v; if (mudou){ UI.insc.d.instr = ''; UI.insc.d.turmas = ''; UI.insc.d.plano = ''; } const y = $('#sheet').scrollTop; folhaInscricao(); $('#sheet').scrollTop = y;
@@ -516,7 +523,7 @@ const ACT = {
     const x = aulasDoDia(S, dia).find(y => y.t.id === tid), instr = UI.role === 'instrutor' && UI.who.instrutor ? UI.who.instrutor : (x ? x.quem : t.instr);
     /* aula avulsa paga na hora vira pagamento (entra no caixa e na conta da atividade). v34: o pagamento guarda o id (pg) e é atualizado, não apagado e criado de novo */
     pagamentosDaChamada(sid, dia, t, instr);
-    CHAMADA.visitantes.forEach(v => { const {pkCompra, ...w} = v, tv = w.t || 'avulsa'; if (tv !== 'avulsa'){ delete w.pr; delete w.prNome; delete w.valor; delete w.n; delete w.pago; delete w.pg; delete w.pkPg; } S.presencas.push({s:sid, a:null, ...w, nome:w.nome || 'Visitante', t:tv}); });
+    CHAMADA.visitantes.forEach(v => { const {pkCompra, ...w} = v, tv = w.t || 'avulsa'; if (tv !== 'avulsa'){ delete w.pr; delete w.prNome; delete w.valor; delete w.n; delete w.pago; if (!w.balcao) delete w.pg; delete w.pkPg; }   /* v39: visita sem cobrança do balcão guarda o registro (pg) */ S.presencas.push({s:sid, a:null, ...w, nome:w.nome || 'Visitante', t:tv}); });
     const au = S.aulas[sid] || (S.aulas[sid] = {id:sid, d:dia, turma:tid, instr, sub:instr !== t.instr});
     if (!au.instr && instr){ au.instr = instr; au.sub = instr !== t.instr; }   /* v36: a aula mudada no lápis já existia sem quem deu */
     const n = CHAMADA.presentes.size + CHAMADA.visitantes.length;
@@ -768,6 +775,7 @@ document.addEventListener('change', e => {
     importarArquivo(arq, atv).then(rel => { salvar(); reRender(); if (!rel.n && !rel.repetidos.length){ fecharFolha(); avisar('Não achei respostas nesse arquivo', 'circle-alert'); return; } folhaRelatorioImport(rel, atv); })
       .catch(err => avisar('Não consegui ler essa planilha: ' + err.message, 'circle-alert')); return; }
   const el = e.target, k = el.dataset.actIn; if (!k) return;
+  if (k === 'avDia'){ avDiaMudou(el); return; }   /* v39: aula que já passou */
   if (k === 'gradeDia'){ if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)){ UI.gradeDia = el.value; reRender(); } return; }
   if (k === 'precoAvulsa'){ const v = num(el.value), atv = el.dataset.atv; S.regras.avulsaAtv = S.regras.avulsaAtv || {}; S.regras.avulsaAtv[atv] = v > 0 ? v : null; salvar(); reRender(); avisar(v > 0 ? `${ATIV[atv].curto}: aula avulsa ou experimental ${brl(v)}` : `${ATIV[atv].curto}: aula avulsa a definir`); }
   if (k === 'precoAtv'){ const v = num(el.value), atv = el.dataset.atv, pk = el.dataset.k;

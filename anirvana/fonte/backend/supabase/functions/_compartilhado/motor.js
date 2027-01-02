@@ -743,7 +743,9 @@ function taxaDoPag(S, p){
   return m && t > 0 && Math.abs(p.valor - (p.meses || 1) * valorMat(S, m) - t) < 0.02 ? t : 0;
 }
 /* o que entra na conta do mês: valor SEM a taxa do cartão (é sobre ele que sai a parte da equipe); pago = o que a pessoa pagou */
-function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (p.cancelado || !cobre(p, mes)) return [];   /* cancelado (v34): a professora tirou a avulsa da chamada (o banco não deixa ela apagar pagamento) */ const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
+/* v39: registro do balcão sem dinheiro (visita sem cobrança ou "paga depois" ainda sem aula): fica fora do recebido, do balanço e do repasse */
+const pagSemDinheiro = p => !!p && (p.metodo === 'gratis' || p.metodo === 'depois');
+function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (p.cancelado || pagSemDinheiro(p) || !cobre(p, mes)) return [];   /* cancelado (v34): a professora tirou a avulsa da chamada (o banco não deixa ela apagar pagamento) */ const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
 const taxasCartaoMes = (S, mes) => r2(pagamentosDoMes(S, mes).reduce((s, p) => s + (p.taxa || 0), 0));
 /* Wellhub e GoGood: aulas do mês × valor por aula (quem paga é a plataforma) */
 function presencasPlataforma(S, mes, plano){ return S.presencas.filter(p => p.t === plano && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes); }
@@ -1528,7 +1530,7 @@ function montarBackup(S, {ate = MES_ATUAL, quem = 'Administração', quando = HO
   });
   const PG = XLS.aba('Pagamentos', {cor:COR.cad, larguras:[12, 24, 22, 12, 14, 12], congela:1});
   PG.linha(0, 0, ['Data', 'Aluno', 'Atividade', 'Mês', 'Valor', 'Forma'], 1);
-  S.pagamentos.slice().sort((a, b) => a.d < b.d ? -1 : 1).forEach((p, i) => { const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat); PG.linha(1 + i, 0, [{d:p.d}, a ? a.nome : '—', m ? ATIV[m.atv].nome : '', p.mes, p.valor, p.metodo === 'cartao' ? 'cartão' : p.metodo], [4, 0, 0, 0, 2, 0]); });
+  S.pagamentos.filter(p => !pagSemDinheiro(p)).sort((a, b) => a.d < b.d ? -1 : 1).forEach((p, i) => { const a = alunoPor(S, p.a), m = a && a.mats.find(x => x.id === p.mat); PG.linha(1 + i, 0, [{d:p.d}, a ? a.nome : '—', m ? ATIV[m.atv].nome : '', p.mes, p.valor, p.metodo === 'cartao' ? 'cartão' : p.metodo], [4, 0, 0, 0, 2, 0]); });
   abas.push(PG);
   const PR = XLS.aba('Presenças', {cor:COR.cad, larguras:[12, 8, 26, 16, 24, 12], congela:1});
   PR.linha(0, 0, ['Data', 'Hora', 'Turma', 'Quem deu', 'Aluno', 'Tipo'], 1);

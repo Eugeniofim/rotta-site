@@ -365,7 +365,9 @@ function taxaDoPag(S, p){
   return m && t > 0 && Math.abs(p.valor - (p.meses || 1) * valorMat(S, m) - t) < 0.02 ? t : 0;
 }
 /* o que entra na conta do mês: valor SEM a taxa do cartão (é sobre ele que sai a parte da equipe); pago = o que a pessoa pagou */
-function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (p.cancelado || !cobre(p, mes)) return [];   /* cancelado (v34): a professora tirou a avulsa da chamada (o banco não deixa ela apagar pagamento) */ const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
+/* v39: registro do balcão sem dinheiro (visita sem cobrança ou "paga depois" ainda sem aula): fica fora do recebido, do balanço e do repasse */
+const pagSemDinheiro = p => !!p && (p.metodo === 'gratis' || p.metodo === 'depois');
+function pagamentosDoMes(S, mes){ return S.pagamentos.flatMap(p => { if (p.cancelado || pagSemDinheiro(p) || !cobre(p, mes)) return [];   /* cancelado (v34): a professora tirou a avulsa da chamada (o banco não deixa ela apagar pagamento) */ const n = p.meses || 1, tx = taxaDoPag(S, p); return [{...p, mes:n > 1 ? mes : p.mes, pago:r2(p.valor / n), taxa:r2(tx / n), valor:r2((p.valor - tx) / n)}]; }); }
 const taxasCartaoMes = (S, mes) => r2(pagamentosDoMes(S, mes).reduce((s, p) => s + (p.taxa || 0), 0));
 /* Wellhub e GoGood: aulas do mês × valor por aula (quem paga é a plataforma) */
 function presencasPlataforma(S, mes, plano){ return S.presencas.filter(p => p.t === plano && S.aulas[p.s] && mesDe(S.aulas[p.s].d) === mes); }
